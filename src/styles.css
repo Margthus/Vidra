@@ -28,6 +28,7 @@ select:focus-visible {
   --green: #22c55e;
   --text-primary: #f1f5f9;
   --text-secondary: #8b92a5;
+  --color-scheme: dark;
 }
 
 html, body {
@@ -35,7 +36,7 @@ html, body {
   background: var(--bg-main);
   color: var(--text-primary);
   overflow: hidden;
-  color-scheme: dark;
+  color-scheme: var(--color-scheme);
 }
 
 /* Tema Uyumlu Özel Kaydırma Çubuğu */
@@ -1059,4 +1060,136 @@ html, body {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+:root[data-color-scheme="light"] {
+  --bg-sidebar: #f0f2f8;
+  --bg-main: #f8f9fc;
+  --bg-card: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: #e8ebf3;
+  --border-subtle: #e1e5ee;
+  --border-strong: #cbd2df;
+  --text-primary: #1e2432;
+  --text-secondary: #687386;
+  --color-scheme: light;
+}
+
+:root[data-color-scheme="light"] ::-webkit-scrollbar-thumb {
+  background: #cbd2df;
+}
+
+:root[data-color-scheme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #aab3c2;
+}
+
+:root[data-color-scheme="light"] .titlebar {
+  border-bottom-color: var(--border-subtle);
+}
+
+:root[data-color-scheme="light"] .win-btn:hover {
+  background: rgba(15, 23, 42, 0.07);
+}
+
+:root[data-color-scheme="light"] .nav-item:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+:root[data-color-scheme="light"] .nav-item.active {
+  background: #e2e6f2;
+  color: #252b45;
+}
+
+:root[data-color-scheme="light"] .engine-status-card,
+:root[data-color-scheme="light"] .trim-section {
+  background: #f0f2f8;
+  border-color: var(--border-subtle);
+}
+
+:root[data-color-scheme="light"] .btn-secondary,
+:root[data-color-scheme="light"] .trim-reset-btn,
+:root[data-color-scheme="light"] .action-square-btn {
+  background: #f0f2f8;
+}
+
+:root[data-color-scheme="light"] .btn-secondary:hover {
+  background: #e5e8f0;
+  border-color: #b6bfce;
+}
+
+:root[data-color-scheme="light"] .thumb-box,
+:root[data-color-scheme="light"] .mini-thumb {
+  background: #e8ebf3;
+}
+
+:root[data-color-scheme="light"] .trim-track-bg,
+:root[data-color-scheme="light"] .progress-track {
+  background: #dce1eb;
+}
+
+:root[data-color-scheme="light"] .trim-time-input,
+:root[data-color-scheme="light"] .segmented-control,
+:root[data-color-scheme="light"] .dark-select,
+:root[data-color-scheme="light"] .format-pill {
+  background: #ffffff;
+}
+
+:root[data-color-scheme="light"] .trim-duration-badge.active-trim,
+:root[data-color-scheme="light"] .file-ext-badge,
+:root[data-color-scheme="light"] .history-kind-badge.download {
+  color: #4f46c7;
+}
+
+:root[data-color-scheme="light"] .trim-reset-btn:hover,
+:root[data-color-scheme="light"] .seg-btn.active,
+:root[data-color-scheme="light"] .format-pill.active,
+:root[data-color-scheme="light"] .filter-pill.active {
+  color: #252b45;
+}
+
+:root[data-color-scheme="light"] .seg-btn.active {
+  background: #e8ebf3;
+}
+
+:root[data-color-scheme="light"] .action-square-btn:hover {
+  color: var(--text-primary);
+  border-color: #aab3c2;
+}
+
+:root[data-color-scheme="light"] .action-square-btn.retry-btn {
+  color: #4b5565;
+  border-color: #cbd2df;
+  background: #eef0f5;
+}
+
+:root[data-color-scheme="light"] .dropzone {
+  background: #f1f3f8;
+}
+
+:root[data-color-scheme="light"] .dropzone:hover,
+:root[data-color-scheme="light"] .dropzone.drag-over {
+  background: #e8ebf3;
+}
+
+:root[data-color-scheme="light"] .drop-icon-box,
+:root[data-color-scheme="light"] .format-pill.active,
+:root[data-color-scheme="light"] .filter-pill.active {
+  background-color: rgba(99, 102, 241, 0.12);
+}
+
+:root[data-color-scheme="light"] .file-ext-badge,
+:root[data-color-scheme="light"] .history-kind-badge.download {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+:root[data-color-scheme="light"] .error-banner {
+  color: #b42318;
+}
+
+:root[data-color-scheme="light"] .staged-remove-btn:hover {
+  color: #b42318;
+}
+
+:root[data-color-scheme="light"] .history-kind-badge.convert {
+  color: #15803d;
 }

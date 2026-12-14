@@ -67,12 +67,18 @@ fn default_language() -> String {
     "en".to_string()
 }
 
+fn default_theme() -> String {
+    "system".to_string()
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct AppSettings {
     pub download_dir: String,
     pub convert_to_download_dir: bool,
     #[serde(default = "default_language")]
     pub language: String,
+    #[serde(default = "default_theme")]
+    pub theme: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -122,6 +128,9 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                 if parsed.language.trim().is_empty() {
                     parsed.language = default_language();
                 }
+                if !matches!(parsed.theme.as_str(), "dark" | "light" | "system") {
+                    parsed.theme = default_theme();
+                }
                 return parsed;
             }
         }
@@ -131,6 +140,7 @@ fn read_settings(app: &AppHandle) -> AppSettings {
         download_dir: default_dl,
         convert_to_download_dir: false,
         language: default_language(),
+        theme: default_theme(),
     }
 }
 

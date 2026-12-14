@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -246,6 +246,20 @@
               <option value="es">Español</option>
               <option value="de">Deutsch</option>
               <option value="fr">Français</option>
+            </select>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div class="settings-label" data-i18n="settings_theme_label">Theme</div>
+              <div class="settings-desc" data-i18n="settings_theme_desc">Choose the app appearance.</div>
+            </div>
+            <select id="select-theme" class="dark-select">
+              <option value="dark" data-i18n="theme_dark">Dark</option>
+              <option value="light" data-i18n="theme_light">Light</option>
+              <option value="system" data-i18n="theme_system">System default</option>
             </select>
           </div>
 

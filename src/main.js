@@ -51,6 +51,11 @@ const TRANSLATIONS = {
     settings_sub: "Configure folders, output behavior, and media engines.",
     settings_lang_label: "Language",
     settings_lang_desc: "Choose the interface language.",
+    settings_theme_label: "Theme",
+    settings_theme_desc: "Choose the app appearance.",
+    theme_dark: "Dark",
+    theme_light: "Light",
+    theme_system: "System default",
     settings_dl_label: "Download Folder",
     btn_open: "Open",
     btn_change_folder: "Change Folder",
@@ -118,6 +123,11 @@ const TRANSLATIONS = {
     settings_sub: "Klasörleri, çıktı konumunu ve medya motorlarını yapılandırın.",
     settings_lang_label: "Dil",
     settings_lang_desc: "Arayüz dilini seçin.",
+    settings_theme_label: "Tema",
+    settings_theme_desc: "Uygulama görünümünü seçin.",
+    theme_dark: "Koyu",
+    theme_light: "Açık",
+    theme_system: "Sistem varsayılanı",
     settings_dl_label: "İndirme Klasörü",
     btn_open: "Aç",
     btn_change_folder: "Klasör Değiştir",
@@ -185,6 +195,11 @@ const TRANSLATIONS = {
     settings_sub: "Configura carpetas, destino de salida y motores multimedia.",
     settings_lang_label: "Idioma",
     settings_lang_desc: "Elige el idioma de la interfaz.",
+    settings_theme_label: "Tema",
+    settings_theme_desc: "Elige la apariencia de la aplicación.",
+    theme_dark: "Oscuro",
+    theme_light: "Claro",
+    theme_system: "Predeterminado del sistema",
     settings_dl_label: "Carpeta de descargas",
     btn_open: "Abrir",
     btn_change_folder: "Cambiar carpeta",
@@ -252,6 +267,11 @@ const TRANSLATIONS = {
     settings_sub: "Ordner, Speicherort und Medien-Engines konfigurieren.",
     settings_lang_label: "Sprache",
     settings_lang_desc: "Sprache der Benutzeroberfläche auswählen.",
+    settings_theme_label: "Design",
+    settings_theme_desc: "Erscheinungsbild der App auswählen.",
+    theme_dark: "Dunkel",
+    theme_light: "Hell",
+    theme_system: "Systemstandard",
     settings_dl_label: "Download-Ordner",
     btn_open: "Öffnen",
     btn_change_folder: "Ordner ändern",
@@ -319,6 +339,11 @@ const TRANSLATIONS = {
     settings_sub: "Configurez les dossiers, le répertoire de sortie et les moteurs.",
     settings_lang_label: "Langue",
     settings_lang_desc: "Choisissez la langue de l'interface.",
+    settings_theme_label: "Thème",
+    settings_theme_desc: "Choisissez l'apparence de l'application.",
+    theme_dark: "Sombre",
+    theme_light: "Clair",
+    theme_system: "Par défaut du système",
     settings_dl_label: "Dossier de téléchargement",
     btn_open: "Ouvrir",
     btn_change_folder: "Changer de dossier",
@@ -360,6 +385,15 @@ let trimEndSec = 0;
 
 function t(key) {
   return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.en[key] || key;
+}
+
+const systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+
+function applyTheme(theme) {
+  const validTheme = ["dark", "light", "system"].includes(theme) ? theme : "system";
+  document.documentElement.dataset.theme = validTheme;
+  document.documentElement.dataset.colorScheme =
+      validTheme === "system" ? (systemThemeQuery.matches ? "light" : "dark") : validTheme;
 }
 
 function escapeHtml(str) {
@@ -593,19 +627,30 @@ const settingsDownloadPath = document.getElementById("settings-download-path");
 const btnOpenDownloadDir = document.getElementById("btn-open-download-dir");
 const btnChangeDownloadDir = document.getElementById("btn-change-download-dir");
 const selectConvertOutputMode = document.getElementById("select-convert-output-mode");
+const selectTheme = document.getElementById("select-theme");
 
 let currentSettings = {
   download_dir: "",
   convert_to_download_dir: false,
   language: "en",
+  theme: "system",
 };
+
+systemThemeQuery.addEventListener("change", () => {
+  if (currentSettings.theme === "system") applyTheme("system");
+});
 
 async function loadSettings() {
   try {
     currentSettings = await invoke("get_settings");
     const lang = currentSettings.language || "en";
+    currentSettings.theme = ["dark", "light", "system"].includes(currentSettings.theme)
+        ? currentSettings.theme
+        : "system";
     selectLanguage.value = TRANSLATIONS[lang] ? lang : "en";
+    selectTheme.value = currentSettings.theme;
     applyLanguage(selectLanguage.value);
+    applyTheme(currentSettings.theme);
     settingsDownloadPath.textContent = currentSettings.download_dir;
     selectConvertOutputMode.value = currentSettings.convert_to_download_dir ? "downloads" : "same";
   } catch (err) {
@@ -616,6 +661,12 @@ async function loadSettings() {
 selectLanguage.addEventListener("change", async () => {
   currentSettings.language = selectLanguage.value;
   applyLanguage(currentSettings.language);
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
+
+selectTheme.addEventListener("change", async () => {
+  currentSettings.theme = selectTheme.value;
+  applyTheme(currentSettings.theme);
   currentSettings = await invoke("save_settings", { settings: currentSettings });
 });
 
