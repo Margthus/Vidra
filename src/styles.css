@@ -6,6 +6,15 @@
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
 }
 
+button:focus,
+button:focus-visible,
+input:focus,
+input:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none;
+}
+
 :root {
   --bg-sidebar: #0e1017;
   --bg-main: #13161f;
@@ -364,6 +373,7 @@ html, body {
 
 .preview-info {
   flex: 1;
+  min-width: 0;
 }
 
 .preview-info h2 {
@@ -375,7 +385,139 @@ html, body {
 .meta-text {
   font-size: 13px;
   color: var(--text-secondary);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+/* Saniye Çizgisi (Video Trim Slider) */
+.trim-section {
+  background: #131722;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+}
+
+.trim-slider-wrap {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.trim-track-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: #252a38;
+  border-radius: 999px;
+}
+
+.trim-track-fill {
+  position: absolute;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.trim-range-input {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.trim-range-input::-webkit-slider-runnable-track {
+  height: 5px;
+  background: transparent;
+}
+
+.trim-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  cursor: ew-resize;
+  margin-top: -4.5px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.trim-range-input::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25);
+}
+
+.trim-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trim-time-input {
+  width: 66px;
+  height: 24px;
+  background: #191e2b;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  user-select: text;
+  transition: border-color 0.15s;
+}
+
+.trim-time-input:focus {
+  border-color: var(--accent);
+}
+
+.trim-center-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trim-duration-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.trim-duration-badge.active-trim {
+  color: #a5b4fc;
+}
+
+.trim-reset-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: #1e2330;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.trim-reset-btn:hover {
+  color: #ffffff;
+  border-color: var(--accent);
 }
 
 .preview-controls {

@@ -39,6 +39,7 @@ pub struct VideoInfo {
     pub title: String,
     pub channel: String,
     pub duration: String,
+    pub duration_secs: u64,
     pub thumbnail: String,
     pub qualities: Vec<String>,
 }
@@ -383,6 +384,17 @@ fn format_duration(seconds: u64) -> String {
     }
 }
 
+fn format_filename_ts(seconds: u64) -> String {
+    let hrs = seconds / 3600;
+    let mins = (seconds % 3600) / 60;
+    let secs = seconds % 60;
+    if hrs > 0 {
+        format!("{}h{:02}m{:02}s", hrs, mins, secs)
+    } else {
+        format!("{:02}m{:02}s", mins, secs)
+    }
+}
+
 fn format_bytes(bytes: u64) -> String {
     const MB: f64 = 1024.0 * 1024.0;
     const GB: f64 = MB * 1024.0;
@@ -443,10 +455,15 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
             .unwrap_or("Unknown Channel")
             .to_string();
 
+        let duration_secs = val["duration"]
+            .as_f64()
+            .map(|d| d.round().max(0.0) as u64)
+            .unwrap_or(0);
+
         let duration = if let Some(ds) = val["duration_string"].as_str() {
             ds.to_string()
-        } else if let Some(secs) = val["duration"].as_f64() {
-            format_duration(secs as u64)
+        } else if duration_secs > 0 {
+            format_duration(duration_secs)
         } else {
             "Live / N/A".to_string()
         };
@@ -474,6 +491,7 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
             title,
             channel,
             duration,
+            duration_secs,
             thumbnail,
             qualities,
         })
@@ -554,6 +572,8 @@ async fn start_download(
     mode: String,
     quality: String,
     format: String,
+    start_sec: Option<u64>,
+    end_sec: Option<u64>,
 ) -> Result<(), String> {
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let bin_dir = get_bin_dir(&app)?;
@@ -564,6 +584,21 @@ async fn start_download(
 
     tokio::task::spawn_blocking(move || -> Result<(), String> {
         let started_at = SystemTime::now();
+
+        let is_trimmed = match (start_sec, end_sec) {
+            (Some(s), Some(e)) if e > s => true,
+            _ => false,
+        };
+
+        let output_template = if is_trimmed {
+            format!(
+                "%(title)s [{}-{}].%(ext)s",
+                format_filename_ts(start_sec.unwrap()),
+                format_filename_ts(end_sec.unwrap())
+            )
+        } else {
+            "%(title)s.%(ext)s".to_string()
+        };
 
         let mut args: Vec<String> = vec![
             "--newline".to_string(),
@@ -581,8 +616,16 @@ async fn start_download(
             "-P".to_string(),
             downloads_dir.to_string_lossy().to_string(),
             "-o".to_string(),
-            "%(title)s.%(ext)s".to_string(),
+            output_template,
         ];
+
+        if is_trimmed {
+            let s = start_sec.unwrap();
+            let e = end_sec.unwrap();
+            args.push("--download-sections".to_string());
+            args.push(format!("*{}-{}", format_duration(s), format_duration(e)));
+            args.push("--force-keyframes-at-cuts".to_string());
+        }
 
         if mode == "audio" {
             args.push("-x".to_string());
@@ -629,17 +672,58 @@ async fn start_download(
         pids_map.lock().unwrap().insert(id.clone(), pid);
 
         let stdout = child.stdout.take().ok_or("Failed to capture stdout")?;
-        let stderr = child.stderr.take().ok_or("Failed to capture stderr")?;
+        let mut stderr = child.stderr.take().ok_or("Failed to capture stderr")?;
+
+        let clip_duration = if is_trimmed {
+            end_sec.unwrap().saturating_sub(start_sec.unwrap()).max(1) as f64
+        } else {
+            0.0
+        };
 
         let stderr_collector = Arc::new(Mutex::new(String::new()));
         let stderr_clone = stderr_collector.clone();
+        let app_stderr = app.clone();
+        let id_stderr = id.clone();
+
         std::thread::spawn(move || {
-            let reader = BufReader::new(stderr);
-            for line in reader.lines().map_while(Result::ok) {
-                let t = line.trim();
-                if !t.is_empty() {
-                    let mut buf = stderr_clone.lock().unwrap();
-                    *buf = t.to_string();
+            let mut line_buf = Vec::new();
+            let mut byte_buf = [0u8; 512];
+            loop {
+                let n = stderr.read(&mut byte_buf).unwrap_or(0);
+                if n == 0 {
+                    break;
+                }
+                for &b in &byte_buf[..n] {
+                    if b == b'\r' || b == b'\n' {
+                        if !line_buf.is_empty() {
+                            let line = String::from_utf8_lossy(&line_buf).trim().to_string();
+                            line_buf.clear();
+
+                            if !line.is_empty() {
+                                if is_trimmed && line.contains("time=") && clip_duration > 0.0 {
+                                    if let Some(cur_secs) = extract_timestamp_after(&line, "time=") {
+                                        let pct = ((cur_secs / clip_duration) * 100.0).clamp(1.0, 98.0);
+                                        let _ = app_stderr.emit(
+                                            "download-progress",
+                                            DownloadProgress {
+                                                id: id_stderr.clone(),
+                                                status: "downloading".to_string(),
+                                                percent: pct,
+                                                speed: String::new(),
+                                                eta: String::new(),
+                                                message: format!("{:.0}%", pct),
+                                            },
+                                        );
+                                    }
+                                } else {
+                                    let mut buf = stderr_clone.lock().unwrap();
+                                    *buf = line;
+                                }
+                            }
+                        }
+                    } else {
+                        line_buf.push(b);
+                    }
                 }
             }
         });
@@ -719,10 +803,20 @@ async fn start_download(
                 .map(|m| format!(" · {}", format_bytes(m.len())))
                 .unwrap_or_default();
 
-            let badge = if mode == "audio" {
-                format!("{}{}", format, size_label)
+            let range_suffix = if is_trimmed {
+                format!(
+                    " · {}-{}",
+                    format_duration(start_sec.unwrap()),
+                    format_duration(end_sec.unwrap())
+                )
             } else {
-                format!("{} {}{}", quality, format, size_label)
+                String::new()
+            };
+
+            let badge = if mode == "audio" {
+                format!("{}{}{}", format, range_suffix, size_label)
+            } else {
+                format!("{} {}{}{}", quality, format, range_suffix, size_label)
             };
 
             append_history_item(

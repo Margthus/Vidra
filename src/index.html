@@ -71,9 +71,17 @@
         <div class="url-bar-row">
           <div class="url-input-wrap">
             <svg class="link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <input id="url-input" type="text" placeholder="https://www.youtube.com/watch?v=example" />
+            <input
+                    id="url-input"
+                    type="text"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    placeholder="https://www.youtube.com/watch?v=example"
+            />
           </div>
-          <button id="btn-fetch" class="btn-primary" data-i18n="fetch">Fetch</button>
+          <button id="btn-fetch" type="button" class="btn-primary" data-i18n="fetch">Fetch</button>
         </div>
 
         <div id="fetch-error" class="error-banner" style="display: none;"></div>
@@ -89,10 +97,31 @@
           <div class="preview-info">
             <h2 id="preview-title" data-i18n="preview_placeholder_title">Video title appears here</h2>
             <p id="preview-meta" class="meta-text" data-i18n="preview_placeholder_meta">Channel name · 12:34</p>
+
+            <!-- Saniye Çizgisi (Zaman Aralığı Seçici) -->
+            <div id="trim-section" class="trim-section" style="display: none;">
+              <div class="trim-slider-wrap">
+                <div class="trim-track-bg"></div>
+                <div id="trim-track-fill" class="trim-track-fill" style="left: 0%; width: 100%;"></div>
+                <input id="range-start" class="trim-range-input" type="range" min="0" max="100" value="0" step="1" />
+                <input id="range-end" class="trim-range-input" type="range" min="0" max="100" value="100" step="1" />
+              </div>
+              <div class="trim-footer">
+                <input id="input-trim-start" class="trim-time-input" type="text" autocomplete="off" spellcheck="false" value="00:00" />
+                <div class="trim-center-info">
+                  <span id="trim-duration-label" class="trim-duration-badge">Full video</span>
+                  <button id="btn-trim-reset" type="button" class="trim-reset-btn" style="display: none;" title="Reset">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </button>
+                </div>
+                <input id="input-trim-end" class="trim-time-input" type="text" autocomplete="off" spellcheck="false" value="00:00" />
+              </div>
+            </div>
+
             <div class="preview-controls">
               <div class="segmented-control">
-                <button class="seg-btn active" data-mode="video" data-i18n="mode_video">Video</button>
-                <button class="seg-btn" data-mode="audio" data-i18n="mode_audio">Audio</button>
+                <button type="button" class="seg-btn active" data-mode="video" data-i18n="mode_video">Video</button>
+                <button type="button" class="seg-btn" data-mode="audio" data-i18n="mode_audio">Audio</button>
               </div>
               <select id="select-quality" class="dark-select">
                 <option value="1080p">1080p</option>
@@ -104,7 +133,7 @@
                 <option value="MKV">MKV</option>
                 <option value="WebM">WebM</option>
               </select>
-              <button id="btn-start-download" class="btn-primary btn-icon-text" disabled>
+              <button id="btn-start-download" type="button" class="btn-primary btn-icon-text" disabled>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span data-i18n="btn_download">Download</span>
               </button>
@@ -116,7 +145,7 @@
         <div class="queue-section">
           <div class="queue-header">
             <h3 data-i18n="queue">Queue</h3>
-            <button id="btn-clear-finished" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
+            <button id="btn-clear-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
           </div>
           <div id="download-queue-list" class="queue-list">
             <div class="empty-queue-box" data-i18n="empty_download_queue">No active downloads. Paste a link above and click Fetch.</div>
@@ -145,11 +174,11 @@
           <div class="card-label" data-i18n="convert_to">CONVERT TO</div>
           <div class="format-row">
             <div class="format-pills">
-              <button class="format-pill active" data-fmt="MP4">MP4</button>
-              <button class="format-pill" data-fmt="MKV">MKV</button>
-              <button class="format-pill" data-fmt="WebM">WebM</button>
-              <button class="format-pill" data-fmt="MP3">MP3</button>
-              <button class="format-pill" data-fmt="WAV">WAV</button>
+              <button type="button" class="format-pill active" data-fmt="MP4">MP4</button>
+              <button type="button" class="format-pill" data-fmt="MKV">MKV</button>
+              <button type="button" class="format-pill" data-fmt="WebM">WebM</button>
+              <button type="button" class="format-pill" data-fmt="MP3">MP3</button>
+              <button type="button" class="format-pill" data-fmt="WAV">WAV</button>
             </div>
             <div class="convert-actions">
               <select id="convert-quality" class="dark-select">
@@ -158,7 +187,7 @@
                 <option value="Medium (720p)" data-i18n="quality_medium">Medium (720p)</option>
                 <option value="Compressed (Small)" data-i18n="quality_compressed">Compressed (Small)</option>
               </select>
-              <button id="btn-start-convert" class="btn-primary btn-icon-text" disabled>
+              <button id="btn-start-convert" type="button" class="btn-primary btn-icon-text" disabled>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                 <span id="btn-convert-label">Convert</span>
               </button>
@@ -169,7 +198,7 @@
         <div class="queue-section">
           <div class="queue-header">
             <h3 data-i18n="queue">Queue</h3>
-            <button id="btn-clear-convert-finished" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
+            <button id="btn-clear-convert-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
           </div>
           <div id="convert-queue-list" class="queue-list">
             <div class="empty-queue-box" data-i18n="empty_convert_queue">No active conversions. Select files above, choose a format, and click Convert.</div>
@@ -184,13 +213,13 @@
             <h1 data-i18n="history_heading">History</h1>
             <p data-i18n="history_sub">Your completed downloads and conversions.</p>
           </div>
-          <button id="btn-clear-history" class="text-link-btn" data-i18n="clear_history">Clear history</button>
+          <button id="btn-clear-history" type="button" class="text-link-btn" data-i18n="clear_history">Clear history</button>
         </div>
 
         <div class="history-filter-row">
-          <button class="filter-pill active" data-filter="all" data-i18n="filter_all">All</button>
-          <button class="filter-pill" data-filter="download" data-i18n="filter_downloads">Downloads</button>
-          <button class="filter-pill" data-filter="convert" data-i18n="filter_conversions">Conversions</button>
+          <button type="button" class="filter-pill active" data-filter="all" data-i18n="filter_all">All</button>
+          <button type="button" class="filter-pill" data-filter="download" data-i18n="filter_downloads">Downloads</button>
+          <button type="button" class="filter-pill" data-filter="convert" data-i18n="filter_conversions">Conversions</button>
         </div>
 
         <div id="history-list" class="queue-list">
@@ -228,8 +257,8 @@
               <div id="settings-download-path" class="settings-desc">Loading...</div>
             </div>
             <div class="settings-btn-group">
-              <button id="btn-open-download-dir" class="btn-secondary" data-i18n="btn_open">Open</button>
-              <button id="btn-change-download-dir" class="btn-primary btn-icon-text" data-i18n="btn_change_folder">Change Folder</button>
+              <button id="btn-open-download-dir" type="button" class="btn-secondary" data-i18n="btn_open">Open</button>
+              <button id="btn-change-download-dir" type="button" class="btn-primary btn-icon-text" data-i18n="btn_change_folder">Change Folder</button>
             </div>
           </div>
 
@@ -253,7 +282,7 @@
               <div class="settings-label" data-i18n="settings_engines_label">Media Engines (yt-dlp & FFmpeg)</div>
               <div id="settings-engine-info" class="settings-desc">Checking engine status...</div>
             </div>
-            <button id="btn-update-engines" class="btn-primary btn-icon-text" data-i18n="btn_update_engines">Update Engines</button>
+            <button id="btn-update-engines" type="button" class="btn-primary btn-icon-text" data-i18n="btn_update_engines">Update Engines</button>
           </div>
         </div>
       </section>

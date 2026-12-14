@@ -19,6 +19,8 @@ const TRANSLATIONS = {
     fetching: "Fetching...",
     preview_placeholder_title: "Video title appears here",
     preview_placeholder_meta: "Channel name · 12:34",
+    trim_full_video: "Full video",
+    trim_reset_title: "Reset to full video",
     mode_video: "Video",
     mode_audio: "Audio",
     btn_download: "Download",
@@ -84,6 +86,8 @@ const TRANSLATIONS = {
     fetching: "Getiriliyor...",
     preview_placeholder_title: "Video başlığı burada görünür",
     preview_placeholder_meta: "Kanal adı · 12:34",
+    trim_full_video: "Tam video",
+    trim_reset_title: "Tam videoya sıfırla",
     mode_video: "Video",
     mode_audio: "Ses",
     btn_download: "İndir",
@@ -149,6 +153,8 @@ const TRANSLATIONS = {
     fetching: "Obteniendo...",
     preview_placeholder_title: "El título del video aparecerá aquí",
     preview_placeholder_meta: "Nombre del canal · 12:34",
+    trim_full_video: "Video completo",
+    trim_reset_title: "Restablecer al video completo",
     mode_video: "Video",
     mode_audio: "Audio",
     btn_download: "Descargar",
@@ -214,6 +220,8 @@ const TRANSLATIONS = {
     fetching: "Wird abgerufen...",
     preview_placeholder_title: "Videotitel erscheint hier",
     preview_placeholder_meta: "Kanalname · 12:34",
+    trim_full_video: "Gesamtes Video",
+    trim_reset_title: "Auf gesamtes Video zurücksetzen",
     mode_video: "Video",
     mode_audio: "Audio",
     btn_download: "Herunterladen",
@@ -279,6 +287,8 @@ const TRANSLATIONS = {
     fetching: "Analyse...",
     preview_placeholder_title: "Le titre de la vidéo apparaît ici",
     preview_placeholder_meta: "Nom de la chaîne · 12:34",
+    trim_full_video: "Vidéo complète",
+    trim_reset_title: "Réinitialiser à la vidéo complète",
     mode_video: "Vidéo",
     mode_audio: "Audio",
     btn_download: "Télécharger",
@@ -344,6 +354,10 @@ let stagedConvertFiles = [];
 let allHistoryItems = [];
 let activeHistoryFilter = "all";
 
+let trimMaxSec = 0;
+let trimStartSec = 0;
+let trimEndSec = 0;
+
 function t(key) {
   return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.en[key] || key;
 }
@@ -363,6 +377,35 @@ function formatDate(ms) {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function formatSecs(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  if (hrs > 0) {
+    return `${hrs}:${pad(mins)}:${pad(secs)}`;
+  }
+  return `${pad(mins)}:${pad(secs)}`;
+}
+
+function parseTimeString(str) {
+  const clean = String(str).trim();
+  if (!clean) return null;
+  if (/^\d+$/.test(clean)) {
+    return parseInt(clean, 10);
+  }
+  const parts = clean.split(":").map((p) => p.trim());
+  if (parts.some((p) => !/^\d+$/.test(p))) return null;
+  if (parts.length === 2) {
+    return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+  }
+  if (parts.length === 3) {
+    return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseInt(parts[2], 10);
+  }
+  return null;
+}
+
 function applyLanguage(lang) {
   currentLang = TRANSLATIONS[lang] ? lang : "en";
   document.documentElement.lang = currentLang;
@@ -377,6 +420,13 @@ function applyLanguage(lang) {
   document.querySelectorAll("[data-i18n-html]").forEach((el) => {
     el.innerHTML = t(el.dataset.i18nHtml);
   });
+
+  const btnTrimReset = document.getElementById("btn-trim-reset");
+  if (btnTrimReset) {
+    btnTrimReset.title = t("trim_reset_title");
+  }
+
+  updateTrimDisplay();
 
   const btnConvertLabel = document.getElementById("btn-convert-label");
   if (btnConvertLabel) {
@@ -628,8 +678,8 @@ function renderHistory() {
             </div>
           </div>
           <div class="history-actions">
-            <button class="action-square-btn btn-history-open" data-path="${escapeHtml(item.output_path)}" title="${escapeHtml(t("show_in_folder_title"))}">${ICON_FOLDER}</button>
-            <button class="action-square-btn btn-history-del" data-id="${escapeHtml(item.id)}" title="${escapeHtml(t("remove_history_title"))}">${ICON_CANCEL}</button>
+            <button type="button" class="action-square-btn btn-history-open" data-path="${escapeHtml(item.output_path)}" title="${escapeHtml(t("show_in_folder_title"))}">${ICON_FOLDER}</button>
+            <button type="button" class="action-square-btn btn-history-del" data-id="${escapeHtml(item.id)}" title="${escapeHtml(t("remove_history_title"))}">${ICON_CANCEL}</button>
           </div>
         </div>
       `;
@@ -683,6 +733,131 @@ listen("history-updated", () => {
 
 loadHistory();
 
+// ==========================================
+// SANİYE ÇİZGİSİ (VIDEO TRIM SLIDER)
+// ==========================================
+const trimSection = document.getElementById("trim-section");
+const trimTrackFill = document.getElementById("trim-track-fill");
+const rangeStart = document.getElementById("range-start");
+const rangeEnd = document.getElementById("range-end");
+const inputTrimStart = document.getElementById("input-trim-start");
+const inputTrimEnd = document.getElementById("input-trim-end");
+const trimDurationLabel = document.getElementById("trim-duration-label");
+const btnTrimReset = document.getElementById("btn-trim-reset");
+
+function updateTrimDisplay() {
+  if (!trimSection || trimMaxSec <= 0) return;
+
+  rangeStart.value = String(trimStartSec);
+  rangeEnd.value = String(trimEndSec);
+  inputTrimStart.value = formatSecs(trimStartSec);
+  inputTrimEnd.value = formatSecs(trimEndSec);
+
+  const leftPct = (trimStartSec / trimMaxSec) * 100;
+  const widthPct = ((trimEndSec - trimStartSec) / trimMaxSec) * 100;
+  trimTrackFill.style.left = `${leftPct}%`;
+  trimTrackFill.style.width = `${Math.max(0, widthPct)}%`;
+
+  // Sağ uçta tutamaçların birbirini kilitlemesini engelle
+  if (trimStartSec > trimMaxSec * 0.5) {
+    rangeStart.style.zIndex = "3";
+    rangeEnd.style.zIndex = "2";
+  } else {
+    rangeStart.style.zIndex = "2";
+    rangeEnd.style.zIndex = "3";
+  }
+
+  const isTrimmed = trimStartSec > 0 || trimEndSec < trimMaxSec;
+  if (isTrimmed) {
+    const clipLen = Math.max(1, trimEndSec - trimStartSec);
+    trimDurationLabel.textContent = formatSecs(clipLen);
+    trimDurationLabel.classList.add("active-trim");
+    btnTrimReset.style.display = "flex";
+  } else {
+    trimDurationLabel.textContent = t("trim_full_video");
+    trimDurationLabel.classList.remove("active-trim");
+    btnTrimReset.style.display = "none";
+  }
+}
+
+function initTrimBar(durationSecs) {
+  if (!durationSecs || durationSecs <= 1) {
+    trimMaxSec = 0;
+    trimStartSec = 0;
+    trimEndSec = 0;
+    trimSection.style.display = "none";
+    return;
+  }
+
+  trimMaxSec = durationSecs;
+  trimStartSec = 0;
+  trimEndSec = durationSecs;
+
+  rangeStart.min = "0";
+  rangeStart.max = String(durationSecs);
+  rangeEnd.min = "0";
+  rangeEnd.max = String(durationSecs);
+
+  trimSection.style.display = "block";
+  updateTrimDisplay();
+}
+
+rangeStart.addEventListener("input", () => {
+  let val = parseInt(rangeStart.value, 10) || 0;
+  if (val >= trimEndSec) {
+    val = Math.max(0, trimEndSec - 1);
+  }
+  trimStartSec = val;
+  updateTrimDisplay();
+});
+
+rangeEnd.addEventListener("input", () => {
+  let val = parseInt(rangeEnd.value, 10) || trimMaxSec;
+  if (val <= trimStartSec) {
+    val = Math.min(trimMaxSec, trimStartSec + 1);
+  }
+  trimEndSec = val;
+  updateTrimDisplay();
+});
+
+function commitStartInput() {
+  const parsed = parseTimeString(inputTrimStart.value);
+  if (parsed !== null && trimMaxSec > 0) {
+    trimStartSec = Math.min(Math.max(0, parsed), Math.max(0, trimEndSec - 1));
+  }
+  updateTrimDisplay();
+}
+
+function commitEndInput() {
+  const parsed = parseTimeString(inputTrimEnd.value);
+  if (parsed !== null && trimMaxSec > 0) {
+    trimEndSec = Math.max(Math.min(trimMaxSec, parsed), Math.min(trimMaxSec, trimStartSec + 1));
+  }
+  updateTrimDisplay();
+}
+
+inputTrimStart.addEventListener("blur", commitStartInput);
+inputTrimStart.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    commitStartInput();
+    inputTrimStart.blur();
+  }
+});
+
+inputTrimEnd.addEventListener("blur", commitEndInput);
+inputTrimEnd.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    commitEndInput();
+    inputTrimEnd.blur();
+  }
+});
+
+btnTrimReset.addEventListener("click", () => {
+  trimStartSec = 0;
+  trimEndSec = trimMaxSec;
+  updateTrimDisplay();
+});
+
 // Fetch Video Info
 const urlInput = document.getElementById("url-input");
 const btnFetch = document.getElementById("btn-fetch");
@@ -719,6 +894,7 @@ async function handleFetch() {
         .map((q) => `<option value="${q}">${q}</option>`)
         .join("");
 
+    initTrimBar(info.duration_secs);
     btnStartDownload.disabled = false;
   } catch (err) {
     fetchError.textContent = String(err);
@@ -769,10 +945,15 @@ function createDownloadCard(info, jobParams) {
   const card = document.createElement("div");
   card.className = "queue-card";
 
+  const isTrimmed = jobParams.startSec !== null && jobParams.endSec !== null;
+  const rangeTag = isTrimmed
+      ? ` · ${formatSecs(jobParams.startSec)}-${formatSecs(jobParams.endSec)}`
+      : "";
+
   const badgeText =
       jobParams.mode === "audio"
-          ? jobParams.format
-          : `${jobParams.quality} ${jobParams.format}`;
+          ? `${jobParams.format}${rangeTag}`
+          : `${jobParams.quality} ${jobParams.format}${rangeTag}`;
 
   const thumbHtml = info.thumbnail
       ? `<img src="${escapeHtml(info.thumbnail)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;" />`
@@ -785,7 +966,7 @@ function createDownloadCard(info, jobParams) {
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
       <div class="queue-sub">${escapeHtml(t("starting_download"))}</div>
     </div>
-    <button class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
+    <button type="button" class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
   `;
 
   const actionBtn = card.querySelector(".action-square-btn");
@@ -817,6 +998,8 @@ function createDownloadCard(info, jobParams) {
       mode: jobParams.mode,
       quality: jobParams.quality,
       format: jobParams.format,
+      startSec: jobParams.startSec,
+      endSec: jobParams.endSec,
     }).catch((err) => {
       setCardRetryState(card, String(err));
     });
@@ -870,11 +1053,15 @@ listen("download-progress", (event) => {
 btnStartDownload.addEventListener("click", () => {
   if (!currentVideoInfo) return;
 
+  const isTrimmed = trimMaxSec > 0 && (trimStartSec > 0 || trimEndSec < trimMaxSec);
+
   createDownloadCard(currentVideoInfo, {
     url: currentVideoInfo.url,
     mode: currentMode,
     quality: qualitySelect.value,
     format: formatSelect.value,
+    startSec: isTrimmed ? trimStartSec : null,
+    endSec: isTrimmed ? trimEndSec : null,
   });
 });
 
@@ -921,7 +1108,7 @@ function renderStagedFiles() {
             <span class="file-ext-badge">${escapeHtml(ext)}</span>
             <span class="staged-file-name" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
           </div>
-          <button class="staged-remove-btn" data-index="${idx}" title="${escapeHtml(t("remove_file_title"))}">${ICON_CANCEL}</button>
+          <button type="button" class="staged-remove-btn" data-index="${idx}" title="${escapeHtml(t("remove_file_title"))}">${ICON_CANCEL}</button>
         </div>
       `;
       })
@@ -971,7 +1158,7 @@ function createConvertCard(filePath, targetFormat, quality) {
       <div class="progress-track"><div class="progress-fill" style="width: 2%;"></div></div>
       <div class="queue-sub">${escapeHtml(t("starting_ffmpeg"))}</div>
     </div>
-    <button class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
+    <button type="button" class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
   `;
 
   const actionBtn = card.querySelector(".action-square-btn");
