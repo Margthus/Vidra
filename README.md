@@ -1,13 +1,42 @@
 # Vidra
 
-Tauri v2, Rust, yt-dlp ve FFmpeg tabanlı masaüstü video indirici ve medya dönüştürücü.
+**Vidra** is a lightweight, cross-platform desktop video and audio downloader/converter powered by **Tauri v2**, **Rust**, **yt-dlp**, and **FFmpeg**.
 
-## Özellikler
-- Video ve ses indirme (çözünürlük ve format seçimi)
-- Yerel medya dosyalarını MP4, MKV, WebM, MP3 ve WAV formatlarına dönüştürme
-- Kalıcı indirme ve dönüştürme geçmişi
-- Özelleştirilebilir kayıt klasörü ve otomatik `yt-dlp` / `FFmpeg` kurulumu
+## Screenshots
 
-## Geliştirme
+<!-- Add your screenshots to the repository (e.g., inside a docs/ or assets/ folder) and update the paths below -->
+![Vidra Download View](docs/download-page.jpg)
+![Vidra Convert View](docs/convert-page.jpg)
+![Settings View](docs/settings-page.jpg)
+## Features
 
-    cargo tauri dev
+* **Broad Platform Support:** Download video and audio from hundreds of supported platforms via `yt-dlp`.
+* **Timeline Trimming:** Select exact start and end timestamps before downloading using the interactive range slider.
+* **Local Media Conversion:** Convert local video and audio files across formats and quality presets using `FFmpeg`.
+* **Browser Cookies Integration:** Use session cookies (`--cookies-from-browser`) for age-restricted or login-required content.
+* **Clipboard Watcher:** Automatically detect copied media links and populate the download bar.
+* **Multi-Language Interface:** Built-in support for English, Turkish, Spanish, German, and French.
+* **Queue & History Management:** Track real-time progress, cancel active tasks, and browse completed items.
+* **Automated Releases:** Automated Windows installer builds published via GitHub Actions on version tags (`v*`).
+
+## Tech Stack
+
+* **Desktop Framework:** Tauri v2 + Rust
+* **Frontend:** HTML, CSS, JavaScript
+* **Media Engines:** `yt-dlp` & `FFmpeg`
+* **CI/CD:** GitHub Actions (`tauri-action`)
+
+## Getting Started
+
+### Prerequisites
+
+* [Rust](https://www.rust-lang.org/) and Cargo
+* [Tauri v2](https://v2.tauri.app/) system prerequisites (WebView2 and Visual Studio C++ Build Tools on Windows)
+* `yt-dlp` and `FFmpeg`
+
+### Run in Development
+
+```bash
+git clone [https://github.com/Margthus/Vidra.git](https://github.com/Margthus/Vidra.git)
+cd Vidra
+cargo tauri dev
