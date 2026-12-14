@@ -16,17 +16,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Install frontend dependencies
-        run: npm ci
 
       - name: Build Tauri app and publish release
         uses: tauri-apps/tauri-action@v0
@@ -35,6 +26,6 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Vidra v__VERSION__"
-          releaseBody: "See the assets below to download and install Vidra v__VERSION__."
+          releaseBody: "Vidra v__VERSION__ kurulum dosyası."
           releaseDraft: false
           prerelease: false
