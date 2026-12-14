@@ -62,10 +62,16 @@ struct ConvertProgress {
     output_path: String,
 }
 
+fn default_language() -> String {
+    "en".to_string()
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct AppSettings {
     pub download_dir: String,
     pub convert_to_download_dir: bool,
+    #[serde(default = "default_language")]
+    pub language: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -112,6 +118,9 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                 if parsed.download_dir.trim().is_empty() {
                     parsed.download_dir = default_dl;
                 }
+                if parsed.language.trim().is_empty() {
+                    parsed.language = default_language();
+                }
                 return parsed;
             }
         }
@@ -120,6 +129,7 @@ fn read_settings(app: &AppHandle) -> AppSettings {
     AppSettings {
         download_dir: default_dl,
         convert_to_download_dir: false,
+        language: default_language(),
     }
 }
 

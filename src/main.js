@@ -9,6 +9,345 @@ const ICON_DONE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" s
 const ICON_RETRY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
 const ICON_FOLDER = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
 
+const TRANSLATIONS = {
+  en: {
+    nav_download: "Download",
+    nav_convert: "Convert",
+    nav_history: "History",
+    nav_settings: "Settings",
+    fetch: "Fetch",
+    fetching: "Fetching...",
+    preview_placeholder_title: "Video title appears here",
+    preview_placeholder_meta: "Channel name · 12:34",
+    mode_video: "Video",
+    mode_audio: "Audio",
+    btn_download: "Download",
+    queue: "Queue",
+    clear_finished: "Clear finished",
+    empty_download_queue: "No active downloads. Paste a link above and click Fetch.",
+    convert_heading: "Convert files",
+    convert_sub: "Change the format of any video or audio file on your computer.",
+    drop_title: "Drop files here",
+    drop_sub: 'or <span class="accent-link">browse your computer</span> · MP4, MKV, MOV, MP3, WAV, FLAC and more',
+    convert_to: "CONVERT TO",
+    quality_same: "Same quality",
+    quality_high: "High (1080p)",
+    quality_medium: "Medium (720p)",
+    quality_compressed: "Compressed (Small)",
+    btn_convert: "Convert",
+    empty_convert_queue: "No active conversions. Select files above, choose a format, and click Convert.",
+    history_heading: "History",
+    history_sub: "Your completed downloads and conversions.",
+    clear_history: "Clear history",
+    filter_all: "All",
+    filter_downloads: "Downloads",
+    filter_conversions: "Conversions",
+    empty_history: "No history records found for this view.",
+    badge_download: "Download",
+    badge_convert: "Convert",
+    settings_heading: "Settings",
+    settings_sub: "Configure folders, output behavior, and media engines.",
+    settings_lang_label: "Language",
+    settings_lang_desc: "Choose the interface language.",
+    settings_dl_label: "Download Folder",
+    btn_open: "Open",
+    btn_change_folder: "Change Folder",
+    settings_conv_loc_label: "Converted Files Location",
+    settings_conv_loc_desc: "Choose where converted video and audio files are saved.",
+    conv_loc_same: "Same folder as original",
+    conv_loc_downloads: "Save to Download folder",
+    settings_engines_label: "Media Engines (yt-dlp & FFmpeg)",
+    btn_update_engines: "Update Engines",
+    ytdlp_missing: "yt-dlp missing",
+    ffmpeg_ready: "FFmpeg is ready",
+    ffmpeg_missing: "FFmpeg missing",
+    not_installed: "Not installed",
+    folder_label: "Folder",
+    starting_download: "Starting download...",
+    starting_ffmpeg: "Starting FFmpeg...",
+    cancelled: "Cancelled",
+    done: "Done",
+    done_saved: "Done · saved to folder",
+    cancel_title: "Cancel",
+    retry_title: "Retry",
+    open_folder_title: "Open download folder",
+    show_in_folder_title: "Show in folder",
+    remove_file_title: "Remove file",
+    remove_history_title: "Remove from history",
+  },
+  tr: {
+    nav_download: "İndir",
+    nav_convert: "Dönüştür",
+    nav_history: "Geçmiş",
+    nav_settings: "Ayarlar",
+    fetch: "Getir",
+    fetching: "Getiriliyor...",
+    preview_placeholder_title: "Video başlığı burada görünür",
+    preview_placeholder_meta: "Kanal adı · 12:34",
+    mode_video: "Video",
+    mode_audio: "Ses",
+    btn_download: "İndir",
+    queue: "Kuyruk",
+    clear_finished: "Bitenleri temizle",
+    empty_download_queue: "Aktif indirme yok. Yukarıya bir bağlantı yapıştırıp Getir'e tıklayın.",
+    convert_heading: "Dosyaları dönüştür",
+    convert_sub: "Bilgisayarınızdaki herhangi bir video veya ses dosyasının formatını değiştirin.",
+    drop_title: "Dosyaları buraya bırakın",
+    drop_sub: 'veya <span class="accent-link">bilgisayarınıza göz atın</span> · MP4, MKV, MOV, MP3, WAV, FLAC ve daha fazlası',
+    convert_to: "HEDEF FORMAT",
+    quality_same: "Aynı kalite",
+    quality_high: "Yüksek (1080p)",
+    quality_medium: "Orta (720p)",
+    quality_compressed: "Sıkıştırılmış (Küçük)",
+    btn_convert: "Dönüştür",
+    empty_convert_queue: "Aktif dönüştürme yok. Dosyaları seçin, format belirleyin ve Dönüştür'e basın.",
+    history_heading: "Geçmiş",
+    history_sub: "Tamamlanan indirme ve dönüştürme işlemleriniz.",
+    clear_history: "Geçmişi temizle",
+    filter_all: "Tümü",
+    filter_downloads: "İndirmeler",
+    filter_conversions: "Dönüştürmeler",
+    empty_history: "Bu görünümde geçmiş kaydı bulunamadı.",
+    badge_download: "İndirme",
+    badge_convert: "Dönüştürme",
+    settings_heading: "Ayarlar",
+    settings_sub: "Klasörleri, çıktı konumunu ve medya motorlarını yapılandırın.",
+    settings_lang_label: "Dil",
+    settings_lang_desc: "Arayüz dilini seçin.",
+    settings_dl_label: "İndirme Klasörü",
+    btn_open: "Aç",
+    btn_change_folder: "Klasör Değiştir",
+    settings_conv_loc_label: "Dönüştürülen Dosyaların Konumu",
+    settings_conv_loc_desc: "Dönüştürülen video ve ses dosyalarının kaydedileceği yeri seçin.",
+    conv_loc_same: "Orijinal dosyayla aynı klasör",
+    conv_loc_downloads: "İndirme klasörüne kaydet",
+    settings_engines_label: "Medya Motorları (yt-dlp & FFmpeg)",
+    btn_update_engines: "Motorları Güncelle",
+    ytdlp_missing: "yt-dlp eksik",
+    ffmpeg_ready: "FFmpeg hazır",
+    ffmpeg_missing: "FFmpeg eksik",
+    not_installed: "Kurulu değil",
+    folder_label: "Klasör",
+    starting_download: "İndirme başlatılıyor...",
+    starting_ffmpeg: "FFmpeg başlatılıyor...",
+    cancelled: "İptal edildi",
+    done: "Tamamlandı",
+    done_saved: "Tamamlandı · klasöre kaydedildi",
+    cancel_title: "İptal et",
+    retry_title: "Yeniden dene",
+    open_folder_title: "İndirme klasörünü aç",
+    show_in_folder_title: "Klasörde göster",
+    remove_file_title: "Dosyayı kaldır",
+    remove_history_title: "Geçmişten sil",
+  },
+  es: {
+    nav_download: "Descargar",
+    nav_convert: "Convertir",
+    nav_history: "Historial",
+    nav_settings: "Ajustes",
+    fetch: "Obtener",
+    fetching: "Obteniendo...",
+    preview_placeholder_title: "El título del video aparecerá aquí",
+    preview_placeholder_meta: "Nombre del canal · 12:34",
+    mode_video: "Video",
+    mode_audio: "Audio",
+    btn_download: "Descargar",
+    queue: "Cola",
+    clear_finished: "Limpiar completados",
+    empty_download_queue: "No hay descargas activas. Pega un enlace arriba y haz clic en Obtener.",
+    convert_heading: "Convertir archivos",
+    convert_sub: "Cambia el formato de cualquier archivo de video o audio en tu equipo.",
+    drop_title: "Arrastra archivos aquí",
+    drop_sub: 'o <span class="accent-link">explora tu equipo</span> · MP4, MKV, MOV, MP3, WAV, FLAC y más',
+    convert_to: "CONVERTIR A",
+    quality_same: "Misma calidad",
+    quality_high: "Alta (1080p)",
+    quality_medium: "Media (720p)",
+    quality_compressed: "Comprimida (Ligero)",
+    btn_convert: "Convertir",
+    empty_convert_queue: "No hay conversiones activas. Selecciona archivos, elige un formato y pulsa Convertir.",
+    history_heading: "Historial",
+    history_sub: "Tus descargas y conversiones completadas.",
+    clear_history: "Borrar historial",
+    filter_all: "Todo",
+    filter_downloads: "Descargas",
+    filter_conversions: "Conversiones",
+    empty_history: "No se encontraron registros en esta vista.",
+    badge_download: "Descarga",
+    badge_convert: "Conversión",
+    settings_heading: "Ajustes",
+    settings_sub: "Configura carpetas, destino de salida y motores multimedia.",
+    settings_lang_label: "Idioma",
+    settings_lang_desc: "Elige el idioma de la interfaz.",
+    settings_dl_label: "Carpeta de descargas",
+    btn_open: "Abrir",
+    btn_change_folder: "Cambiar carpeta",
+    settings_conv_loc_label: "Ubicación de archivos convertidos",
+    settings_conv_loc_desc: "Elige dónde se guardan los archivos convertidos.",
+    conv_loc_same: "Misma carpeta que el original",
+    conv_loc_downloads: "Guardar en carpeta de descargas",
+    settings_engines_label: "Motores multimedia (yt-dlp y FFmpeg)",
+    btn_update_engines: "Actualizar motores",
+    ytdlp_missing: "Falta yt-dlp",
+    ffmpeg_ready: "FFmpeg listo",
+    ffmpeg_missing: "Falta FFmpeg",
+    not_installed: "No instalado",
+    folder_label: "Carpeta",
+    starting_download: "Iniciando descarga...",
+    starting_ffmpeg: "Iniciando FFmpeg...",
+    cancelled: "Cancelado",
+    done: "Listo",
+    done_saved: "Listo · guardado en carpeta",
+    cancel_title: "Cancelar",
+    retry_title: "Reintentar",
+    open_folder_title: "Abrir carpeta de descargas",
+    show_in_folder_title: "Mostrar en carpeta",
+    remove_file_title: "Quitar archivo",
+    remove_history_title: "Eliminar del historial",
+  },
+  de: {
+    nav_download: "Herunterladen",
+    nav_convert: "Konvertieren",
+    nav_history: "Verlauf",
+    nav_settings: "Einstellungen",
+    fetch: "Abrufen",
+    fetching: "Wird abgerufen...",
+    preview_placeholder_title: "Videotitel erscheint hier",
+    preview_placeholder_meta: "Kanalname · 12:34",
+    mode_video: "Video",
+    mode_audio: "Audio",
+    btn_download: "Herunterladen",
+    queue: "Warteschlange",
+    clear_finished: "Fertige entfernen",
+    empty_download_queue: "Keine aktiven Downloads. Link oben einfügen und auf Abrufen klicken.",
+    convert_heading: "Dateien konvertieren",
+    convert_sub: "Ändere das Format beliebiger Video- oder Audiodateien auf deinem Computer.",
+    drop_title: "Dateien hier ablegen",
+    drop_sub: 'oder <span class="accent-link">Computer durchsuchen</span> · MP4, MKV, MOV, MP3, WAV, FLAC und mehr',
+    convert_to: "KONVERTIEREN IN",
+    quality_same: "Gleiche Qualität",
+    quality_high: "Hoch (1080p)",
+    quality_medium: "Mittel (720p)",
+    quality_compressed: "Komprimiert (Klein)",
+    btn_convert: "Konvertieren",
+    empty_convert_queue: "Keine aktiven Konvertierungen. Dateien auswählen, Format wählen und Konvertieren klicken.",
+    history_heading: "Verlauf",
+    history_sub: "Deine abgeschlossenen Downloads und Konvertierungen.",
+    clear_history: "Verlauf löschen",
+    filter_all: "Alle",
+    filter_downloads: "Downloads",
+    filter_conversions: "Konvertierungen",
+    empty_history: "Keine Einträge für diese Ansicht gefunden.",
+    badge_download: "Download",
+    badge_convert: "Konvertierung",
+    settings_heading: "Einstellungen",
+    settings_sub: "Ordner, Speicherort und Medien-Engines konfigurieren.",
+    settings_lang_label: "Sprache",
+    settings_lang_desc: "Sprache der Benutzeroberfläche auswählen.",
+    settings_dl_label: "Download-Ordner",
+    btn_open: "Öffnen",
+    btn_change_folder: "Ordner ändern",
+    settings_conv_loc_label: "Speicherort konvertierter Dateien",
+    settings_conv_loc_desc: "Festlegen, wo konvertierte Dateien gespeichert werden.",
+    conv_loc_same: "Gleicher Ordner wie Original",
+    conv_loc_downloads: "Im Download-Ordner speichern",
+    settings_engines_label: "Medien-Engines (yt-dlp & FFmpeg)",
+    btn_update_engines: "Engines aktualisieren",
+    ytdlp_missing: "yt-dlp fehlt",
+    ffmpeg_ready: "FFmpeg bereit",
+    ffmpeg_missing: "FFmpeg fehlt",
+    not_installed: "Nicht installiert",
+    folder_label: "Ordner",
+    starting_download: "Download wird gestartet...",
+    starting_ffmpeg: "FFmpeg wird gestartet...",
+    cancelled: "Abgebrochen",
+    done: "Fertig",
+    done_saved: "Fertig · im Ordner gespeichert",
+    cancel_title: "Abbrechen",
+    retry_title: "Erneut versuchen",
+    open_folder_title: "Download-Ordner öffnen",
+    show_in_folder_title: "Im Ordner anzeigen",
+    remove_file_title: "Datei entfernen",
+    remove_history_title: "Aus Verlauf entfernen",
+  },
+  fr: {
+    nav_download: "Télécharger",
+    nav_convert: "Convertir",
+    nav_history: "Historique",
+    nav_settings: "Paramètres",
+    fetch: "Analyser",
+    fetching: "Analyse...",
+    preview_placeholder_title: "Le titre de la vidéo apparaît ici",
+    preview_placeholder_meta: "Nom de la chaîne · 12:34",
+    mode_video: "Vidéo",
+    mode_audio: "Audio",
+    btn_download: "Télécharger",
+    queue: "File d'attente",
+    clear_finished: "Effacer terminés",
+    empty_download_queue: "Aucun téléchargement actif. Collez un lien ci-dessus et cliquez sur Analyser.",
+    convert_heading: "Convertir des fichiers",
+    convert_sub: "Modifiez le format de n'importe quel fichier vidéo ou audio sur votre ordinateur.",
+    drop_title: "Déposez vos fichiers ici",
+    drop_sub: 'ou <span class="accent-link">parcourez votre ordinateur</span> · MP4, MKV, MOV, MP3, WAV, FLAC et plus',
+    convert_to: "CONVERTIR EN",
+    quality_same: "Même qualité",
+    quality_high: "Haute (1080p)",
+    quality_medium: "Moyenne (720p)",
+    quality_compressed: "Compressée (Léger)",
+    btn_convert: "Convertir",
+    empty_convert_queue: "Aucune conversion active. Sélectionnez des fichiers, choisissez un format et cliquez sur Convertir.",
+    history_heading: "Historique",
+    history_sub: "Vos téléchargements et conversions terminés.",
+    clear_history: "Vider l'historique",
+    filter_all: "Tout",
+    filter_downloads: "Téléchargements",
+    filter_conversions: "Conversions",
+    empty_history: "Aucun élément trouvé pour cette vue.",
+    badge_download: "Téléchargement",
+    badge_convert: "Conversion",
+    settings_heading: "Paramètres",
+    settings_sub: "Configurez les dossiers, le répertoire de sortie et les moteurs.",
+    settings_lang_label: "Langue",
+    settings_lang_desc: "Choisissez la langue de l'interface.",
+    settings_dl_label: "Dossier de téléchargement",
+    btn_open: "Ouvrir",
+    btn_change_folder: "Changer de dossier",
+    settings_conv_loc_label: "Emplacement des fichiers convertis",
+    settings_conv_loc_desc: "Choisissez où enregistrer les fichiers convertis.",
+    conv_loc_same: "Même dossier que l'original",
+    conv_loc_downloads: "Enregistrer dans le dossier de téléchargement",
+    settings_engines_label: "Moteurs multimédias (yt-dlp & FFmpeg)",
+    btn_update_engines: "Mettre à jour",
+    ytdlp_missing: "yt-dlp manquant",
+    ffmpeg_ready: "FFmpeg prêt",
+    ffmpeg_missing: "FFmpeg manquant",
+    not_installed: "Non installé",
+    folder_label: "Dossier",
+    starting_download: "Démarrage du téléchargement...",
+    starting_ffmpeg: "Démarrage de FFmpeg...",
+    cancelled: "Annulé",
+    done: "Terminé",
+    done_saved: "Terminé · enregistré dans le dossier",
+    cancel_title: "Annuler",
+    retry_title: "Réessayer",
+    open_folder_title: "Ouvrir le dossier de téléchargement",
+    show_in_folder_title: "Afficher dans le dossier",
+    remove_file_title: "Retirer le fichier",
+    remove_history_title: "Supprimer de l'historique",
+  },
+};
+
+let currentLang = "en";
+let lastEngineStatus = null;
+let currentVideoInfo = null;
+let stagedConvertFiles = [];
+let allHistoryItems = [];
+let activeHistoryFilter = "all";
+
+function t(key) {
+  return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.en[key] || key;
+}
+
 function escapeHtml(str) {
   return String(str)
       .replace(/&/g, "&amp;")
@@ -22,6 +361,36 @@ function formatDate(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, "0");
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function applyLanguage(lang) {
+  currentLang = TRANSLATIONS[lang] ? lang : "en";
+  document.documentElement.lang = currentLang;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (key === "preview_placeholder_title" && currentVideoInfo) return;
+    if (key === "preview_placeholder_meta" && currentVideoInfo) return;
+    el.textContent = t(key);
+  });
+
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+
+  const btnConvertLabel = document.getElementById("btn-convert-label");
+  if (btnConvertLabel) {
+    btnConvertLabel.textContent =
+        stagedConvertFiles.length > 1
+            ? `${t("btn_convert")} (${stagedConvertFiles.length})`
+            : t("btn_convert");
+  }
+
+  if (lastEngineStatus) {
+    applyEngineStatus(lastEngineStatus);
+  }
+
+  renderHistory();
 }
 
 // Üst Pencere Kontrolleri ve Sürükleme
@@ -123,20 +492,21 @@ function setIndicator(target, state, text) {
 }
 
 function applyEngineStatus(status) {
+  lastEngineStatus = status;
   if (status.ytdlp_ready) {
     setIndicator("ytdlp", "ready", `yt-dlp (${status.ytdlp_version})`);
   } else {
-    setIndicator("ytdlp", "error", "yt-dlp missing");
+    setIndicator("ytdlp", "error", t("ytdlp_missing"));
   }
 
   if (status.ffmpeg_ready) {
-    setIndicator("ffmpeg", "ready", "FFmpeg is ready");
+    setIndicator("ffmpeg", "ready", t("ffmpeg_ready"));
   } else {
-    setIndicator("ffmpeg", "error", "FFmpeg missing");
+    setIndicator("ffmpeg", "error", t("ffmpeg_missing"));
   }
 
   if (settingsEngineInfo) {
-    settingsEngineInfo.textContent = `yt-dlp: ${status.ytdlp_ready ? status.ytdlp_version : "Not installed"} · Folder: ${status.bin_dir}`;
+    settingsEngineInfo.textContent = `yt-dlp: ${status.ytdlp_ready ? status.ytdlp_version : t("not_installed")} · ${t("folder_label")}: ${status.bin_dir}`;
   }
 }
 
@@ -168,6 +538,7 @@ initEngines(false);
 // ==========================================
 // SETTINGS YÖNETİMİ
 // ==========================================
+const selectLanguage = document.getElementById("select-language");
 const settingsDownloadPath = document.getElementById("settings-download-path");
 const btnOpenDownloadDir = document.getElementById("btn-open-download-dir");
 const btnChangeDownloadDir = document.getElementById("btn-change-download-dir");
@@ -176,17 +547,27 @@ const selectConvertOutputMode = document.getElementById("select-convert-output-m
 let currentSettings = {
   download_dir: "",
   convert_to_download_dir: false,
+  language: "en",
 };
 
 async function loadSettings() {
   try {
     currentSettings = await invoke("get_settings");
+    const lang = currentSettings.language || "en";
+    selectLanguage.value = TRANSLATIONS[lang] ? lang : "en";
+    applyLanguage(selectLanguage.value);
     settingsDownloadPath.textContent = currentSettings.download_dir;
     selectConvertOutputMode.value = currentSettings.convert_to_download_dir ? "downloads" : "same";
   } catch (err) {
     console.error("Settings load error:", err);
   }
 }
+
+selectLanguage.addEventListener("change", async () => {
+  currentSettings.language = selectLanguage.value;
+  applyLanguage(currentSettings.language);
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
 
 btnOpenDownloadDir.addEventListener("click", () => {
   invoke("open_downloads_folder");
@@ -220,36 +601,35 @@ const historyListEl = document.getElementById("history-list");
 const btnClearHistory = document.getElementById("btn-clear-history");
 const filterPills = document.querySelectorAll(".filter-pill");
 
-let allHistoryItems = [];
-let activeHistoryFilter = "all";
-
 function renderHistory() {
+  if (!historyListEl) return;
+
   const filtered = allHistoryItems.filter((item) => {
     if (activeHistoryFilter === "all") return true;
     return item.kind === activeHistoryFilter;
   });
 
   if (filtered.length === 0) {
-    historyListEl.innerHTML = `<div class="empty-queue-box">No history records found for this view.</div>`;
+    historyListEl.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_history"))}</div>`;
     return;
   }
 
   historyListEl.innerHTML = filtered
       .map((item) => {
-        const badgeLabel = item.kind === "download" ? "Download" : "Convert";
+        const badgeLabel = item.kind === "download" ? t("badge_download") : t("badge_convert");
         const timeStr = formatDate(item.timestamp_ms);
         return `
         <div class="history-card" data-id="${escapeHtml(item.id)}">
           <div class="history-left">
-            <span class="history-kind-badge ${escapeHtml(item.kind)}">${badgeLabel}</span>
+            <span class="history-kind-badge ${escapeHtml(item.kind)}">${escapeHtml(badgeLabel)}</span>
             <div class="history-meta-wrap">
               <div class="history-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
               <div class="history-sub">${escapeHtml(item.detail)}${timeStr ? ` · ${timeStr}` : ""}</div>
             </div>
           </div>
           <div class="history-actions">
-            <button class="action-square-btn btn-history-open" data-path="${escapeHtml(item.output_path)}" title="Show in folder">${ICON_FOLDER}</button>
-            <button class="action-square-btn btn-history-del" data-id="${escapeHtml(item.id)}" title="Remove from history">${ICON_CANCEL}</button>
+            <button class="action-square-btn btn-history-open" data-path="${escapeHtml(item.output_path)}" title="${escapeHtml(t("show_in_folder_title"))}">${ICON_FOLDER}</button>
+            <button class="action-square-btn btn-history-del" data-id="${escapeHtml(item.id)}" title="${escapeHtml(t("remove_history_title"))}">${ICON_CANCEL}</button>
           </div>
         </div>
       `;
@@ -312,15 +692,13 @@ const previewTitle = document.getElementById("preview-title");
 const previewMeta = document.getElementById("preview-meta");
 const btnStartDownload = document.getElementById("btn-start-download");
 
-let currentVideoInfo = null;
-
 async function handleFetch() {
   const url = urlInput.value.trim();
   if (!url) return;
 
   fetchError.style.display = "none";
   btnFetch.disabled = true;
-  btnFetch.textContent = "Fetching...";
+  btnFetch.textContent = t("fetching");
   btnStartDownload.disabled = true;
 
   try {
@@ -347,7 +725,7 @@ async function handleFetch() {
     fetchError.style.display = "block";
   } finally {
     btnFetch.disabled = false;
-    btnFetch.textContent = "Fetch";
+    btnFetch.textContent = t("fetch");
   }
 }
 
@@ -362,7 +740,7 @@ const btnClearFinished = document.getElementById("btn-clear-finished");
 
 function ensureDownloadEmptyState() {
   if (queueList.children.length === 0) {
-    queueList.innerHTML = `<div class="empty-queue-box">No active downloads. Paste a link above and click Fetch.</div>`;
+    queueList.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_download_queue"))}</div>`;
   }
 }
 
@@ -380,7 +758,7 @@ function setCardRetryState(card, message) {
 
   actionBtn.classList.remove("done-btn");
   actionBtn.classList.add("retry-btn");
-  actionBtn.title = "Retry";
+  actionBtn.title = t("retry_title");
   actionBtn.innerHTML = ICON_RETRY;
 }
 
@@ -405,9 +783,9 @@ function createDownloadCard(info, jobParams) {
     <div class="queue-details">
       <div class="queue-title">${escapeHtml(info.title)} <span class="arrow-muted">· ${escapeHtml(badgeText)}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
-      <div class="queue-sub">Starting download...</div>
+      <div class="queue-sub">${escapeHtml(t("starting_download"))}</div>
     </div>
-    <button class="action-square-btn" title="Cancel">${ICON_CANCEL}</button>
+    <button class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
   `;
 
   const actionBtn = card.querySelector(".action-square-btn");
@@ -426,10 +804,10 @@ function createDownloadCard(info, jobParams) {
     fill.style.width = "0%";
     sub.classList.remove("done-text");
     sub.style.color = "";
-    sub.textContent = "Starting download...";
+    sub.textContent = t("starting_download");
 
     actionBtn.classList.remove("done-btn", "retry-btn");
-    actionBtn.title = "Cancel";
+    actionBtn.title = t("cancel_title");
     actionBtn.innerHTML = ICON_CANCEL;
 
     invoke("start_download", {
@@ -474,12 +852,14 @@ listen("download-progress", (event) => {
     fill.style.width = "100%";
     fill.classList.add("done");
     sub.classList.add("done-text");
-    sub.textContent = message;
+    sub.textContent = t("done_saved");
     actionBtn.classList.remove("retry-btn");
     actionBtn.classList.add("done-btn");
-    actionBtn.title = "Open download folder";
+    actionBtn.title = t("open_folder_title");
     actionBtn.innerHTML = ICON_DONE;
-  } else if (status === "error" || status === "cancelled") {
+  } else if (status === "cancelled") {
+    setCardRetryState(card, t("cancelled"));
+  } else if (status === "error") {
     setCardRetryState(card, message);
   } else {
     fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
@@ -513,15 +893,13 @@ const btnConvertLabel = document.getElementById("btn-convert-label");
 const convertQueueList = document.getElementById("convert-queue-list");
 const btnClearConvertFinished = document.getElementById("btn-clear-convert-finished");
 
-let stagedConvertFiles = [];
-
 function renderStagedFiles() {
   if (stagedConvertFiles.length === 0) {
     stagedFilesList.style.display = "none";
     stagedFilesList.innerHTML = "";
     convertDropzone.classList.remove("has-files");
     btnStartConvert.disabled = true;
-    btnConvertLabel.textContent = "Convert";
+    btnConvertLabel.textContent = t("btn_convert");
     return;
   }
 
@@ -530,8 +908,8 @@ function renderStagedFiles() {
   btnStartConvert.disabled = false;
   btnConvertLabel.textContent =
       stagedConvertFiles.length > 1
-          ? `Convert (${stagedConvertFiles.length})`
-          : "Convert";
+          ? `${t("btn_convert")} (${stagedConvertFiles.length})`
+          : t("btn_convert");
 
   stagedFilesList.innerHTML = stagedConvertFiles
       .map((filePath, idx) => {
@@ -543,7 +921,7 @@ function renderStagedFiles() {
             <span class="file-ext-badge">${escapeHtml(ext)}</span>
             <span class="staged-file-name" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
           </div>
-          <button class="staged-remove-btn" data-index="${idx}" title="Remove file">${ICON_CANCEL}</button>
+          <button class="staged-remove-btn" data-index="${idx}" title="${escapeHtml(t("remove_file_title"))}">${ICON_CANCEL}</button>
         </div>
       `;
       })
@@ -572,7 +950,7 @@ function addFilesToStage(paths) {
 
 function ensureConvertEmptyState() {
   if (convertQueueList.children.length === 0) {
-    convertQueueList.innerHTML = `<div class="empty-queue-box">No active conversions. Select files above, choose a format, and click Convert.</div>`;
+    convertQueueList.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_convert_queue"))}</div>`;
   }
 }
 
@@ -591,9 +969,9 @@ function createConvertCard(filePath, targetFormat, quality) {
     <div class="queue-details">
       <div class="queue-title">${escapeHtml(fileName)} <span class="arrow-muted">→ ${escapeHtml(targetFormat)}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width: 2%;"></div></div>
-      <div class="queue-sub">Starting FFmpeg...</div>
+      <div class="queue-sub">${escapeHtml(t("starting_ffmpeg"))}</div>
     </div>
-    <button class="action-square-btn" title="Cancel">${ICON_CANCEL}</button>
+    <button class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
   `;
 
   const actionBtn = card.querySelector(".action-square-btn");
@@ -613,10 +991,10 @@ function createConvertCard(filePath, targetFormat, quality) {
     fill.style.width = "2%";
     sub.classList.remove("done-text");
     sub.style.color = "";
-    sub.textContent = "Starting FFmpeg...";
+    sub.textContent = t("starting_ffmpeg");
 
     actionBtn.classList.remove("done-btn", "retry-btn");
-    actionBtn.title = "Cancel";
+    actionBtn.title = t("cancel_title");
     actionBtn.innerHTML = ICON_CANCEL;
 
     invoke("start_conversion", {
@@ -675,12 +1053,14 @@ listen("convert-progress", (event) => {
     fill.style.width = "100%";
     fill.classList.add("done");
     sub.classList.add("done-text");
-    sub.textContent = message;
+    sub.textContent = message.replace(/^Done/, t("done"));
     actionBtn.classList.remove("retry-btn");
     actionBtn.classList.add("done-btn");
-    actionBtn.title = "Show file in folder";
+    actionBtn.title = t("show_in_folder_title");
     actionBtn.innerHTML = ICON_DONE;
-  } else if (status === "error" || status === "cancelled") {
+  } else if (status === "cancelled") {
+    setCardRetryState(card, t("cancelled"));
+  } else if (status === "error") {
     setCardRetryState(card, message);
   } else {
     fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
