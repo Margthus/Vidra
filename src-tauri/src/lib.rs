@@ -408,6 +408,24 @@ fn format_bytes(bytes: u64) -> String {
     }
 }
 
+fn parse_size_value(value: &str) -> Option<(u64, String)> {
+    let digits = value
+        .chars()
+        .take_while(|ch| ch.is_ascii_digit() || *ch == '.')
+        .collect::<String>();
+    let amount = digits.parse::<f64>().ok()?;
+    let unit = value[digits.len()..].trim().to_uppercase();
+    let bytes = match unit.as_str() {
+        "B" => amount,
+        "KB" | "KIB" => amount * 1024.0,
+        "MB" | "MIB" => amount * 1024.0 * 1024.0,
+        "GB" | "GIB" => amount * 1024.0 * 1024.0 * 1024.0,
+        "TB" | "TIB" => amount * 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        _ => return None,
+    };
+    Some((bytes as u64, unit))
+}
+
 #[tauri::command]
 async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, String> {
     let trimmed = url.trim().to_string();
@@ -500,15 +518,32 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
         .map_err(|e| e.to_string())?
 }
 
-fn parse_ytdlp_progress(line: &str) -> Option<(f64, String, String)> {
+fn parse_ytdlp_progress(line: &str) -> Option<(f64, String, String, String)> {
     let trimmed = line.trim();
     if !trimmed.starts_with("[download]") || !trimmed.contains('%') {
         return None;
     }
 
-    let before_pct = trimmed.split('%').next()?;
+    let mut parts = trimmed.splitn(2, '%');
+    let before_pct = parts.next()?;
+    let after_pct = parts.next().unwrap_or("");
     let pct_str = before_pct.split_whitespace().last()?;
     let percent = pct_str.parse::<f64>().ok()?;
+
+    let size_label = if let Some(after_of) = after_pct.trim().strip_prefix("of ") {
+        let size_text = after_of.trim().trim_start_matches('~').trim();
+        let total_size = size_text.split_whitespace().next().unwrap_or("");
+        if let Some((total_bytes, _unit)) = parse_size_value(total_size) {
+            let downloaded_bytes = ((percent.clamp(0.0, 100.0) / 100.0) * total_bytes as f64) as u64;
+            let downloaded_label = format_bytes(downloaded_bytes);
+            let total_label = format_bytes(total_bytes);
+            format!("{} / {}", downloaded_label, total_label)
+        } else {
+            String::new()
+        }
+    } else {
+        String::new()
+    };
 
     let speed = if let Some(after_at) = trimmed.split(" at ").nth(1) {
         after_at
@@ -530,7 +565,7 @@ fn parse_ytdlp_progress(line: &str) -> Option<(f64, String, String)> {
         String::new()
     };
 
-    Some((percent, speed, eta))
+    Some((percent, speed, eta, size_label))
 }
 
 fn find_newest_file_since(dir: &Path, since: SystemTime) -> Option<PathBuf> {
@@ -731,8 +766,11 @@ async fn start_download(
         let reader = BufReader::new(stdout);
         for line in reader.lines().map_while(Result::ok) {
             let trimmed = line.trim();
-            if let Some((percent, speed, eta)) = parse_ytdlp_progress(trimmed) {
+            if let Some((percent, speed, eta, size_label)) = parse_ytdlp_progress(trimmed) {
                 let mut parts = vec![format!("{:.0}%", percent)];
+                if !size_label.is_empty() {
+                    parts.push(size_label);
+                }
                 if !speed.is_empty() && speed != "Unknown" {
                     parts.push(speed.clone());
                 }
@@ -1327,6 +1365,26 @@ fn reveal_file(path: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let window = app
+                .get_webview_window("main")
+                .expect("main window is missing");
+            let decoder =
+                png::Decoder::new(std::io::Cursor::new(include_bytes!("../icons/icon.png")));
+            let mut reader = decoder.read_info()?;
+            let buffer_size = reader
+                .output_buffer_size()
+                .ok_or_else(|| std::io::Error::other("Invalid application icon dimensions"))?;
+            let mut icon_data = vec![0; buffer_size];
+            let icon_info = reader.next_frame(&mut icon_data)?;
+            let icon = tauri::image::Image::new(
+                &icon_data[..icon_info.buffer_size()],
+                icon_info.width,
+                icon_info.height,
+            );
+            window.set_icon(icon)?;
+            Ok(())
+        })
         .manage(ProcessState {
             pids: Arc::new(Mutex::new(HashMap::new())),
         })
