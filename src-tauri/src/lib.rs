@@ -1,0 +1,1248 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{BTreeSet, HashMap};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+struct ProcessState {
+    pids: Arc<Mutex<HashMap<String, u32>>>,
+}
+
+#[derive(Serialize, Clone)]
+pub struct EngineStatus {
+    pub ytdlp_ready: bool,
+    pub ytdlp_version: String,
+    pub ffmpeg_ready: bool,
+    pub bin_dir: String,
+}
+
+#[derive(Serialize, Clone)]
+struct EngineProgress {
+    target: String,
+    state: String,
+    text: String,
+}
+
+#[derive(Serialize, Clone)]
+pub struct VideoInfo {
+    pub url: String,
+    pub title: String,
+    pub channel: String,
+    pub duration: String,
+    pub thumbnail: String,
+    pub qualities: Vec<String>,
+}
+
+#[derive(Serialize, Clone)]
+struct DownloadProgress {
+    id: String,
+    status: String,
+    percent: f64,
+    speed: String,
+    eta: String,
+    message: String,
+}
+
+#[derive(Serialize, Clone)]
+struct ConvertProgress {
+    id: String,
+    status: String,
+    percent: f64,
+    message: String,
+    output_path: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct AppSettings {
+    pub download_dir: String,
+    pub convert_to_download_dir: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct HistoryItem {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub detail: String,
+    pub output_path: String,
+    pub timestamp_ms: u64,
+}
+
+fn now_millis() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
+fn get_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+pub fn get_bin_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = get_data_dir(app)?.join("bin");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+fn read_settings(app: &AppHandle) -> AppSettings {
+    let default_dl = app
+        .path()
+        .download_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .to_string_lossy()
+        .to_string();
+
+    if let Ok(dir) = get_data_dir(app) {
+        let file_path = dir.join("settings.json");
+        if let Ok(content) = std::fs::read_to_string(&file_path) {
+            if let Ok(mut parsed) = serde_json::from_str::<AppSettings>(&content) {
+                if parsed.download_dir.trim().is_empty() {
+                    parsed.download_dir = default_dl;
+                }
+                return parsed;
+            }
+        }
+    }
+
+    AppSettings {
+        download_dir: default_dl,
+        convert_to_download_dir: false,
+    }
+}
+
+fn write_settings(app: &AppHandle, settings: &AppSettings) -> Result<(), String> {
+    let dir = get_data_dir(app)?;
+    let file_path = dir.join("settings.json");
+    let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    std::fs::write(file_path, json).map_err(|e| e.to_string())
+}
+
+fn read_history(app: &AppHandle) -> Vec<HistoryItem> {
+    if let Ok(dir) = get_data_dir(app) {
+        let file_path = dir.join("history.json");
+        if let Ok(content) = std::fs::read_to_string(&file_path) {
+            if let Ok(items) = serde_json::from_str::<Vec<HistoryItem>>(&content) {
+                return items;
+            }
+        }
+    }
+    Vec::new()
+}
+
+fn write_history(app: &AppHandle, items: &[HistoryItem]) -> Result<(), String> {
+    let dir = get_data_dir(app)?;
+    let file_path = dir.join("history.json");
+    let json = serde_json::to_string_pretty(items).map_err(|e| e.to_string())?;
+    std::fs::write(file_path, json).map_err(|e| e.to_string())
+}
+
+fn append_history_item(app: &AppHandle, item: HistoryItem) {
+    let mut items = read_history(app);
+    items.insert(0, item);
+    if items.len() > 200 {
+        items.truncate(200);
+    }
+    let _ = write_history(app, &items);
+    let _ = app.emit("history-updated", ());
+}
+
+#[tauri::command]
+fn get_settings(app: AppHandle) -> AppSettings {
+    read_settings(&app)
+}
+
+#[tauri::command]
+fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
+    write_settings(&app, &settings)?;
+    Ok(settings)
+}
+
+#[tauri::command]
+fn get_history(app: AppHandle) -> Vec<HistoryItem> {
+    read_history(&app)
+}
+
+#[tauri::command]
+fn delete_history_item(app: AppHandle, id: String) -> Result<Vec<HistoryItem>, String> {
+    let mut items = read_history(&app);
+    items.retain(|item| item.id != id);
+    write_history(&app, &items)?;
+    Ok(items)
+}
+
+#[tauri::command]
+fn clear_history(app: AppHandle) -> Result<(), String> {
+    write_history(&app, &[])
+}
+
+pub fn resolve_binary(app: &AppHandle, name: &str) -> PathBuf {
+    if let Ok(dir) = get_bin_dir(app) {
+        let local_exe = dir.join(format!("{}.exe", name));
+        if local_exe.exists() {
+            return local_exe;
+        }
+    }
+    PathBuf::from(name)
+}
+
+fn check_command_version(bin: &Path, arg: &str) -> Option<String> {
+    let mut cmd = Command::new(bin);
+    cmd.arg(arg).stdin(Stdio::null());
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    let output = cmd.output().ok()?;
+    if output.status.success() {
+        let out = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let first_line = out.lines().next().unwrap_or("").trim().to_string();
+        Some(first_line)
+    } else {
+        None
+    }
+}
+
+#[tauri::command]
+fn check_engines(app: AppHandle) -> Result<EngineStatus, String> {
+    let bin_dir = get_bin_dir(&app)?;
+    let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+    let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+
+    let ytdlp_ver = check_command_version(&ytdlp_bin, "--version");
+    let ffmpeg_ver = check_command_version(&ffmpeg_bin, "-version");
+
+    Ok(EngineStatus {
+        ytdlp_ready: ytdlp_ver.is_some(),
+        ytdlp_version: ytdlp_ver.unwrap_or_default(),
+        ffmpeg_ready: ffmpeg_ver.is_some(),
+        bin_dir: bin_dir.to_string_lossy().to_string(),
+    })
+}
+
+async fn download_file_with_progress(
+    app: &AppHandle,
+    url: &str,
+    dest: &Path,
+    target: &str,
+    label: &str,
+) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .user_agent("Vidra-App/0.1")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut resp = client.get(url).send().await.map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP error: {}", resp.status()));
+    }
+
+    let total = resp.content_length().unwrap_or(0);
+    let mut downloaded: u64 = 0;
+    let mut last_pct: u64 = 999;
+
+    let mut file = std::fs::File::create(dest).map_err(|e| e.to_string())?;
+
+    while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+        file.write_all(&chunk).map_err(|e| e.to_string())?;
+        downloaded += chunk.len() as u64;
+
+        if total > 0 {
+            let pct = (downloaded * 100) / total;
+            if pct != last_pct {
+                last_pct = pct;
+                let _ = app.emit(
+                    "engine-progress",
+                    EngineProgress {
+                        target: target.to_string(),
+                        state: "downloading".to_string(),
+                        text: format!("Downloading {} ({}%)", label, pct),
+                    },
+                );
+            }
+        }
+    }
+
+    file.flush().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatus, String> {
+    let bin_dir = get_bin_dir(&app)?;
+    let status = check_engines(app.clone())?;
+
+    if !status.ytdlp_ready || force_update {
+        let _ = app.emit(
+            "engine-progress",
+            EngineProgress {
+                target: "ytdlp".to_string(),
+                state: "downloading".to_string(),
+                text: "Downloading yt-dlp...".to_string(),
+            },
+        );
+
+        let ytdlp_dest = bin_dir.join("yt-dlp.exe");
+        let ytdlp_url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
+
+        if let Err(e) =
+            download_file_with_progress(&app, ytdlp_url, &ytdlp_dest, "ytdlp", "yt-dlp").await
+        {
+            let _ = app.emit(
+                "engine-progress",
+                EngineProgress {
+                    target: "ytdlp".to_string(),
+                    state: "error".to_string(),
+                    text: "yt-dlp failed".to_string(),
+                },
+            );
+            return Err(e);
+        }
+    }
+
+    if !status.ffmpeg_ready {
+        let _ = app.emit(
+            "engine-progress",
+            EngineProgress {
+                target: "ffmpeg".to_string(),
+                state: "downloading".to_string(),
+                text: "Downloading FFmpeg (0%)".to_string(),
+            },
+        );
+
+        let zip_path = bin_dir.join("ffmpeg_temp.zip");
+        let ffmpeg_dest = bin_dir.join("ffmpeg.exe");
+        let ffmpeg_url =
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
+
+        download_file_with_progress(&app, ffmpeg_url, &zip_path, "ffmpeg", "FFmpeg").await?;
+
+        let _ = app.emit(
+            "engine-progress",
+            EngineProgress {
+                target: "ffmpeg".to_string(),
+                state: "downloading".to_string(),
+                text: "Extracting FFmpeg...".to_string(),
+            },
+        );
+
+        let zip_clone = zip_path.clone();
+        let dest_clone = ffmpeg_dest.clone();
+
+        tokio::task::spawn_blocking(move || -> Result<(), String> {
+            let file = std::fs::File::open(&zip_clone).map_err(|e| e.to_string())?;
+            let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+
+            for i in 0..archive.len() {
+                let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+                if entry.name().ends_with("bin/ffmpeg.exe") {
+                    let mut out = std::fs::File::create(&dest_clone).map_err(|e| e.to_string())?;
+                    std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                    break;
+                }
+            }
+            let _ = std::fs::remove_file(&zip_clone);
+            Ok(())
+        })
+            .await
+            .map_err(|e| e.to_string())??;
+    }
+
+    check_engines(app)
+}
+
+fn format_duration(seconds: u64) -> String {
+    let hrs = seconds / 3600;
+    let mins = (seconds % 3600) / 60;
+    let secs = seconds % 60;
+    if hrs > 0 {
+        format!("{}:{:02}:{:02}", hrs, mins, secs)
+    } else {
+        format!("{:02}:{:02}", mins, secs)
+    }
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const MB: f64 = 1024.0 * 1024.0;
+    const GB: f64 = MB * 1024.0;
+    let b = bytes as f64;
+    if b >= GB {
+        format!("{:.2} GB", b / GB)
+    } else if b >= MB {
+        format!("{:.1} MB", b / MB)
+    } else {
+        format!("{:.0} KB", b / 1024.0)
+    }
+}
+
+#[tauri::command]
+async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, String> {
+    let trimmed = url.trim().to_string();
+    if trimmed.is_empty() {
+        return Err("Please paste a valid video URL.".to_string());
+    }
+
+    let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+
+    tokio::task::spawn_blocking(move || -> Result<VideoInfo, String> {
+        let mut cmd = Command::new(&ytdlp_bin);
+        cmd.args(["--dump-single-json", "--no-playlist", "--no-warnings", &trimmed])
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
+            .stdin(Stdio::null());
+
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        let output = cmd
+            .output()
+            .map_err(|e| format!("Failed to start yt-dlp: {}", e))?;
+
+        if !output.status.success() {
+            let err_msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            return Err(if err_msg.is_empty() {
+                "Could not fetch video info. Check the link.".to_string()
+            } else {
+                err_msg.lines().last().unwrap_or(&err_msg).to_string()
+            });
+        }
+
+        let raw_json = String::from_utf8_lossy(&output.stdout);
+        let val: Value =
+            serde_json::from_str(&raw_json).map_err(|e| format!("JSON parse error: {}", e))?;
+
+        let title = val["title"]
+            .as_str()
+            .unwrap_or("Untitled Video")
+            .to_string();
+
+        let channel = val["channel"]
+            .as_str()
+            .or_else(|| val["uploader"].as_str())
+            .unwrap_or("Unknown Channel")
+            .to_string();
+
+        let duration = if let Some(ds) = val["duration_string"].as_str() {
+            ds.to_string()
+        } else if let Some(secs) = val["duration"].as_f64() {
+            format_duration(secs as u64)
+        } else {
+            "Live / N/A".to_string()
+        };
+
+        let thumbnail = val["thumbnail"].as_str().unwrap_or("").to_string();
+
+        let mut heights = BTreeSet::new();
+        if let Some(formats) = val["formats"].as_array() {
+            for f in formats {
+                if let Some(h) = f["height"].as_u64() {
+                    if h >= 144 {
+                        heights.insert(h);
+                    }
+                }
+            }
+        }
+
+        let mut qualities: Vec<String> = heights.into_iter().rev().map(|h| format!("{}p", h)).collect();
+        if qualities.is_empty() {
+            qualities.push("Best".to_string());
+        }
+
+        Ok(VideoInfo {
+            url: trimmed,
+            title,
+            channel,
+            duration,
+            thumbnail,
+            qualities,
+        })
+    })
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn parse_ytdlp_progress(line: &str) -> Option<(f64, String, String)> {
+    let trimmed = line.trim();
+    if !trimmed.starts_with("[download]") || !trimmed.contains('%') {
+        return None;
+    }
+
+    let before_pct = trimmed.split('%').next()?;
+    let pct_str = before_pct.split_whitespace().last()?;
+    let percent = pct_str.parse::<f64>().ok()?;
+
+    let speed = if let Some(after_at) = trimmed.split(" at ").nth(1) {
+        after_at
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_string()
+    } else {
+        String::new()
+    };
+
+    let eta = if let Some(after_eta) = trimmed.split(" ETA ").nth(1) {
+        after_eta
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_string()
+    } else {
+        String::new()
+    };
+
+    Some((percent, speed, eta))
+}
+
+fn find_newest_file_since(dir: &Path, since: SystemTime) -> Option<PathBuf> {
+    let entries = std::fs::read_dir(dir).ok()?;
+    let mut best: Option<(SystemTime, PathBuf)> = None;
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            if ext.eq_ignore_ascii_case("part") || ext.eq_ignore_ascii_case("ytdl") {
+                continue;
+            }
+        }
+        if let Ok(meta) = entry.metadata() {
+            if let Ok(modified) = meta.modified() {
+                if modified >= since {
+                    match &best {
+                        Some((best_time, _)) if modified <= *best_time => {}
+                        _ => best = Some((modified, path)),
+                    }
+                }
+            }
+        }
+    }
+
+    best.map(|(_, p)| p)
+}
+
+#[tauri::command]
+async fn start_download(
+    app: AppHandle,
+    state: State<'_, ProcessState>,
+    id: String,
+    url: String,
+    title: String,
+    mode: String,
+    quality: String,
+    format: String,
+) -> Result<(), String> {
+    let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+    let bin_dir = get_bin_dir(&app)?;
+    let settings = read_settings(&app);
+    let downloads_dir = PathBuf::from(&settings.download_dir);
+    std::fs::create_dir_all(&downloads_dir).map_err(|e| e.to_string())?;
+    let pids_map = state.pids.clone();
+
+    tokio::task::spawn_blocking(move || -> Result<(), String> {
+        let started_at = SystemTime::now();
+
+        let mut args: Vec<String> = vec![
+            "--newline".to_string(),
+            "--progress".to_string(),
+            "--no-color".to_string(),
+            "--encoding".to_string(),
+            "utf-8".to_string(),
+            "--no-playlist".to_string(),
+            "--windows-filenames".to_string(),
+            "--trim-filenames".to_string(),
+            "180".to_string(),
+            "--no-mtime".to_string(),
+            "--ffmpeg-location".to_string(),
+            bin_dir.to_string_lossy().to_string(),
+            "-P".to_string(),
+            downloads_dir.to_string_lossy().to_string(),
+            "-o".to_string(),
+            "%(title)s.%(ext)s".to_string(),
+        ];
+
+        if mode == "audio" {
+            args.push("-x".to_string());
+            args.push("--audio-format".to_string());
+            args.push(format.to_lowercase());
+            args.push("--audio-quality".to_string());
+            args.push("0".to_string());
+        } else {
+            let fmt_selector = if let Some(h_str) = quality.strip_suffix('p') {
+                if let Ok(h) = h_str.parse::<u32>() {
+                    format!("bestvideo[height<={}]+bestaudio/best[height<={}]/best", h, h)
+                } else {
+                    "bestvideo+bestaudio/best".to_string()
+                }
+            } else {
+                "bestvideo+bestaudio/best".to_string()
+            };
+
+            args.push("-f".to_string());
+            args.push(fmt_selector);
+            args.push("--merge-output-format".to_string());
+            args.push(format.to_lowercase());
+        }
+
+        args.push(url);
+
+        let mut cmd = Command::new(&ytdlp_bin);
+        cmd.args(&args)
+            .current_dir(&downloads_dir)
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("Failed to spawn yt-dlp: {}", e))?;
+
+        let pid = child.id();
+        pids_map.lock().unwrap().insert(id.clone(), pid);
+
+        let stdout = child.stdout.take().ok_or("Failed to capture stdout")?;
+        let stderr = child.stderr.take().ok_or("Failed to capture stderr")?;
+
+        let stderr_collector = Arc::new(Mutex::new(String::new()));
+        let stderr_clone = stderr_collector.clone();
+        std::thread::spawn(move || {
+            let reader = BufReader::new(stderr);
+            for line in reader.lines().map_while(Result::ok) {
+                let t = line.trim();
+                if !t.is_empty() {
+                    let mut buf = stderr_clone.lock().unwrap();
+                    *buf = t.to_string();
+                }
+            }
+        });
+
+        let reader = BufReader::new(stdout);
+        for line in reader.lines().map_while(Result::ok) {
+            let trimmed = line.trim();
+            if let Some((percent, speed, eta)) = parse_ytdlp_progress(trimmed) {
+                let mut parts = vec![format!("{:.0}%", percent)];
+                if !speed.is_empty() && speed != "Unknown" {
+                    parts.push(speed.clone());
+                }
+                if !eta.is_empty() && eta != "Unknown" {
+                    parts.push(format!("{} left", eta));
+                }
+
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "downloading".to_string(),
+                        percent,
+                        speed,
+                        eta,
+                        message: parts.join(" · "),
+                    },
+                );
+            } else if trimmed.starts_with("[youtube]") || trimmed.starts_with("[info]") {
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "downloading".to_string(),
+                        percent: 2.0,
+                        speed: String::new(),
+                        eta: String::new(),
+                        message: "Resolving video streams...".to_string(),
+                    },
+                );
+            } else if trimmed.starts_with("[Merger]") || trimmed.starts_with("[ExtractAudio]") {
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "processing".to_string(),
+                        percent: 99.0,
+                        speed: String::new(),
+                        eta: String::new(),
+                        message: "Merging & converting with FFmpeg...".to_string(),
+                    },
+                );
+            }
+        }
+
+        let status = child.wait().map_err(|e| e.to_string())?;
+        let was_active = pids_map.lock().unwrap().remove(&id).is_some();
+
+        if !was_active {
+            let _ = app.emit(
+                "download-progress",
+                DownloadProgress {
+                    id,
+                    status: "cancelled".to_string(),
+                    percent: 0.0,
+                    speed: String::new(),
+                    eta: String::new(),
+                    message: "Cancelled".to_string(),
+                },
+            );
+        } else if status.success() {
+            let saved_path = find_newest_file_since(&downloads_dir, started_at)
+                .unwrap_or_else(|| downloads_dir.clone());
+
+            let size_label = std::fs::metadata(&saved_path)
+                .ok()
+                .filter(|m| m.is_file() && m.len() > 0)
+                .map(|m| format!(" · {}", format_bytes(m.len())))
+                .unwrap_or_default();
+
+            let badge = if mode == "audio" {
+                format!("{}{}", format, size_label)
+            } else {
+                format!("{} {}{}", quality, format, size_label)
+            };
+
+            append_history_item(
+                &app,
+                HistoryItem {
+                    id: id.clone(),
+                    kind: "download".to_string(),
+                    title,
+                    detail: badge,
+                    output_path: saved_path.to_string_lossy().to_string(),
+                    timestamp_ms: now_millis(),
+                },
+            );
+
+            let _ = app.emit(
+                "download-progress",
+                DownloadProgress {
+                    id,
+                    status: "done".to_string(),
+                    percent: 100.0,
+                    speed: String::new(),
+                    eta: String::new(),
+                    message: "Done · saved to folder".to_string(),
+                },
+            );
+        } else {
+            let last_err = stderr_collector.lock().unwrap().clone();
+            let _ = app.emit(
+                "download-progress",
+                DownloadProgress {
+                    id,
+                    status: "error".to_string(),
+                    percent: 0.0,
+                    speed: String::new(),
+                    eta: String::new(),
+                    message: if last_err.is_empty() {
+                        "Download failed".to_string()
+                    } else {
+                        last_err
+                    },
+                },
+            );
+        }
+
+        Ok(())
+    })
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn parse_ffmpeg_timestamp(ts: &str) -> Option<f64> {
+    let parts: Vec<&str> = ts.trim().split(':').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let hrs = parts[0].parse::<f64>().ok()?;
+    let mins = parts[1].parse::<f64>().ok()?;
+    let secs = parts[2].parse::<f64>().ok()?;
+    let total = hrs * 3600.0 + mins * 60.0 + secs;
+    if total >= 0.0 {
+        Some(total)
+    } else {
+        None
+    }
+}
+
+fn extract_timestamp_after(line: &str, marker: &str) -> Option<f64> {
+    let idx = line.find(marker)?;
+    let rest = &line[idx + marker.len()..];
+    let token = rest.split([' ', ',']).next()?;
+    parse_ffmpeg_timestamp(token)
+}
+
+#[tauri::command]
+async fn start_conversion(
+    app: AppHandle,
+    state: State<'_, ProcessState>,
+    id: String,
+    input_path: String,
+    target_format: String,
+    quality: String,
+) -> Result<(), String> {
+    let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let settings = read_settings(&app);
+    let pids_map = state.pids.clone();
+
+    tokio::task::spawn_blocking(move || -> Result<(), String> {
+        let clean_input = input_path
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&input_path)
+            .to_string();
+        let in_path = PathBuf::from(&clean_input);
+        if !in_path.exists() {
+            return Err("Input file not found.".to_string());
+        }
+
+        let input_size = std::fs::metadata(&in_path).map(|m| m.len()).unwrap_or(0);
+        let original_name = in_path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("file")
+            .to_string();
+
+        let target_dir = if settings.convert_to_download_dir {
+            let dl = PathBuf::from(&settings.download_dir);
+            let _ = std::fs::create_dir_all(&dl);
+            dl
+        } else {
+            in_path
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| PathBuf::from("."))
+        };
+
+        let stem = in_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("converted");
+        let ext = target_format.to_lowercase();
+
+        let same_ext = in_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case(&ext))
+            .unwrap_or(false);
+
+        let out_filename = if same_ext {
+            format!("{}_converted.{}", stem, ext)
+        } else {
+            format!("{}.{}", stem, ext)
+        };
+        let out_path = target_dir.join(out_filename);
+        let out_path_str = out_path.to_string_lossy().to_string();
+
+        let mut args: Vec<String> = vec!["-y".to_string(), "-i".to_string(), clean_input];
+
+        match ext.as_str() {
+            "mp4" | "mkv" => {
+                match quality.as_str() {
+                    "High (1080p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(1080,ih)'".into(),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "20".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "192k".into(),
+                        ]);
+                    }
+                    "Medium (720p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "23".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "160k".into(),
+                        ]);
+                    }
+                    "Compressed (Small)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "28".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "128k".into(),
+                        ]);
+                    }
+                    _ => {
+                        args.extend([
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "18".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "192k".into(),
+                        ]);
+                    }
+                }
+            }
+            "webm" => {
+                match quality.as_str() {
+                    "High (1080p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(1080,ih)'".into(),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "30".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "4".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "128k".into(),
+                        ]);
+                    }
+                    "Medium (720p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "33".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "4".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "128k".into(),
+                        ]);
+                    }
+                    "Compressed (Small)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "38".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "5".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "96k".into(),
+                        ]);
+                    }
+                    _ => {
+                        args.extend([
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "28".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "4".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "160k".into(),
+                        ]);
+                    }
+                }
+            }
+            "mp3" => {
+                args.extend(["-vn".into(), "-c:a".into(), "libmp3lame".into()]);
+                match quality.as_str() {
+                    "Compressed (Small)" => args.extend(["-b:a".into(), "128k".into()]),
+                    "Medium (720p)" => args.extend(["-b:a".into(), "192k".into()]),
+                    _ => args.extend(["-q:a".into(), "2".into()]),
+                }
+            }
+            "wav" => {
+                args.extend(["-vn".into(), "-c:a".into(), "pcm_s16le".into()]);
+            }
+            _ => {}
+        }
+
+        args.push(out_path_str.clone());
+
+        let mut cmd = Command::new(&ffmpeg_bin);
+        cmd.args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("Failed to start FFmpeg: {}", e))?;
+
+        let pid = child.id();
+        pids_map.lock().unwrap().insert(id.clone(), pid);
+
+        let mut stderr = child.stderr.take().ok_or("Failed to capture FFmpeg output")?;
+        let mut total_duration: Option<f64> = None;
+        let mut last_error_line = String::new();
+        let mut line_buf = Vec::new();
+        let mut byte_buf = [0u8; 512];
+
+        loop {
+            let n = stderr.read(&mut byte_buf).unwrap_or(0);
+            if n == 0 {
+                break;
+            }
+            for &b in &byte_buf[..n] {
+                if b == b'\r' || b == b'\n' {
+                    if !line_buf.is_empty() {
+                        let line = String::from_utf8_lossy(&line_buf).trim().to_string();
+                        line_buf.clear();
+
+                        if !line.is_empty() {
+                            last_error_line = line.clone();
+                        }
+
+                        if total_duration.is_none() && line.contains("Duration:") {
+                            total_duration = extract_timestamp_after(&line, "Duration: ");
+                        }
+
+                        if line.contains("time=") {
+                            if let Some(cur_secs) = extract_timestamp_after(&line, "time=") {
+                                let pct = if let Some(tot) = total_duration {
+                                    if tot > 0.0 {
+                                        ((cur_secs / tot) * 100.0).clamp(1.0, 99.0)
+                                    } else {
+                                        50.0
+                                    }
+                                } else {
+                                    50.0
+                                };
+
+                                let _ = app.emit(
+                                    "convert-progress",
+                                    ConvertProgress {
+                                        id: id.clone(),
+                                        status: "converting".to_string(),
+                                        percent: pct,
+                                        message: format!("{:.0}% · converting", pct),
+                                        output_path: out_path_str.clone(),
+                                    },
+                                );
+                            }
+                        }
+                    }
+                } else {
+                    line_buf.push(b);
+                }
+            }
+        }
+
+        let status = child.wait().map_err(|e| e.to_string())?;
+        let was_active = pids_map.lock().unwrap().remove(&id).is_some();
+
+        if !was_active {
+            let _ = std::fs::remove_file(&out_path);
+            let _ = app.emit(
+                "convert-progress",
+                ConvertProgress {
+                    id,
+                    status: "cancelled".to_string(),
+                    percent: 0.0,
+                    message: "Cancelled".to_string(),
+                    output_path: String::new(),
+                },
+            );
+        } else if status.success() {
+            let output_size = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
+            let size_diff = if input_size > 0 && output_size > 0 {
+                format!(
+                    "{} → {}",
+                    format_bytes(input_size),
+                    format_bytes(output_size)
+                )
+            } else {
+                "Converted".to_string()
+            };
+
+            append_history_item(
+                &app,
+                HistoryItem {
+                    id: id.clone(),
+                    kind: "convert".to_string(),
+                    title: original_name,
+                    detail: format!("→ {} · {}", target_format, size_diff),
+                    output_path: out_path_str.clone(),
+                    timestamp_ms: now_millis(),
+                },
+            );
+
+            let _ = app.emit(
+                "convert-progress",
+                ConvertProgress {
+                    id,
+                    status: "done".to_string(),
+                    percent: 100.0,
+                    message: format!("Done · {}", size_diff),
+                    output_path: out_path_str,
+                },
+            );
+        } else {
+            let _ = app.emit(
+                "convert-progress",
+                ConvertProgress {
+                    id,
+                    status: "error".to_string(),
+                    percent: 0.0,
+                    message: if last_error_line.is_empty() {
+                        "Conversion failed".to_string()
+                    } else {
+                        last_error_line
+                    },
+                    output_path: String::new(),
+                },
+            );
+        }
+
+        Ok(())
+    })
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn cancel_task(state: State<'_, ProcessState>, id: String) -> Result<(), String> {
+    if let Some(pid) = state.pids.lock().unwrap().remove(&id) {
+        #[cfg(windows)]
+        {
+            let mut cmd = Command::new("taskkill");
+            cmd.args(["/PID", &pid.to_string(), "/T", "/F"]);
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            let _ = cmd.output();
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn open_downloads_folder(app: AppHandle) -> Result<(), String> {
+    let settings = read_settings(&app);
+    let downloads_dir = PathBuf::from(&settings.download_dir);
+    let _ = std::fs::create_dir_all(&downloads_dir);
+    #[cfg(windows)]
+    {
+        Command::new("explorer")
+            .arg(&downloads_dir)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn reveal_file(path: String) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+        let target = Path::new(clean_path);
+
+        if target.is_file() {
+            Command::new("explorer")
+                .raw_arg(format!("/select,\"{}\"", clean_path))
+                .spawn()
+                .map_err(|e| e.to_string())?;
+        } else if target.is_dir() {
+            Command::new("explorer")
+                .arg(clean_path)
+                .spawn()
+                .map_err(|e| e.to_string())?;
+        } else if let Some(parent) = target.parent() {
+            if parent.exists() {
+                Command::new("explorer")
+                    .arg(parent)
+                    .spawn()
+                    .map_err(|e| e.to_string())?;
+            } else {
+                return Err("File or folder no longer exists.".to_string());
+            }
+        } else {
+            return Err("File or folder no longer exists.".to_string());
+        }
+    }
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .manage(ProcessState {
+            pids: Arc::new(Mutex::new(HashMap::new())),
+        })
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            check_engines,
+            setup_engines,
+            get_settings,
+            save_settings,
+            get_history,
+            delete_history_item,
+            clear_history,
+            fetch_video_info,
+            start_download,
+            start_conversion,
+            cancel_task,
+            open_downloads_folder,
+            reveal_file
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

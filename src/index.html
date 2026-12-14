@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vidra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="main.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Üst Özel Pencere Çubuğu -->
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="titlebar-brand">
+      <div class="brand-logo"></div>
+      <span class="brand-name">Vidra</span>
+    </div>
+    <div class="window-controls">
+      <button id="btn-minimize" class="win-btn" title="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5.5" width="12" height="1" fill="currentColor"/></svg>
+      </button>
+      <button id="btn-maximize" class="win-btn" title="Maximize">
+        <svg width="11" height="11" viewBox="0 0 11 11"><rect x="0.5" y="0.5" width="10" height="10" fill="none" stroke="currentColor"/></svg>
+      </button>
+      <button id="btn-close" class="win-btn win-close" title="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1L11 11M11 1L1 11" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Ana Gövde -->
+  <div class="workspace">
+    <!-- Sol Menü -->
+    <aside class="sidebar">
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="download">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download</span>
+        </button>
+        <button class="nav-item" data-tab="convert">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Convert</span>
+        </button>
+        <button class="nav-item" data-tab="history">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>History</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <!-- Sol Alt Durum Kutusu -->
+      <div class="engine-status-card">
+        <div class="status-row">
+          <span class="status-dot green" id="ytdlp-dot"></span>
+          <span id="ytdlp-status-text">yt-dlp is up to date</span>
+        </div>
+        <div class="status-row">
+          <span class="status-dot green" id="ffmpeg-dot"></span>
+          <span id="ffmpeg-status-text">FFmpeg is ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Sağ İçerik Alanı -->
+    <main class="content-area">
+      <!-- 1. DOWNLOAD SEKMESİ -->
+      <section id="tab-download" class="tab-panel active">
+        <div class="url-bar-row">
+          <div class="url-input-wrap">
+            <svg class="link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <input id="url-input" type="text" placeholder="https://www.youtube.com/watch?v=example" />
+          </div>
+          <button id="btn-fetch" class="btn-primary">Fetch</button>
+        </div>
+
+        <div id="fetch-error" class="error-banner" style="display: none;"></div>
+
+        <!-- Video Önizleme Kartı -->
+        <div class="preview-card">
+          <div class="thumb-box">
+            <img id="preview-thumb" src="" alt="" style="display: none;" />
+            <div class="play-circle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </div>
+          </div>
+          <div class="preview-info">
+            <h2 id="preview-title">Video title appears here</h2>
+            <p id="preview-meta" class="meta-text">Channel name · 12:34</p>
+            <div class="preview-controls">
+              <div class="segmented-control">
+                <button class="seg-btn active" data-mode="video">Video</button>
+                <button class="seg-btn" data-mode="audio">Audio</button>
+              </div>
+              <select id="select-quality" class="dark-select">
+                <option value="1080p">1080p</option>
+                <option value="720p">720p</option>
+                <option value="480p">480p</option>
+              </select>
+              <select id="select-format" class="dark-select">
+                <option value="MP4">MP4</option>
+                <option value="MKV">MKV</option>
+                <option value="WebM">WebM</option>
+              </select>
+              <button id="btn-start-download" class="btn-primary btn-icon-text" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kuyruk (Queue) -->
+        <div class="queue-section">
+          <div class="queue-header">
+            <h3>Queue</h3>
+            <button id="btn-clear-finished" class="text-link-btn">Clear finished</button>
+          </div>
+          <div id="download-queue-list" class="queue-list">
+            <div class="empty-queue-box">No active downloads. Paste a link above and click Fetch.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CONVERT SEKMESİ -->
+      <section id="tab-convert" class="tab-panel">
+        <div class="section-heading">
+          <h1>Convert files</h1>
+          <p>Change the format of any video or audio file on your computer.</p>
+        </div>
+
+        <div class="dropzone" id="convert-dropzone">
+          <div class="drop-icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="drop-title">Drop files here</div>
+          <div class="drop-sub">or <span class="accent-link">browse your computer</span> · MP4, MKV, MOV, MP3, WAV, FLAC and more</div>
+        </div>
+
+        <div id="staged-files-list" class="staged-files-list" style="display: none;"></div>
+
+        <div class="convert-options-card">
+          <div class="card-label">CONVERT TO</div>
+          <div class="format-row">
+            <div class="format-pills">
+              <button class="format-pill active" data-fmt="MP4">MP4</button>
+              <button class="format-pill" data-fmt="MKV">MKV</button>
+              <button class="format-pill" data-fmt="WebM">WebM</button>
+              <button class="format-pill" data-fmt="MP3">MP3</button>
+              <button class="format-pill" data-fmt="WAV">WAV</button>
+            </div>
+            <div class="convert-actions">
+              <select id="convert-quality" class="dark-select">
+                <option value="Same quality">Same quality</option>
+                <option value="High (1080p)">High (1080p)</option>
+                <option value="Medium (720p)">Medium (720p)</option>
+                <option value="Compressed (Small)">Compressed (Small)</option>
+              </select>
+              <button id="btn-start-convert" class="btn-primary btn-icon-text" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span id="btn-convert-label">Convert</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="queue-section">
+          <div class="queue-header">
+            <h3>Queue</h3>
+            <button id="btn-clear-convert-finished" class="text-link-btn">Clear finished</button>
+          </div>
+          <div id="convert-queue-list" class="queue-list">
+            <div class="empty-queue-box">No active conversions. Select files above, choose a format, and click Convert.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. HISTORY SEKMESİ -->
+      <section id="tab-history" class="tab-panel">
+        <div class="history-top-bar">
+          <div class="section-heading" style="margin-bottom: 0;">
+            <h1>History</h1>
+            <p>Your completed downloads and conversions.</p>
+          </div>
+          <button id="btn-clear-history" class="text-link-btn">Clear history</button>
+        </div>
+
+        <div class="history-filter-row">
+          <button class="filter-pill active" data-filter="all">All</button>
+          <button class="filter-pill" data-filter="download">Downloads</button>
+          <button class="filter-pill" data-filter="convert">Conversions</button>
+        </div>
+
+        <div id="history-list" class="queue-list">
+          <div class="empty-queue-box">No history yet. Completed downloads and conversions will appear here.</div>
+        </div>
+      </section>
+
+      <!-- 4. SETTINGS SEKMESİ -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="section-heading">
+          <h1>Settings</h1>
+          <p>Configure folders, output behavior, and media engines.</p>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div class="settings-label">Download Folder</div>
+              <div id="settings-download-path" class="settings-desc">Loading...</div>
+            </div>
+            <div class="settings-btn-group">
+              <button id="btn-open-download-dir" class="btn-secondary">Open</button>
+              <button id="btn-change-download-dir" class="btn-primary btn-icon-text">Change Folder</button>
+            </div>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div class="settings-label">Converted Files Location</div>
+              <div class="settings-desc">Choose where converted video and audio files are saved.</div>
+            </div>
+            <select id="select-convert-output-mode" class="dark-select">
+              <option value="same">Same folder as original</option>
+              <option value="downloads">Save to Download folder</option>
+            </select>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div class="settings-label">Media Engines (yt-dlp & FFmpeg)</div>
+              <div id="settings-engine-info" class="settings-desc">Checking engine status...</div>
+            </div>
+            <button id="btn-update-engines" class="btn-primary btn-icon-text">Update Engines</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

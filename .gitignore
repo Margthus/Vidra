@@ -1,0 +1,13 @@
+# Rust & Tauri derleme çıktıları
+target/
+src-tauri/target/
+
+# Node / Paket yöneticileri
+node_modules/
+dist/
+
+# Sistem ve editör dosyaları
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
