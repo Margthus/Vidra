@@ -56,6 +56,11 @@ const TRANSLATIONS = {
     theme_dark: "Dark",
     theme_light: "Light",
     theme_system: "System default",
+    settings_cookies_browser_label: "Browser Cookies",
+    settings_cookies_browser_desc: "Use cookies from a browser to access videos.",
+    cookies_none: "None",
+    settings_clipboard_monitor_label: "Clipboard link detection",
+    settings_clipboard_monitor_desc: "Fill the URL field when a video link is copied.",
     settings_dl_label: "Download Folder",
     btn_open: "Open",
     btn_change_folder: "Change Folder",
@@ -128,6 +133,11 @@ const TRANSLATIONS = {
     theme_dark: "Koyu",
     theme_light: "Açık",
     theme_system: "Sistem varsayılanı",
+    settings_cookies_browser_label: "Tarayıcı Çerezleri",
+    settings_cookies_browser_desc: "Videolara erişmek için tarayıcı çerezlerini kullanın.",
+    cookies_none: "Kullanma",
+    settings_clipboard_monitor_label: "Pano bağlantı algılama",
+    settings_clipboard_monitor_desc: "Video bağlantısı kopyalandığında URL alanını doldurun.",
     settings_dl_label: "İndirme Klasörü",
     btn_open: "Aç",
     btn_change_folder: "Klasör Değiştir",
@@ -200,6 +210,11 @@ const TRANSLATIONS = {
     theme_dark: "Oscuro",
     theme_light: "Claro",
     theme_system: "Predeterminado del sistema",
+    settings_cookies_browser_label: "Cookies del navegador",
+    settings_cookies_browser_desc: "Usa cookies del navegador para acceder a videos.",
+    cookies_none: "Ninguno",
+    settings_clipboard_monitor_label: "Detección de enlaces del portapapeles",
+    settings_clipboard_monitor_desc: "Rellena el campo URL al copiar un enlace de video.",
     settings_dl_label: "Carpeta de descargas",
     btn_open: "Abrir",
     btn_change_folder: "Cambiar carpeta",
@@ -272,6 +287,11 @@ const TRANSLATIONS = {
     theme_dark: "Dunkel",
     theme_light: "Hell",
     theme_system: "Systemstandard",
+    settings_cookies_browser_label: "Browser-Cookies",
+    settings_cookies_browser_desc: "Browser-Cookies verwenden, um auf Videos zuzugreifen.",
+    cookies_none: "Keine",
+    settings_clipboard_monitor_label: "Link-Erkennung in der Zwischenablage",
+    settings_clipboard_monitor_desc: "Beim Kopieren eines Videolinks das URL-Feld ausfüllen.",
     settings_dl_label: "Download-Ordner",
     btn_open: "Öffnen",
     btn_change_folder: "Ordner ändern",
@@ -344,6 +364,11 @@ const TRANSLATIONS = {
     theme_dark: "Sombre",
     theme_light: "Clair",
     theme_system: "Par défaut du système",
+    settings_cookies_browser_label: "Cookies du navigateur",
+    settings_cookies_browser_desc: "Utilisez les cookies du navigateur pour accéder aux vidéos.",
+    cookies_none: "Aucun",
+    settings_clipboard_monitor_label: "Détection des liens du presse-papiers",
+    settings_clipboard_monitor_desc: "Remplir le champ URL lorsqu'un lien vidéo est copié.",
     settings_dl_label: "Dossier de téléchargement",
     btn_open: "Ouvrir",
     btn_change_folder: "Changer de dossier",
@@ -628,13 +653,77 @@ const btnOpenDownloadDir = document.getElementById("btn-open-download-dir");
 const btnChangeDownloadDir = document.getElementById("btn-change-download-dir");
 const selectConvertOutputMode = document.getElementById("select-convert-output-mode");
 const selectTheme = document.getElementById("select-theme");
+const selectCookiesBrowser = document.getElementById("select-cookies-browser");
+const clipboardMonitorToggle = document.getElementById("toggle-clipboard-monitor");
 
 let currentSettings = {
   download_dir: "",
   convert_to_download_dir: false,
   language: "en",
   theme: "system",
+  cookies_browser: "none",
+  clipboard_monitor_enabled: false,
 };
+
+let clipboardMonitorInterval = null;
+let clipboardMonitorEnabled = false;
+let clipboardMonitorGeneration = 0;
+let clipboardReadInProgress = false;
+let lastClipboardText = null;
+let lastClipboardUrl = null;
+let clipboardReadErrorLogged = false;
+
+async function checkClipboardForVideoLink() {
+  if (!clipboardMonitorEnabled || clipboardReadInProgress) return;
+  const generation = clipboardMonitorGeneration;
+  clipboardReadInProgress = true;
+
+  try {
+    const text = await invoke("read_clipboard_text");
+    if (!clipboardMonitorEnabled || generation !== clipboardMonitorGeneration) return;
+    clipboardReadErrorLogged = false;
+    const copiedText = text.trim();
+    if (copiedText === lastClipboardText) return;
+    lastClipboardText = copiedText;
+
+    let copiedUrl;
+    try {
+      copiedUrl = new URL(copiedText);
+    } catch {
+      return;
+    }
+
+    if (!["http:", "https:"].includes(copiedUrl.protocol) || !copiedUrl.hostname.includes(".")) return;
+
+    const currentUrl = urlInput.value.trim();
+    if (currentUrl && currentUrl !== lastClipboardUrl) return;
+
+    urlInput.value = copiedText;
+    lastClipboardUrl = copiedText;
+  } catch (err) {
+    if (clipboardMonitorEnabled && generation === clipboardMonitorGeneration && !clipboardReadErrorLogged) {
+      console.error("Clipboard read error:", err);
+      clipboardReadErrorLogged = true;
+    }
+  } finally {
+    clipboardReadInProgress = false;
+  }
+}
+
+function setClipboardMonitorEnabled(enabled) {
+  clipboardMonitorEnabled = enabled === true;
+  clipboardMonitorGeneration += 1;
+  if (clipboardMonitorInterval !== null) {
+    clearInterval(clipboardMonitorInterval);
+    clipboardMonitorInterval = null;
+  }
+
+  lastClipboardText = null;
+  if (!clipboardMonitorEnabled) return;
+
+  checkClipboardForVideoLink();
+  clipboardMonitorInterval = setInterval(checkClipboardForVideoLink, 1000);
+}
 
 systemThemeQuery.addEventListener("change", () => {
   if (currentSettings.theme === "system") applyTheme("system");
@@ -647,10 +736,18 @@ async function loadSettings() {
     currentSettings.theme = ["dark", "light", "system"].includes(currentSettings.theme)
         ? currentSettings.theme
         : "system";
+    currentSettings.cookies_browser = ["none", "chrome", "edge", "firefox", "brave", "opera"]
+        .includes(currentSettings.cookies_browser)
+        ? currentSettings.cookies_browser
+        : "none";
+    currentSettings.clipboard_monitor_enabled = currentSettings.clipboard_monitor_enabled === true;
     selectLanguage.value = TRANSLATIONS[lang] ? lang : "en";
     selectTheme.value = currentSettings.theme;
+    selectCookiesBrowser.value = currentSettings.cookies_browser;
+    clipboardMonitorToggle.checked = currentSettings.clipboard_monitor_enabled;
     applyLanguage(selectLanguage.value);
     applyTheme(currentSettings.theme);
+    setClipboardMonitorEnabled(currentSettings.clipboard_monitor_enabled);
     settingsDownloadPath.textContent = currentSettings.download_dir;
     selectConvertOutputMode.value = currentSettings.convert_to_download_dir ? "downloads" : "same";
   } catch (err) {
@@ -667,6 +764,17 @@ selectLanguage.addEventListener("change", async () => {
 selectTheme.addEventListener("change", async () => {
   currentSettings.theme = selectTheme.value;
   applyTheme(currentSettings.theme);
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
+
+selectCookiesBrowser.addEventListener("change", async () => {
+  currentSettings.cookies_browser = selectCookiesBrowser.value;
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
+
+clipboardMonitorToggle.addEventListener("change", async () => {
+  currentSettings.clipboard_monitor_enabled = clipboardMonitorToggle.checked;
+  setClipboardMonitorEnabled(currentSettings.clipboard_monitor_enabled);
   currentSettings = await invoke("save_settings", { settings: currentSettings });
 });
 

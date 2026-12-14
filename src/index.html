@@ -267,6 +267,42 @@
 
           <div class="settings-row">
             <div class="settings-text-wrap">
+              <div class="settings-label" data-i18n="settings_cookies_browser_label">Browser Cookies</div>
+              <div class="settings-desc" data-i18n="settings_cookies_browser_desc">Use cookies from a browser to access videos.</div>
+            </div>
+            <select id="select-cookies-browser" class="dark-select">
+              <option value="none" data-i18n="cookies_none">None</option>
+              <option value="chrome">Chrome</option>
+              <option value="edge">Edge</option>
+              <option value="firefox">Firefox</option>
+              <option value="brave">Brave</option>
+              <option value="opera">Opera</option>
+            </select>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div id="settings-clipboard-monitor-label" class="settings-label" data-i18n="settings_clipboard_monitor_label">Clipboard link detection</div>
+              <div id="settings-clipboard-monitor-desc" class="settings-desc" data-i18n="settings_clipboard_monitor_desc">Fill the URL field when a video link is copied.</div>
+            </div>
+            <label class="settings-toggle">
+              <input
+                id="toggle-clipboard-monitor"
+                type="checkbox"
+                role="switch"
+                aria-labelledby="settings-clipboard-monitor-label"
+                aria-describedby="settings-clipboard-monitor-desc"
+              />
+              <span class="settings-toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
               <div class="settings-label" data-i18n="settings_dl_label">Download Folder</div>
               <div id="settings-download-path" class="settings-desc">Loading...</div>
             </div>

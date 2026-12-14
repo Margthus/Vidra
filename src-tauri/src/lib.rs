@@ -71,6 +71,24 @@ fn default_theme() -> String {
     "system".to_string()
 }
 
+fn default_cookies_browser() -> String {
+    "none".to_string()
+}
+
+fn is_valid_cookies_browser(browser: &str) -> bool {
+    matches!(
+        browser,
+        "none" | "chrome" | "edge" | "firefox" | "brave" | "opera"
+    )
+}
+
+fn append_cookies_browser_args(args: &mut Vec<String>, browser: &str) {
+    if browser != "none" {
+        args.push("--cookies-from-browser".to_string());
+        args.push(browser.to_string());
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct AppSettings {
     pub download_dir: String,
@@ -79,6 +97,10 @@ pub struct AppSettings {
     pub language: String,
     #[serde(default = "default_theme")]
     pub theme: String,
+    #[serde(default = "default_cookies_browser")]
+    pub cookies_browser: String,
+    #[serde(default)]
+    pub clipboard_monitor_enabled: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -131,6 +153,9 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                 if !matches!(parsed.theme.as_str(), "dark" | "light" | "system") {
                     parsed.theme = default_theme();
                 }
+                if !is_valid_cookies_browser(&parsed.cookies_browser) {
+                    parsed.cookies_browser = default_cookies_browser();
+                }
                 return parsed;
             }
         }
@@ -141,6 +166,8 @@ fn read_settings(app: &AppHandle) -> AppSettings {
         convert_to_download_dir: false,
         language: default_language(),
         theme: default_theme(),
+        cookies_browser: default_cookies_browser(),
+        clipboard_monitor_enabled: false,
     }
 }
 
@@ -186,7 +213,20 @@ fn get_settings(app: AppHandle) -> AppSettings {
 }
 
 #[tauri::command]
+async fn read_clipboard_text() -> Result<String, String> {
+    tokio::task::spawn_blocking(|| {
+        let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+        clipboard.get_text().map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
+    if !is_valid_cookies_browser(&settings.cookies_browser) {
+        return Err("Unsupported browser for cookie import.".to_string());
+    }
     write_settings(&app, &settings)?;
     Ok(settings)
 }
@@ -444,10 +484,15 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
     }
 
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+    let cookies_browser = read_settings(&app).cookies_browser;
 
     tokio::task::spawn_blocking(move || -> Result<VideoInfo, String> {
         let mut cmd = Command::new(&ytdlp_bin);
-        cmd.args(["--dump-single-json", "--no-playlist", "--no-warnings", &trimmed])
+        cmd.args(["--dump-single-json", "--no-playlist", "--no-warnings"]);
+        let mut args = Vec::new();
+        append_cookies_browser_args(&mut args, &cookies_browser);
+        cmd.args(args)
+            .arg(&trimmed)
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .stdin(Stdio::null());
@@ -624,6 +669,7 @@ async fn start_download(
     let bin_dir = get_bin_dir(&app)?;
     let settings = read_settings(&app);
     let downloads_dir = PathBuf::from(&settings.download_dir);
+    let cookies_browser = settings.cookies_browser;
     std::fs::create_dir_all(&downloads_dir).map_err(|e| e.to_string())?;
     let pids_map = state.pids.clone();
 
@@ -695,6 +741,7 @@ async fn start_download(
             args.push(format.to_lowercase());
         }
 
+        append_cookies_browser_args(&mut args, &cookies_browser);
         args.push(url);
 
         let mut cmd = Command::new(&ytdlp_bin);
@@ -1404,6 +1451,7 @@ pub fn run() {
             check_engines,
             setup_engines,
             get_settings,
+            read_clipboard_text,
             save_settings,
             get_history,
             delete_history_item,
@@ -1417,4 +1465,32 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{append_cookies_browser_args, AppSettings};
+
+    #[test]
+    fn browser_cookie_args_are_added_only_for_selected_browser() {
+        let mut args = Vec::new();
+        append_cookies_browser_args(&mut args, "none");
+        assert!(args.is_empty());
+
+        append_cookies_browser_args(&mut args, "edge");
+        assert_eq!(
+            args,
+            ["--cookies-from-browser".to_string(), "edge".to_string()]
+        );
+    }
+
+    #[test]
+    fn existing_settings_default_to_no_browser_cookies() {
+        let settings: AppSettings = serde_json::from_str(
+            r#"{"download_dir":"C:\\Downloads","convert_to_download_dir":false,"language":"en","theme":"dark"}"#,
+        )
+        .unwrap();
+        assert_eq!(settings.cookies_browser, "none");
+        assert!(!settings.clipboard_monitor_enabled);
+    }
 }
