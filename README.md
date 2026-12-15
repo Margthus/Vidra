@@ -26,7 +26,7 @@
 * **Media Engines:** `yt-dlp` & `FFmpeg`
 * **CI/CD:** GitHub Actions (`tauri-action`)
 
-## Getting Started
+## Getting Started:
 
 ### Prerequisites
 
