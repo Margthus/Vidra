@@ -1,6 +1,6 @@
 # Vidra
 
-**Vidra** is a lightweight, cross-platform desktop video and audio downloader/converter powered by **Tauri v2**, **Rust**, **yt-dlp**, and **FFmpeg**.
+**Vidra** is a lightweight, desktop video and audio downloader/converter powered by **Tauri v2**, **Rust**, **yt-dlp**, and **FFmpeg**.
 
 ## Screenshots
 
