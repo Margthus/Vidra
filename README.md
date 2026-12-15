@@ -43,6 +43,14 @@
 ### Run in Development
 
 ```bash
-git clone [https://github.com/Margthus/Vidra.git](https://github.com/Margthus/Vidra.git)
+git clone https://github.com/Margthus/Vidra.git
 cd Vidra
 cargo tauri dev
+```
+
+# Disclaimer
+This software is intended solely for downloading and converting content that you own, have explicit permission to access, or that is in the public domain. Users are solely responsible for ensuring that their use of Vidra complies with applicable copyright laws and the Terms of Service of any third-party platforms. The author assumes no responsibility or liability for any misuse of this application.
+
+* **[FFmpeg](https://ffmpeg.org/):** Vidra uses FFmpeg binaries for media processing and format conversion. FFmpeg is licensed under the [GNU General Public License (GPL)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) / [GNU Lesser General Public License (LGPL)](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). FFmpeg is a trademark of Fabrice Bellard.
+* **[yt-dlp](https://github.com/yt-dlp/yt-dlp):** Used as the media extraction backend, released under [The Unlicense](https://unlicense.org/).
+
