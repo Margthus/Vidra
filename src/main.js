@@ -30,6 +30,9 @@ const TRANSLATIONS = {
     selected_count: "{selected} / {total} selected",
     queued_waiting: "Queued...",
     queue: "Queue",
+    post_action_none: "After queue: Do nothing",
+    post_action_sleep: "After queue: Sleep",
+    post_action_shutdown: "After queue: Shut down",
     cancel_all: "Cancel all",
     clear_finished: "Clear finished",
     empty_download_queue: "No active downloads. Paste a link above and click Fetch.",
@@ -62,11 +65,20 @@ const TRANSLATIONS = {
     theme_dark: "Dark",
     theme_light: "Light",
     theme_system: "System default",
+    settings_minimize_tray_label: "Minimize to system tray on close",
+    settings_minimize_tray_desc: "Keep Vidra running in the background when clicking the close button.",
     settings_cookies_browser_label: "Browser Cookies",
     settings_cookies_browser_desc: "Use cookies from a browser to access videos.",
     cookies_none: "None",
     settings_clipboard_monitor_label: "Clipboard link detection",
     settings_clipboard_monitor_desc: "Fill the URL field when a video link is copied.",
+    settings_sponsorblock_label: "Skip sponsors (SponsorBlock)",
+    settings_sponsorblock_desc: "Automatically cut sponsor segments, intros, and outros from YouTube videos.",
+    settings_concurrent_label: "Concurrent Downloads",
+    settings_concurrent_desc: "Maximum number of simultaneous video or playlist downloads.",
+    settings_rate_limit_label: "Download Speed Limit",
+    settings_rate_limit_desc: "Cap bandwidth per download so your connection stays responsive.",
+    rate_limit_unlimited: "Unlimited",
     settings_dl_label: "Download Folder",
     btn_open: "Open",
     btn_change_folder: "Change Folder",
@@ -113,6 +125,9 @@ const TRANSLATIONS = {
     selected_count: "{selected} / {total} seçildi",
     queued_waiting: "Sırada bekliyor...",
     queue: "Kuyruk",
+    post_action_none: "Kuyruk bitince: Hiçbir şey yapma",
+    post_action_sleep: "Kuyruk bitince: Uyku modu",
+    post_action_shutdown: "Kuyruk bitince: Bilgisayarı kapat",
     cancel_all: "Hepsini iptal et",
     clear_finished: "Bitenleri temizle",
     empty_download_queue: "Aktif indirme yok. Yukarıya bir bağlantı yapıştırıp Getir'e tıklayın.",
@@ -145,11 +160,20 @@ const TRANSLATIONS = {
     theme_dark: "Koyu",
     theme_light: "Açık",
     theme_system: "Sistem varsayılanı",
+    settings_minimize_tray_label: "Kapatınca sistem tepsisine küçült",
+    settings_minimize_tray_desc: "Kapatma tuşuna basıldığında Vidra arka planda çalışmaya devam etsin.",
     settings_cookies_browser_label: "Tarayıcı Çerezleri",
     settings_cookies_browser_desc: "Videolara erişmek için tarayıcı çerezlerini kullanın.",
     cookies_none: "Kullanma",
     settings_clipboard_monitor_label: "Pano bağlantı algılama",
     settings_clipboard_monitor_desc: "Video bağlantısı kopyalandığında URL alanını doldurun.",
+    settings_sponsorblock_label: "Sponsorları atla (SponsorBlock)",
+    settings_sponsorblock_desc: "YouTube videolarındaki sponsorlu bölümleri, giriş ve çıkışları otomatik kesip atar.",
+    settings_concurrent_label: "Eşzamanlı İndirme Sayısı",
+    settings_concurrent_desc: "Aynı anda indirilecek maksimum video veya oynatma listesi öğesi.",
+    settings_rate_limit_label: "İndirme Hız Limiti",
+    settings_rate_limit_desc: "İnternet bağlantınızın yavaşlamaması için indirme başına hız sınırı koyun.",
+    rate_limit_unlimited: "Sınırsız",
     settings_dl_label: "İndirme Klasörü",
     btn_open: "Aç",
     btn_change_folder: "Klasör Değiştir",
@@ -196,6 +220,9 @@ const TRANSLATIONS = {
     selected_count: "{selected} / {total} seleccionados",
     queued_waiting: "En cola...",
     queue: "Cola",
+    post_action_none: "Al terminar: No hacer nada",
+    post_action_sleep: "Al terminar: Suspender",
+    post_action_shutdown: "Al terminar: Apagar PC",
     cancel_all: "Cancelar todo",
     clear_finished: "Limpiar completados",
     empty_download_queue: "No hay descargas activas. Pega un enlace arriba y haz clic en Obtener.",
@@ -228,11 +255,20 @@ const TRANSLATIONS = {
     theme_dark: "Oscuro",
     theme_light: "Claro",
     theme_system: "Predeterminado del sistema",
+    settings_minimize_tray_label: "Minimizar a la bandeja al cerrar",
+    settings_minimize_tray_desc: "Mantener Vidra en segundo plano al pulsar el botón cerrar.",
     settings_cookies_browser_label: "Cookies del navegador",
     settings_cookies_browser_desc: "Usa cookies del navegador para acceder a videos.",
     cookies_none: "Ninguno",
     settings_clipboard_monitor_label: "Detección de enlaces del portapapeles",
     settings_clipboard_monitor_desc: "Rellena el campo URL al copiar un enlace de video.",
+    settings_sponsorblock_label: "Omitir patrocinios (SponsorBlock)",
+    settings_sponsorblock_desc: "Recorta automáticamente segmentos patrocinados, intros y outros de YouTube.",
+    settings_concurrent_label: "Descargas simultáneas",
+    settings_concurrent_desc: "Número máximo de descargas al mismo tiempo.",
+    settings_rate_limit_label: "Límite de velocidad",
+    settings_rate_limit_desc: "Limita el ancho de banda por descarga.",
+    rate_limit_unlimited: "Ilimitado",
     settings_dl_label: "Carpeta de descargas",
     btn_open: "Abrir",
     btn_change_folder: "Cambiar carpeta",
@@ -279,6 +315,9 @@ const TRANSLATIONS = {
     selected_count: "{selected} / {total} ausgewählt",
     queued_waiting: "In Warteschlange...",
     queue: "Warteschlange",
+    post_action_none: "Danach: Nichts tun",
+    post_action_sleep: "Danach: Energiesparmodus",
+    post_action_shutdown: "Danach: Herunterfahren",
     cancel_all: "Alle abbrechen",
     clear_finished: "Fertige entfernen",
     empty_download_queue: "Keine aktiven Downloads. Link oben einfügen und auf Abrufen klicken.",
@@ -311,11 +350,20 @@ const TRANSLATIONS = {
     theme_dark: "Dunkel",
     theme_light: "Hell",
     theme_system: "Systemstandard",
+    settings_minimize_tray_label: "Beim Schließen in Infobereich minimieren",
+    settings_minimize_tray_desc: "Vidra beim Klicken auf Schließen im Hintergrund weiterlaufen lassen.",
     settings_cookies_browser_label: "Browser-Cookies",
     settings_cookies_browser_desc: "Browser-Cookies verwenden, um auf Videos zuzugreifen.",
     cookies_none: "Keine",
     settings_clipboard_monitor_label: "Link-Erkennung in der Zwischenablage",
     settings_clipboard_monitor_desc: "Beim Kopieren eines Videolinks das URL-Feld ausfüllen.",
+    settings_sponsorblock_label: "Sponsoren überspringen (SponsorBlock)",
+    settings_sponsorblock_desc: "Sponsorensegmente, Intros und Outros automatisch aus YouTube-Videos entfernen.",
+    settings_concurrent_label: "Gleichzeitige Downloads",
+    settings_concurrent_desc: "Maximale Anzahl gleichzeitiger Downloads.",
+    settings_rate_limit_label: "Geschwindigkeitslimit",
+    settings_rate_limit_desc: "Bandbreite pro Download begrenzen.",
+    rate_limit_unlimited: "Unbegrenzt",
     settings_dl_label: "Download-Ordner",
     btn_open: "Öffnen",
     btn_change_folder: "Ordner ändern",
@@ -362,6 +410,9 @@ const TRANSLATIONS = {
     selected_count: "{selected} / {total} sélectionnés",
     queued_waiting: "En attente...",
     queue: "File d'attente",
+    post_action_none: "À la fin : Ne rien faire",
+    post_action_sleep: "À la fin : Veille",
+    post_action_shutdown: "À la fin : Éteindre le PC",
     cancel_all: "Tout annuler",
     clear_finished: "Effacer terminés",
     empty_download_queue: "Aucun téléchargement actif. Collez un lien ci-dessus et cliquez sur Analyser.",
@@ -394,11 +445,20 @@ const TRANSLATIONS = {
     theme_dark: "Sombre",
     theme_light: "Clair",
     theme_system: "Par défaut du système",
+    settings_minimize_tray_label: "Réduire dans la zone de notification à la fermeture",
+    settings_minimize_tray_desc: "Garder Vidra en arrière-plan lors du clic sur fermer.",
     settings_cookies_browser_label: "Cookies du navigateur",
     settings_cookies_browser_desc: "Utilisez les cookies du navigateur pour accéder aux vidéos.",
     cookies_none: "Aucun",
     settings_clipboard_monitor_label: "Détection des liens du presse-papiers",
     settings_clipboard_monitor_desc: "Remplir le champ URL lorsqu'un lien vidéo est copié.",
+    settings_sponsorblock_label: "Ignorer les sponsors (SponsorBlock)",
+    settings_sponsorblock_desc: "Couper automatiquement les sponsors, intros et outros des vidéos YouTube.",
+    settings_concurrent_label: "Téléchargements simultanés",
+    settings_concurrent_desc: "Nombre maximum de téléchargements en parallèle.",
+    settings_rate_limit_label: "Limite de vitesse",
+    settings_rate_limit_desc: "Limiter la bande passante par téléchargement.",
+    rate_limit_unlimited: "Illimité",
     settings_dl_label: "Dossier de téléchargement",
     btn_open: "Ouvrir",
     btn_change_folder: "Changer de dossier",
@@ -686,6 +746,10 @@ const selectConvertOutputMode = document.getElementById("select-convert-output-m
 const selectTheme = document.getElementById("select-theme");
 const selectCookiesBrowser = document.getElementById("select-cookies-browser");
 const clipboardMonitorToggle = document.getElementById("toggle-clipboard-monitor");
+const minimizeTrayToggle = document.getElementById("toggle-minimize-tray");
+const sponsorblockToggle = document.getElementById("toggle-sponsorblock");
+const selectMaxConcurrent = document.getElementById("select-max-concurrent");
+const selectRateLimit = document.getElementById("select-rate-limit");
 
 let currentSettings = {
   download_dir: "",
@@ -694,6 +758,10 @@ let currentSettings = {
   theme: "system",
   cookies_browser: "none",
   clipboard_monitor_enabled: false,
+  minimize_to_tray: true,
+  sponsorblock_enabled: false,
+  max_concurrent_downloads: 2,
+  rate_limit: "unlimited",
 };
 
 let clipboardMonitorInterval = null;
@@ -772,15 +840,33 @@ async function loadSettings() {
         ? currentSettings.cookies_browser
         : "none";
     currentSettings.clipboard_monitor_enabled = currentSettings.clipboard_monitor_enabled === true;
+    currentSettings.minimize_to_tray = currentSettings.minimize_to_tray !== false;
+    currentSettings.sponsorblock_enabled = currentSettings.sponsorblock_enabled === true;
+    currentSettings.max_concurrent_downloads = Math.min(
+        5,
+        Math.max(1, Number(currentSettings.max_concurrent_downloads) || 2)
+    );
+    currentSettings.rate_limit = ["unlimited", "1M", "2M", "5M", "10M", "25M"].includes(
+        currentSettings.rate_limit
+    )
+        ? currentSettings.rate_limit
+        : "unlimited";
+
     selectLanguage.value = TRANSLATIONS[lang] ? lang : "en";
     selectTheme.value = currentSettings.theme;
     selectCookiesBrowser.value = currentSettings.cookies_browser;
     clipboardMonitorToggle.checked = currentSettings.clipboard_monitor_enabled;
+    minimizeTrayToggle.checked = currentSettings.minimize_to_tray;
+    sponsorblockToggle.checked = currentSettings.sponsorblock_enabled;
+    selectMaxConcurrent.value = String(currentSettings.max_concurrent_downloads);
+    selectRateLimit.value = currentSettings.rate_limit;
+
     applyLanguage(selectLanguage.value);
     applyTheme(currentSettings.theme);
     setClipboardMonitorEnabled(currentSettings.clipboard_monitor_enabled);
     settingsDownloadPath.textContent = currentSettings.download_dir;
     selectConvertOutputMode.value = currentSettings.convert_to_download_dir ? "downloads" : "same";
+    pumpDownloadQueue();
   } catch (err) {
     console.error("Settings load error:", err);
   }
@@ -798,6 +884,11 @@ selectTheme.addEventListener("change", async () => {
   currentSettings = await invoke("save_settings", { settings: currentSettings });
 });
 
+minimizeTrayToggle.addEventListener("change", async () => {
+  currentSettings.minimize_to_tray = minimizeTrayToggle.checked;
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
+
 selectCookiesBrowser.addEventListener("change", async () => {
   currentSettings.cookies_browser = selectCookiesBrowser.value;
   currentSettings = await invoke("save_settings", { settings: currentSettings });
@@ -806,6 +897,25 @@ selectCookiesBrowser.addEventListener("change", async () => {
 clipboardMonitorToggle.addEventListener("change", async () => {
   currentSettings.clipboard_monitor_enabled = clipboardMonitorToggle.checked;
   setClipboardMonitorEnabled(currentSettings.clipboard_monitor_enabled);
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
+
+sponsorblockToggle.addEventListener("change", async () => {
+  currentSettings.sponsorblock_enabled = sponsorblockToggle.checked;
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+});
+
+selectMaxConcurrent.addEventListener("change", async () => {
+  currentSettings.max_concurrent_downloads = Math.min(
+      5,
+      Math.max(1, Number(selectMaxConcurrent.value) || 2)
+  );
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+  pumpDownloadQueue();
+});
+
+selectRateLimit.addEventListener("change", async () => {
+  currentSettings.rate_limit = selectRateLimit.value;
   currentSettings = await invoke("save_settings", { settings: currentSettings });
 });
 
@@ -1180,11 +1290,16 @@ urlInput.addEventListener("keydown", (e) => {
 // DOWNLOAD QUEUE YÖNETİMİ
 // ==========================================
 const queueList = document.getElementById("download-queue-list");
+const selectPostQueueAction = document.getElementById("select-post-queue-action");
 const btnCancelAll = document.getElementById("btn-cancel-all");
 const btnClearFinished = document.getElementById("btn-clear-finished");
-const MAX_CONCURRENT_DOWNLOADS = 2;
 let activeDownloadCount = 0;
+let batchCompletedCount = 0;
 const pendingDownloadRunners = [];
+
+function getMaxConcurrentDownloads() {
+  return Math.min(5, Math.max(1, Number(currentSettings.max_concurrent_downloads) || 2));
+}
 
 function updateCancelAllVisibility() {
   if (!btnCancelAll) return;
@@ -1194,8 +1309,26 @@ function updateCancelAllVisibility() {
   btnCancelAll.style.display = hasActiveOrQueued ? "inline-block" : "none";
 }
 
+function checkQueueCompletion() {
+  if (activeDownloadCount === 0 && pendingDownloadRunners.length === 0) {
+    if (batchCompletedCount > 0) {
+      const completed = batchCompletedCount;
+      batchCompletedCount = 0;
+      const action = selectPostQueueAction ? selectPostQueueAction.value : "none";
+      if (selectPostQueueAction) {
+        selectPostQueueAction.value = "none";
+      }
+      invoke("handle_queue_finished", {
+        completedCount: completed,
+        action,
+      }).catch((err) => console.error("Queue finish notification error:", err));
+    }
+  }
+}
+
 function pumpDownloadQueue() {
-  while (activeDownloadCount < MAX_CONCURRENT_DOWNLOADS && pendingDownloadRunners.length > 0) {
+  const maxConcurrent = getMaxConcurrentDownloads();
+  while (activeDownloadCount < maxConcurrent && pendingDownloadRunners.length > 0) {
     const next = pendingDownloadRunners.shift();
     if (next && next.card.isConnected && next.card.dataset.state === "queued") {
       activeDownloadCount++;
@@ -1246,6 +1379,7 @@ function setCardRetryState(card, message) {
   actionBtn.title = t("retry_title");
   actionBtn.innerHTML = ICON_RETRY;
   updateCancelAllVisibility();
+  checkQueueCompletion();
 }
 
 function createDownloadCard(info, jobParams, insertAnchor = null) {
@@ -1368,6 +1502,7 @@ listen("download-progress", (event) => {
   const actionBtn = card.querySelector(".action-square-btn");
 
   if (status === "done") {
+    batchCompletedCount++;
     releaseDownloadSlot(card);
     card.dataset.state = "done";
     card.classList.add("finished");
@@ -1380,6 +1515,7 @@ listen("download-progress", (event) => {
     actionBtn.title = t("open_folder_title");
     actionBtn.innerHTML = ICON_DONE;
     updateCancelAllVisibility();
+    checkQueueCompletion();
   } else if (status === "cancelled") {
     setCardRetryState(card, t("cancelled"));
   } else if (status === "error") {
@@ -1443,7 +1579,6 @@ btnStartDownload.addEventListener("click", () => {
 });
 
 btnCancelAll.addEventListener("click", () => {
-  // Önce kuyrukta bekleyenleri boşalt ki çalışanlar durunca yenileri başlamasın
   while (pendingDownloadRunners.length > 0) {
     const item = pendingDownloadRunners.shift();
     if (item && item.card.isConnected && item.card.dataset.state === "queued") {
@@ -1451,7 +1586,6 @@ btnCancelAll.addEventListener("click", () => {
     }
   }
 
-  // O an aktif olarak inenleri iptal et
   queueList.querySelectorAll('.queue-card[data-state="running"]').forEach((card) => {
     if (card.dataset.taskId) {
       invoke("cancel_task", { id: card.dataset.taskId });

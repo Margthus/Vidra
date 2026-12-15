@@ -158,6 +158,11 @@
           <div class="queue-header">
             <h3 data-i18n="queue">Queue</h3>
             <div style="display: flex; align-items: center; gap: 14px;">
+              <select id="select-post-queue-action" class="dark-select" style="height: 30px; font-size: 12px; padding: 0 10px;">
+                <option value="none" data-i18n="post_action_none">After queue: Do nothing</option>
+                <option value="sleep" data-i18n="post_action_sleep">After queue: Sleep</option>
+                <option value="shutdown" data-i18n="post_action_shutdown">After queue: Shut down</option>
+              </select>
               <button id="btn-cancel-all" type="button" class="text-link-btn" data-i18n="cancel_all" style="display: none; color: #f87171;">Cancel all</button>
               <button id="btn-clear-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
             </div>
@@ -282,6 +287,26 @@
 
           <div class="settings-row">
             <div class="settings-text-wrap">
+              <div id="settings-minimize-tray-label" class="settings-label" data-i18n="settings_minimize_tray_label">Minimize to system tray on close</div>
+              <div id="settings-minimize-tray-desc" class="settings-desc" data-i18n="settings_minimize_tray_desc">Keep Vidra running in the background when clicking the close button.</div>
+            </div>
+            <label class="settings-toggle">
+              <input
+                      id="toggle-minimize-tray"
+                      type="checkbox"
+                      role="switch"
+                      checked
+                      aria-labelledby="settings-minimize-tray-label"
+                      aria-describedby="settings-minimize-tray-desc"
+              />
+              <span class="settings-toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
               <div class="settings-label" data-i18n="settings_cookies_browser_label">Browser Cookies</div>
               <div class="settings-desc" data-i18n="settings_cookies_browser_desc">Use cookies from a browser to access videos.</div>
             </div>
@@ -312,6 +337,58 @@
               />
               <span class="settings-toggle-track" aria-hidden="true"></span>
             </label>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div id="settings-sponsorblock-label" class="settings-label" data-i18n="settings_sponsorblock_label">Skip sponsors (SponsorBlock)</div>
+              <div id="settings-sponsorblock-desc" class="settings-desc" data-i18n="settings_sponsorblock_desc">Automatically cut sponsor segments, intros, and outros from YouTube videos.</div>
+            </div>
+            <label class="settings-toggle">
+              <input
+                      id="toggle-sponsorblock"
+                      type="checkbox"
+                      role="switch"
+                      aria-labelledby="settings-sponsorblock-label"
+                      aria-describedby="settings-sponsorblock-desc"
+              />
+              <span class="settings-toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div class="settings-label" data-i18n="settings_concurrent_label">Concurrent Downloads</div>
+              <div class="settings-desc" data-i18n="settings_concurrent_desc">Maximum number of simultaneous video or playlist downloads.</div>
+            </div>
+            <select id="select-max-concurrent" class="dark-select">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-text-wrap">
+              <div class="settings-label" data-i18n="settings_rate_limit_label">Download Speed Limit</div>
+              <div class="settings-desc" data-i18n="settings_rate_limit_desc">Cap bandwidth per download so your connection stays responsive.</div>
+            </div>
+            <select id="select-rate-limit" class="dark-select">
+              <option value="unlimited" data-i18n="rate_limit_unlimited">Unlimited</option>
+              <option value="1M">1 MB/s</option>
+              <option value="2M">2 MB/s</option>
+              <option value="5M">5 MB/s</option>
+              <option value="10M">10 MB/s</option>
+              <option value="25M">25 MB/s</option>
+            </select>
           </div>
 
           <div class="settings-divider"></div>

@@ -4,13 +4,15 @@ use std::collections::{BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Manager, State, WindowEvent, Wry,
 };
+use tauri_plugin_notification::NotificationExt;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -20,6 +22,10 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 struct ProcessState {
     pids: Arc<Mutex<HashMap<String, u32>>>,
+}
+
+struct WindowBehaviorState {
+    minimize_to_tray: Arc<AtomicBool>,
 }
 
 struct TrayMenuState {
@@ -34,6 +40,16 @@ fn tray_labels_for_lang(lang: &str) -> (&'static str, &'static str) {
         "de" => ("Vidra öffnen", "Beenden"),
         "fr" => ("Ouvrir Vidra", "Quitter"),
         _ => ("Open Vidra", "Quit"),
+    }
+}
+
+fn queue_finished_text_for_lang(lang: &str, count: usize) -> String {
+    match lang {
+        "tr" => format!("{} indirme tamamlandı.", count),
+        "es" => format!("{} descargas completadas.", count),
+        "de" => format!("{} Downloads abgeschlossen.", count),
+        "fr" => format!("{} téléchargements terminés.", count),
+        _ => format!("{} download(s) completed.", count),
     }
 }
 
@@ -106,6 +122,31 @@ fn default_cookies_browser() -> String {
     "none".to_string()
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_max_concurrent() -> u8 {
+    2
+}
+
+fn default_rate_limit() -> String {
+    "unlimited".to_string()
+}
+
+fn normalize_max_concurrent(val: u8) -> u8 {
+    val.clamp(1, 5)
+}
+
+fn normalize_rate_limit(val: &str) -> String {
+    let trimmed = val.trim();
+    if matches!(trimmed, "1M" | "2M" | "5M" | "10M" | "25M") {
+        trimmed.to_string()
+    } else {
+        default_rate_limit()
+    }
+}
+
 fn is_valid_cookies_browser(browser: &str) -> bool {
     matches!(
         browser,
@@ -132,6 +173,14 @@ pub struct AppSettings {
     pub cookies_browser: String,
     #[serde(default)]
     pub clipboard_monitor_enabled: bool,
+    #[serde(default = "default_true")]
+    pub minimize_to_tray: bool,
+    #[serde(default)]
+    pub sponsorblock_enabled: bool,
+    #[serde(default = "default_max_concurrent")]
+    pub max_concurrent_downloads: u8,
+    #[serde(default = "default_rate_limit")]
+    pub rate_limit: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -187,6 +236,9 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                 if !is_valid_cookies_browser(&parsed.cookies_browser) {
                     parsed.cookies_browser = default_cookies_browser();
                 }
+                parsed.max_concurrent_downloads =
+                    normalize_max_concurrent(parsed.max_concurrent_downloads);
+                parsed.rate_limit = normalize_rate_limit(&parsed.rate_limit);
                 return parsed;
             }
         }
@@ -199,6 +251,10 @@ fn read_settings(app: &AppHandle) -> AppSettings {
         theme: default_theme(),
         cookies_browser: default_cookies_browser(),
         clipboard_monitor_enabled: false,
+        minimize_to_tray: true,
+        sponsorblock_enabled: false,
+        max_concurrent_downloads: default_max_concurrent(),
+        rate_limit: default_rate_limit(),
     }
 }
 
@@ -254,10 +310,13 @@ async fn read_clipboard_text() -> Result<String, String> {
 }
 
 #[tauri::command]
-fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
+fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<AppSettings, String> {
     if !is_valid_cookies_browser(&settings.cookies_browser) {
         return Err("Unsupported browser for cookie import.".to_string());
     }
+    settings.max_concurrent_downloads = normalize_max_concurrent(settings.max_concurrent_downloads);
+    settings.rate_limit = normalize_rate_limit(&settings.rate_limit);
+
     write_settings(&app, &settings)?;
 
     if let Some(tray_state) = app.try_state::<TrayMenuState>() {
@@ -266,7 +325,51 @@ fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, S
         let _ = tray_state.quit_item.set_text(quit_label);
     }
 
+    if let Some(win_state) = app.try_state::<WindowBehaviorState>() {
+        win_state
+            .minimize_to_tray
+            .store(settings.minimize_to_tray, Ordering::Relaxed);
+    }
+
     Ok(settings)
+}
+
+#[tauri::command]
+fn handle_queue_finished(app: AppHandle, completed_count: usize, action: String) {
+    let settings = read_settings(&app);
+    let body = queue_finished_text_for_lang(&settings.language, completed_count);
+
+    let _ = app
+        .notification()
+        .builder()
+        .title("Vidra")
+        .body(&body)
+        .show();
+
+    match action.as_str() {
+        "sleep" => {
+            std::thread::spawn(|| {
+                std::thread::sleep(Duration::from_secs(2));
+                #[cfg(windows)]
+                {
+                    let mut cmd = Command::new("rundll32.exe");
+                    cmd.args(["powrprof.dll,SetSuspendState", "0,1,0"]);
+                    cmd.creation_flags(CREATE_NO_WINDOW);
+                    let _ = cmd.spawn();
+                }
+            });
+        }
+        "shutdown" => {
+            #[cfg(windows)]
+            {
+                let mut cmd = Command::new("shutdown");
+                cmd.args(["/s", "/t", "15"]);
+                cmd.creation_flags(CREATE_NO_WINDOW);
+                let _ = cmd.spawn();
+            }
+        }
+        _ => {}
+    }
 }
 
 #[tauri::command]
@@ -869,6 +972,8 @@ async fn start_download(
         None => base_downloads_dir,
     };
     let cookies_browser = settings.cookies_browser;
+    let sponsorblock_enabled = settings.sponsorblock_enabled;
+    let rate_limit = settings.rate_limit;
     std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
     let pids_map = state.pids.clone();
 
@@ -921,6 +1026,16 @@ async fn start_download(
             args.push("--download-sections".to_string());
             args.push(format!("*{}-{}", format_duration(s), format_duration(e)));
             args.push("--force-keyframes-at-cuts".to_string());
+        }
+
+        if sponsorblock_enabled {
+            args.push("--sponsorblock-remove".to_string());
+            args.push("sponsor,selfpromo,intro,outro".to_string());
+        }
+
+        if rate_limit != "unlimited" {
+            args.push("--limit-rate".to_string());
+            args.push(rate_limit);
         }
 
         if mode == "audio" {
@@ -1630,8 +1745,14 @@ fn show_main_window(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let minimize_to_tray_flag = Arc::new(AtomicBool::new(true));
+    let minimize_flag_for_event = minimize_to_tray_flag.clone();
+
     tauri::Builder::default()
-        .setup(|app| {
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
+        .setup(move |app| {
             let window = app
                 .get_webview_window("main")
                 .expect("main window is missing");
@@ -1651,6 +1772,12 @@ pub fn run() {
             window.set_icon(icon.clone())?;
 
             let settings = read_settings(app.handle());
+            minimize_to_tray_flag.store(settings.minimize_to_tray, Ordering::Relaxed);
+
+            app.manage(WindowBehaviorState {
+                minimize_to_tray: minimize_to_tray_flag.clone(),
+            });
+
             let (show_label, quit_label) = tray_labels_for_lang(&settings.language);
             let show_item = MenuItem::with_id(app, "show", show_label, true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
@@ -1685,10 +1812,12 @@ pub fn run() {
 
             Ok(())
         })
-        .on_window_event(|window, event| {
+        .on_window_event(move |window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.hide();
+                if minimize_flag_for_event.load(Ordering::Relaxed) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         })
         .manage(ProcessState {
@@ -1696,12 +1825,14 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             check_engines,
             setup_engines,
             get_settings,
             read_clipboard_text,
             save_settings,
+            handle_queue_finished,
             get_history,
             delete_history_item,
             clear_history,
@@ -1741,5 +1872,9 @@ mod tests {
             .unwrap();
         assert_eq!(settings.cookies_browser, "none");
         assert!(!settings.clipboard_monitor_enabled);
+        assert!(settings.minimize_to_tray);
+        assert!(!settings.sponsorblock_enabled);
+        assert_eq!(settings.max_concurrent_downloads, 2);
+        assert_eq!(settings.rate_limit, "unlimited");
     }
 }
