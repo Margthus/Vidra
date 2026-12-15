@@ -6,7 +6,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, State, WindowEvent, Wry,
+};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -16,6 +20,21 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 struct ProcessState {
     pids: Arc<Mutex<HashMap<String, u32>>>,
+}
+
+struct TrayMenuState {
+    show_item: MenuItem<Wry>,
+    quit_item: MenuItem<Wry>,
+}
+
+fn tray_labels_for_lang(lang: &str) -> (&'static str, &'static str) {
+    match lang {
+        "tr" => ("Vidra'yı Aç", "Çıkış"),
+        "es" => ("Abrir Vidra", "Salir"),
+        "de" => ("Vidra öffnen", "Beenden"),
+        "fr" => ("Ouvrir Vidra", "Quitter"),
+        _ => ("Open Vidra", "Quit"),
+    }
 }
 
 #[derive(Serialize, Clone)]
@@ -240,6 +259,13 @@ fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, S
         return Err("Unsupported browser for cookie import.".to_string());
     }
     write_settings(&app, &settings)?;
+
+    if let Some(tray_state) = app.try_state::<TrayMenuState>() {
+        let (show_label, quit_label) = tray_labels_for_lang(&settings.language);
+        let _ = tray_state.show_item.set_text(show_label);
+        let _ = tray_state.quit_item.set_text(quit_label);
+    }
+
     Ok(settings)
 }
 
@@ -1594,6 +1620,14 @@ fn reveal_file(path: String) -> Result<(), String> {
     Ok(())
 }
 
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1614,8 +1648,48 @@ pub fn run() {
                 icon_info.width,
                 icon_info.height,
             );
-            window.set_icon(icon)?;
+            window.set_icon(icon.clone())?;
+
+            let settings = read_settings(app.handle());
+            let (show_label, quit_label) = tray_labels_for_lang(&settings.language);
+            let show_item = MenuItem::with_id(app, "show", show_label, true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+
+            app.manage(TrayMenuState {
+                show_item,
+                quit_item,
+            });
+
+            TrayIconBuilder::new()
+                .icon(icon)
+                .tooltip("Vidra")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => show_main_window(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main_window(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .manage(ProcessState {
             pids: Arc::new(Mutex::new(HashMap::new())),
