@@ -141,11 +141,26 @@
           </div>
         </div>
 
+        <!-- Playlist Seçim Kartı -->
+        <div id="playlist-panel" class="playlist-card" style="display: none;">
+          <div class="playlist-header">
+            <div class="playlist-header-left">
+              <span class="playlist-badge" data-i18n="playlist_badge">PLAYLIST</span>
+              <span id="playlist-selected-count" class="playlist-count-text">0 / 0 selected</span>
+            </div>
+            <button id="btn-playlist-toggle-all" type="button" class="text-link-btn" data-i18n="deselect_all">Deselect all</button>
+          </div>
+          <div id="playlist-items-list" class="playlist-items-list"></div>
+        </div>
+
         <!-- Kuyruk (Queue) -->
         <div class="queue-section">
           <div class="queue-header">
             <h3 data-i18n="queue">Queue</h3>
-            <button id="btn-clear-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <button id="btn-cancel-all" type="button" class="text-link-btn" data-i18n="cancel_all" style="display: none; color: #f87171;">Cancel all</button>
+              <button id="btn-clear-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
+            </div>
           </div>
           <div id="download-queue-list" class="queue-list">
             <div class="empty-queue-box" data-i18n="empty_download_queue">No active downloads. Paste a link above and click Fetch.</div>
@@ -289,11 +304,11 @@
             </div>
             <label class="settings-toggle">
               <input
-                id="toggle-clipboard-monitor"
-                type="checkbox"
-                role="switch"
-                aria-labelledby="settings-clipboard-monitor-label"
-                aria-describedby="settings-clipboard-monitor-desc"
+                      id="toggle-clipboard-monitor"
+                      type="checkbox"
+                      role="switch"
+                      aria-labelledby="settings-clipboard-monitor-label"
+                      aria-describedby="settings-clipboard-monitor-desc"
               />
               <span class="settings-toggle-track" aria-hidden="true"></span>
             </label>

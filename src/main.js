@@ -24,7 +24,13 @@ const TRANSLATIONS = {
     mode_video: "Video",
     mode_audio: "Audio",
     btn_download: "Download",
+    playlist_badge: "PLAYLIST",
+    select_all: "Select all",
+    deselect_all: "Deselect all",
+    selected_count: "{selected} / {total} selected",
+    queued_waiting: "Queued...",
     queue: "Queue",
+    cancel_all: "Cancel all",
     clear_finished: "Clear finished",
     empty_download_queue: "No active downloads. Paste a link above and click Fetch.",
     convert_heading: "Convert files",
@@ -101,7 +107,13 @@ const TRANSLATIONS = {
     mode_video: "Video",
     mode_audio: "Ses",
     btn_download: "İndir",
+    playlist_badge: "OYNATMA LİSTESİ",
+    select_all: "Tümünü seç",
+    deselect_all: "Seçimi kaldır",
+    selected_count: "{selected} / {total} seçildi",
+    queued_waiting: "Sırada bekliyor...",
     queue: "Kuyruk",
+    cancel_all: "Hepsini iptal et",
     clear_finished: "Bitenleri temizle",
     empty_download_queue: "Aktif indirme yok. Yukarıya bir bağlantı yapıştırıp Getir'e tıklayın.",
     convert_heading: "Dosyaları dönüştür",
@@ -178,7 +190,13 @@ const TRANSLATIONS = {
     mode_video: "Video",
     mode_audio: "Audio",
     btn_download: "Descargar",
+    playlist_badge: "LISTA",
+    select_all: "Seleccionar todo",
+    deselect_all: "Deseleccionar todo",
+    selected_count: "{selected} / {total} seleccionados",
+    queued_waiting: "En cola...",
     queue: "Cola",
+    cancel_all: "Cancelar todo",
     clear_finished: "Limpiar completados",
     empty_download_queue: "No hay descargas activas. Pega un enlace arriba y haz clic en Obtener.",
     convert_heading: "Convertir archivos",
@@ -255,7 +273,13 @@ const TRANSLATIONS = {
     mode_video: "Video",
     mode_audio: "Audio",
     btn_download: "Herunterladen",
+    playlist_badge: "PLAYLIST",
+    select_all: "Alle auswählen",
+    deselect_all: "Auswahl aufheben",
+    selected_count: "{selected} / {total} ausgewählt",
+    queued_waiting: "In Warteschlange...",
     queue: "Warteschlange",
+    cancel_all: "Alle abbrechen",
     clear_finished: "Fertige entfernen",
     empty_download_queue: "Keine aktiven Downloads. Link oben einfügen und auf Abrufen klicken.",
     convert_heading: "Dateien konvertieren",
@@ -332,7 +356,13 @@ const TRANSLATIONS = {
     mode_video: "Vidéo",
     mode_audio: "Audio",
     btn_download: "Télécharger",
+    playlist_badge: "PLAYLIST",
+    select_all: "Tout sélectionner",
+    deselect_all: "Tout désélectionner",
+    selected_count: "{selected} / {total} sélectionnés",
+    queued_waiting: "En attente...",
     queue: "File d'attente",
+    cancel_all: "Tout annuler",
     clear_finished: "Effacer terminés",
     empty_download_queue: "Aucun téléchargement actif. Collez un lien ci-dessus et cliquez sur Analyser.",
     convert_heading: "Convertir des fichiers",
@@ -486,6 +516,7 @@ function applyLanguage(lang) {
   }
 
   updateTrimDisplay();
+  updatePlaylistSelectionUI();
 
   const btnConvertLabel = document.getElementById("btn-convert-label");
   if (btnConvertLabel) {
@@ -917,7 +948,6 @@ function updateTrimDisplay() {
   trimTrackFill.style.left = `${leftPct}%`;
   trimTrackFill.style.width = `${Math.max(0, widthPct)}%`;
 
-  // Sağ uçta tutamaçların birbirini kilitlemesini engelle
   if (trimStartSec > trimMaxSec * 0.5) {
     rangeStart.style.zIndex = "3";
     rangeEnd.style.zIndex = "2";
@@ -1017,7 +1047,9 @@ btnTrimReset.addEventListener("click", () => {
   updateTrimDisplay();
 });
 
-// Fetch Video Info
+// ==========================================
+// FETCH VIDEO / PLAYLIST INFO
+// ==========================================
 const urlInput = document.getElementById("url-input");
 const btnFetch = document.getElementById("btn-fetch");
 const fetchError = document.getElementById("fetch-error");
@@ -1025,15 +1057,84 @@ const previewThumb = document.getElementById("preview-thumb");
 const previewTitle = document.getElementById("preview-title");
 const previewMeta = document.getElementById("preview-meta");
 const btnStartDownload = document.getElementById("btn-start-download");
+const btnDownloadLabel = btnStartDownload.querySelector("span");
+
+const playlistPanel = document.getElementById("playlist-panel");
+const playlistItemsList = document.getElementById("playlist-items-list");
+const playlistSelectedCount = document.getElementById("playlist-selected-count");
+const btnPlaylistToggleAll = document.getElementById("btn-playlist-toggle-all");
+
+function updatePlaylistSelectionUI() {
+  if (!btnDownloadLabel) return;
+  if (!currentVideoInfo || !currentVideoInfo.is_playlist) {
+    btnDownloadLabel.textContent = t("btn_download");
+    return;
+  }
+
+  const checkboxes = playlistItemsList.querySelectorAll(".playlist-item-cb");
+  const total = checkboxes.length;
+  let selected = 0;
+  checkboxes.forEach((cb) => {
+    if (cb.checked) selected++;
+  });
+
+  playlistSelectedCount.textContent = t("selected_count")
+      .replace("{selected}", String(selected))
+      .replace("{total}", String(total));
+
+  btnPlaylistToggleAll.textContent = selected === total ? t("deselect_all") : t("select_all");
+  btnStartDownload.disabled = selected === 0;
+  btnDownloadLabel.textContent =
+      selected > 0 ? `${t("btn_download")} (${selected})` : t("btn_download");
+}
+
+function renderPlaylistEntries(entries) {
+  playlistItemsList.innerHTML = entries
+      .map(
+          (entry, idx) => `
+      <label class="playlist-item-row">
+        <input type="checkbox" class="playlist-item-cb" data-idx="${idx}" checked />
+        <span class="playlist-item-index">${entry.index}</span>
+        ${
+              entry.thumbnail
+                  ? `<img class="playlist-item-thumb" src="${escapeHtml(entry.thumbnail)}" alt="" />`
+                  : `<div class="playlist-item-thumb"></div>`
+          }
+        <span class="playlist-item-title" title="${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</span>
+        <span class="playlist-item-dur">${escapeHtml(entry.duration)}</span>
+      </label>
+    `
+      )
+      .join("");
+
+  playlistItemsList.querySelectorAll(".playlist-item-cb").forEach((cb) => {
+    cb.addEventListener("change", updatePlaylistSelectionUI);
+  });
+
+  playlistPanel.style.display = "block";
+  updatePlaylistSelectionUI();
+}
+
+btnPlaylistToggleAll.addEventListener("click", () => {
+  const checkboxes = playlistItemsList.querySelectorAll(".playlist-item-cb");
+  const allChecked = Array.from(checkboxes).every((cb) => cb.checked);
+  checkboxes.forEach((cb) => {
+    cb.checked = !allChecked;
+  });
+  updatePlaylistSelectionUI();
+});
 
 async function handleFetch() {
   const url = urlInput.value.trim();
   if (!url) return;
 
   fetchError.style.display = "none";
+  playlistPanel.style.display = "none";
+  playlistItemsList.innerHTML = "";
   btnFetch.disabled = true;
   btnFetch.textContent = t("fetching");
   btnStartDownload.disabled = true;
+  btnDownloadLabel.textContent = t("btn_download");
 
   try {
     const info = await invoke("fetch_video_info", { url });
@@ -1053,8 +1154,14 @@ async function handleFetch() {
         .map((q) => `<option value="${q}">${q}</option>`)
         .join("");
 
-    initTrimBar(info.duration_secs);
-    btnStartDownload.disabled = false;
+    if (info.is_playlist && Array.isArray(info.entries) && info.entries.length > 0) {
+      initTrimBar(0);
+      renderPlaylistEntries(info.entries);
+    } else {
+      playlistPanel.style.display = "none";
+      initTrimBar(info.duration_secs);
+      btnStartDownload.disabled = false;
+    }
   } catch (err) {
     fetchError.textContent = String(err);
     fetchError.style.display = "block";
@@ -1069,17 +1176,60 @@ urlInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleFetch();
 });
 
-// Download Queue Yönetimi
+// ==========================================
+// DOWNLOAD QUEUE YÖNETİMİ
+// ==========================================
 const queueList = document.getElementById("download-queue-list");
+const btnCancelAll = document.getElementById("btn-cancel-all");
 const btnClearFinished = document.getElementById("btn-clear-finished");
+const MAX_CONCURRENT_DOWNLOADS = 2;
+let activeDownloadCount = 0;
+const pendingDownloadRunners = [];
+
+function updateCancelAllVisibility() {
+  if (!btnCancelAll) return;
+  const hasActiveOrQueued = Array.from(queueList.querySelectorAll(".queue-card")).some(
+      (c) => c.dataset.state === "running" || c.dataset.state === "queued"
+  );
+  btnCancelAll.style.display = hasActiveOrQueued ? "inline-block" : "none";
+}
+
+function pumpDownloadQueue() {
+  while (activeDownloadCount < MAX_CONCURRENT_DOWNLOADS && pendingDownloadRunners.length > 0) {
+    const next = pendingDownloadRunners.shift();
+    if (next && next.card.isConnected && next.card.dataset.state === "queued") {
+      activeDownloadCount++;
+      next.startNow();
+    }
+  }
+  updateCancelAllVisibility();
+}
+
+function releaseDownloadSlot(card) {
+  if (card.dataset.hasSlot === "1") {
+    card.dataset.hasSlot = "0";
+    activeDownloadCount = Math.max(0, activeDownloadCount - 1);
+    pumpDownloadQueue();
+  }
+  updateCancelAllVisibility();
+}
+
+function removeFromPendingQueue(card) {
+  const idx = pendingDownloadRunners.findIndex((item) => item.card === card);
+  if (idx !== -1) {
+    pendingDownloadRunners.splice(idx, 1);
+  }
+}
 
 function ensureDownloadEmptyState() {
   if (queueList.children.length === 0) {
     queueList.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_download_queue"))}</div>`;
   }
+  updateCancelAllVisibility();
 }
 
 function setCardRetryState(card, message) {
+  releaseDownloadSlot(card);
   card.dataset.state = "retry";
   card.classList.add("finished");
   const fill = card.querySelector(".progress-fill");
@@ -1095,9 +1245,10 @@ function setCardRetryState(card, message) {
   actionBtn.classList.add("retry-btn");
   actionBtn.title = t("retry_title");
   actionBtn.innerHTML = ICON_RETRY;
+  updateCancelAllVisibility();
 }
 
-function createDownloadCard(info, jobParams) {
+function createDownloadCard(info, jobParams, insertAnchor = null) {
   const emptyBox = queueList.querySelector(".empty-queue-box");
   if (emptyBox) emptyBox.remove();
 
@@ -1123,7 +1274,7 @@ function createDownloadCard(info, jobParams) {
     <div class="queue-details">
       <div class="queue-title">${escapeHtml(info.title)} <span class="arrow-muted">· ${escapeHtml(badgeText)}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
-      <div class="queue-sub">${escapeHtml(t("starting_download"))}</div>
+      <div class="queue-sub">${escapeHtml(t("queued_waiting"))}</div>
     </div>
     <button type="button" class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
   `;
@@ -1132,11 +1283,12 @@ function createDownloadCard(info, jobParams) {
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
 
-  const runJob = () => {
+  const startNow = () => {
     const taskId = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     card.id = `queue-${taskId}`;
     card.dataset.taskId = taskId;
     card.dataset.state = "running";
+    card.dataset.hasSlot = "1";
     card.classList.remove("finished");
 
     fill.classList.remove("done");
@@ -1149,6 +1301,7 @@ function createDownloadCard(info, jobParams) {
     actionBtn.classList.remove("done-btn", "retry-btn");
     actionBtn.title = t("cancel_title");
     actionBtn.innerHTML = ICON_CANCEL;
+    updateCancelAllVisibility();
 
     invoke("start_download", {
       id: taskId,
@@ -1159,9 +1312,28 @@ function createDownloadCard(info, jobParams) {
       format: jobParams.format,
       startSec: jobParams.startSec,
       endSec: jobParams.endSec,
+      playlistFolder: jobParams.playlistFolder || null,
+      playlistIndex: jobParams.playlistIndex || null,
     }).catch((err) => {
       setCardRetryState(card, String(err));
     });
+  };
+
+  const enqueueJob = () => {
+    card.dataset.state = "queued";
+    card.classList.remove("finished");
+    fill.classList.remove("done");
+    fill.style.background = "";
+    fill.style.width = "0%";
+    sub.classList.remove("done-text");
+    sub.style.color = "";
+    sub.textContent = t("queued_waiting");
+    actionBtn.classList.remove("done-btn", "retry-btn");
+    actionBtn.title = t("cancel_title");
+    actionBtn.innerHTML = ICON_CANCEL;
+
+    pendingDownloadRunners.push({ card, startNow });
+    pumpDownloadQueue();
   };
 
   actionBtn.addEventListener("click", () => {
@@ -1169,14 +1341,21 @@ function createDownloadCard(info, jobParams) {
     if (state === "done") {
       invoke("open_downloads_folder");
     } else if (state === "retry") {
-      runJob();
+      enqueueJob();
+    } else if (state === "queued") {
+      removeFromPendingQueue(card);
+      setCardRetryState(card, t("cancelled"));
     } else {
       invoke("cancel_task", { id: card.dataset.taskId });
     }
   });
 
-  queueList.prepend(card);
-  runJob();
+  if (insertAnchor && insertAnchor.parentNode === queueList) {
+    queueList.insertBefore(card, insertAnchor);
+  } else {
+    queueList.prepend(card);
+  }
+  enqueueJob();
 }
 
 listen("download-progress", (event) => {
@@ -1189,6 +1368,7 @@ listen("download-progress", (event) => {
   const actionBtn = card.querySelector(".action-square-btn");
 
   if (status === "done") {
+    releaseDownloadSlot(card);
     card.dataset.state = "done";
     card.classList.add("finished");
     fill.style.width = "100%";
@@ -1199,6 +1379,7 @@ listen("download-progress", (event) => {
     actionBtn.classList.add("done-btn");
     actionBtn.title = t("open_folder_title");
     actionBtn.innerHTML = ICON_DONE;
+    updateCancelAllVisibility();
   } else if (status === "cancelled") {
     setCardRetryState(card, t("cancelled"));
   } else if (status === "error") {
@@ -1212,6 +1393,41 @@ listen("download-progress", (event) => {
 btnStartDownload.addEventListener("click", () => {
   if (!currentVideoInfo) return;
 
+  if (currentVideoInfo.is_playlist) {
+    const checkboxes = playlistItemsList.querySelectorAll(".playlist-item-cb:checked");
+    const selectedEntries = Array.from(checkboxes)
+        .map((cb) => currentVideoInfo.entries[Number(cb.dataset.idx)])
+        .filter(Boolean);
+
+    if (selectedEntries.length === 0) return;
+
+    const emptyBox = queueList.querySelector(".empty-queue-box");
+    if (emptyBox) emptyBox.remove();
+    const insertAnchor = queueList.firstChild;
+
+    for (let i = 0; i < selectedEntries.length; i++) {
+      const entry = selectedEntries[i];
+      createDownloadCard(
+          {
+            title: entry.title,
+            thumbnail: entry.thumbnail || currentVideoInfo.thumbnail,
+          },
+          {
+            url: entry.url,
+            mode: currentMode,
+            quality: qualitySelect.value,
+            format: formatSelect.value,
+            startSec: null,
+            endSec: null,
+            playlistFolder: currentVideoInfo.title,
+            playlistIndex: entry.index,
+          },
+          insertAnchor
+      );
+    }
+    return;
+  }
+
   const isTrimmed = trimMaxSec > 0 && (trimStartSec > 0 || trimEndSec < trimMaxSec);
 
   createDownloadCard(currentVideoInfo, {
@@ -1221,7 +1437,28 @@ btnStartDownload.addEventListener("click", () => {
     format: formatSelect.value,
     startSec: isTrimmed ? trimStartSec : null,
     endSec: isTrimmed ? trimEndSec : null,
+    playlistFolder: null,
+    playlistIndex: null,
   });
+});
+
+btnCancelAll.addEventListener("click", () => {
+  // Önce kuyrukta bekleyenleri boşalt ki çalışanlar durunca yenileri başlamasın
+  while (pendingDownloadRunners.length > 0) {
+    const item = pendingDownloadRunners.shift();
+    if (item && item.card.isConnected && item.card.dataset.state === "queued") {
+      setCardRetryState(item.card, t("cancelled"));
+    }
+  }
+
+  // O an aktif olarak inenleri iptal et
+  queueList.querySelectorAll('.queue-card[data-state="running"]').forEach((card) => {
+    if (card.dataset.taskId) {
+      invoke("cancel_task", { id: card.dataset.taskId });
+    }
+  });
+
+  updateCancelAllVisibility();
 });
 
 btnClearFinished.addEventListener("click", () => {

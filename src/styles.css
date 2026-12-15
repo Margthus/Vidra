@@ -1248,3 +1248,104 @@ html, body {
 :root[data-color-scheme="light"] .settings-toggle-track {
   background: #d7dce6;
 }
+
+.playlist-card {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--card-bg, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  margin-bottom: 15px;
+}
+
+.playlist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.playlist-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.playlist-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(99, 102, 241, 0.18);
+  color: #818cf8;
+}
+
+.playlist-count-text {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.playlist-items-list {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.playlist-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+}
+
+.playlist-item-row:hover {
+  border-color: var(--border-color, rgba(255, 255, 255, 0.12));
+}
+
+.playlist-item-row input[type="checkbox"] {
+  accent-color: #6366f1;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.playlist-item-index {
+  font-size: 12px;
+  opacity: 0.55;
+  min-width: 22px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.playlist-item-thumb {
+  width: 44px;
+  height: 26px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.playlist-item-title {
+  flex: 1;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playlist-item-dur {
+  font-size: 12px;
+  opacity: 0.6;
+  flex-shrink: 0;
+}

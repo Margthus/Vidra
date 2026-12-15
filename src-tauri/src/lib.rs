@@ -34,6 +34,16 @@ struct EngineProgress {
 }
 
 #[derive(Serialize, Clone)]
+pub struct PlaylistEntry {
+    pub index: usize,
+    pub url: String,
+    pub title: String,
+    pub duration: String,
+    pub duration_secs: u64,
+    pub thumbnail: String,
+}
+
+#[derive(Serialize, Clone)]
 pub struct VideoInfo {
     pub url: String,
     pub title: String,
@@ -42,6 +52,8 @@ pub struct VideoInfo {
     pub duration_secs: u64,
     pub thumbnail: String,
     pub qualities: Vec<String>,
+    pub is_playlist: bool,
+    pub entries: Vec<PlaylistEntry>,
 }
 
 #[derive(Serialize, Clone)]
@@ -218,8 +230,8 @@ async fn read_clipboard_text() -> Result<String, String> {
         let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
         clipboard.get_text().map_err(|e| e.to_string())
     })
-    .await
-    .map_err(|e| e.to_string())?
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -476,6 +488,53 @@ fn parse_size_value(value: &str) -> Option<(u64, String)> {
     Some((bytes as u64, unit))
 }
 
+fn sanitize_folder_name(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+            c if c.is_control() => '_',
+            c => c,
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_end_matches('.').trim();
+    if trimmed.is_empty() {
+        "Playlist".to_string()
+    } else {
+        trimmed.chars().take(120).collect()
+    }
+}
+
+fn extract_entry_thumbnail(entry: &Value) -> String {
+    if let Some(t) = entry["thumbnail"].as_str() {
+        if !t.is_empty() {
+            return t.to_string();
+        }
+    }
+    if let Some(thumbs) = entry["thumbnails"].as_array() {
+        if let Some(last) = thumbs.last() {
+            if let Some(u) = last["url"].as_str() {
+                return u.to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+trait StringExtEmpty {
+    fn if_empty_then<F: FnOnce() -> String>(self, f: F) -> String;
+}
+
+impl StringExtEmpty for String {
+    fn if_empty_then<F: FnOnce() -> String>(self, f: F) -> String {
+        if self.is_empty() {
+            f()
+        } else {
+            self
+        }
+    }
+}
+
 #[tauri::command]
 async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, String> {
     let trimmed = url.trim().to_string();
@@ -488,7 +547,7 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
 
     tokio::task::spawn_blocking(move || -> Result<VideoInfo, String> {
         let mut cmd = Command::new(&ytdlp_bin);
-        cmd.args(["--dump-single-json", "--no-playlist", "--no-warnings"]);
+        cmd.args(["--flat-playlist", "--dump-single-json", "--no-warnings"]);
         let mut args = Vec::new();
         append_cookies_browser_args(&mut args, &cookies_browser);
         cmd.args(args)
@@ -517,6 +576,108 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
         let val: Value =
             serde_json::from_str(&raw_json).map_err(|e| format!("JSON parse error: {}", e))?;
 
+        let is_playlist = val["_type"].as_str() == Some("playlist")
+            && val["entries"].as_array().map(|a| !a.is_empty()).unwrap_or(false);
+
+        if is_playlist {
+            let title = val["title"]
+                .as_str()
+                .unwrap_or("Untitled Playlist")
+                .to_string();
+
+            let channel = val["channel"]
+                .as_str()
+                .or_else(|| val["uploader"].as_str())
+                .unwrap_or("Playlist")
+                .to_string();
+
+            let raw_entries = val["entries"].as_array().unwrap();
+            let mut entries = Vec::new();
+            let mut total_secs: u64 = 0;
+
+            for (i, item) in raw_entries.iter().enumerate() {
+                let entry_title = item["title"].as_str().unwrap_or("Untitled Video");
+                if entry_title == "[Deleted video]" || entry_title == "[Private video]" {
+                    continue;
+                }
+
+                let raw_entry_url = item["webpage_url"]
+                    .as_str()
+                    .or_else(|| item["url"].as_str())
+                    .unwrap_or("");
+
+                let entry_url = if raw_entry_url.starts_with("http://")
+                    || raw_entry_url.starts_with("https://")
+                {
+                    raw_entry_url.to_string()
+                } else if let Some(id) = item["id"].as_str() {
+                    if trimmed.contains("youtu") {
+                        format!("https://www.youtube.com/watch?v={}", id)
+                    } else if !raw_entry_url.is_empty() {
+                        raw_entry_url.to_string()
+                    } else {
+                        continue;
+                    }
+                } else {
+                    continue;
+                };
+
+                let dur_secs = item["duration"]
+                    .as_f64()
+                    .map(|d| d.round().max(0.0) as u64)
+                    .unwrap_or(0);
+                total_secs += dur_secs;
+
+                let dur_str = if let Some(ds) = item["duration_string"].as_str() {
+                    ds.to_string()
+                } else if dur_secs > 0 {
+                    format_duration(dur_secs)
+                } else {
+                    "--:--".to_string()
+                };
+
+                entries.push(PlaylistEntry {
+                    index: i + 1,
+                    url: entry_url,
+                    title: entry_title.to_string(),
+                    duration: dur_str,
+                    duration_secs: dur_secs,
+                    thumbnail: extract_entry_thumbnail(item),
+                });
+            }
+
+            if entries.is_empty() {
+                return Err("Playlist has no downloadable videos.".to_string());
+            }
+
+            let thumbnail = extract_entry_thumbnail(&val)
+                .if_empty_then(|| entries.first().map(|e| e.thumbnail.clone()).unwrap_or_default());
+
+            let duration = if total_secs > 0 {
+                format!("{} videos · {}", entries.len(), format_duration(total_secs))
+            } else {
+                format!("{} videos", entries.len())
+            };
+
+            return Ok(VideoInfo {
+                url: trimmed,
+                title,
+                channel,
+                duration,
+                duration_secs: 0,
+                thumbnail,
+                qualities: vec![
+                    "1080p".to_string(),
+                    "720p".to_string(),
+                    "480p".to_string(),
+                    "360p".to_string(),
+                    "Best".to_string(),
+                ],
+                is_playlist: true,
+                entries,
+            });
+        }
+
         let title = val["title"]
             .as_str()
             .unwrap_or("Untitled Video")
@@ -541,7 +702,7 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
             "Live / N/A".to_string()
         };
 
-        let thumbnail = val["thumbnail"].as_str().unwrap_or("").to_string();
+        let thumbnail = extract_entry_thumbnail(&val);
 
         let mut heights = BTreeSet::new();
         if let Some(formats) = val["formats"].as_array() {
@@ -567,6 +728,8 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
             duration_secs,
             thumbnail,
             qualities,
+            is_playlist: false,
+            entries: Vec::new(),
         })
     })
         .await
@@ -664,13 +827,23 @@ async fn start_download(
     format: String,
     start_sec: Option<u64>,
     end_sec: Option<u64>,
+    playlist_folder: Option<String>,
+    playlist_index: Option<usize>,
 ) -> Result<(), String> {
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let bin_dir = get_bin_dir(&app)?;
     let settings = read_settings(&app);
-    let downloads_dir = PathBuf::from(&settings.download_dir);
+    let base_downloads_dir = PathBuf::from(&settings.download_dir);
+    let target_dir = match playlist_folder
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(folder) => base_downloads_dir.join(sanitize_folder_name(folder)),
+        None => base_downloads_dir,
+    };
     let cookies_browser = settings.cookies_browser;
-    std::fs::create_dir_all(&downloads_dir).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
     let pids_map = state.pids.clone();
 
     tokio::task::spawn_blocking(move || -> Result<(), String> {
@@ -681,14 +854,20 @@ async fn start_download(
             _ => false,
         };
 
+        let index_prefix = match playlist_index {
+            Some(idx) if idx > 0 => format!("{:02} - ", idx),
+            _ => String::new(),
+        };
+
         let output_template = if is_trimmed {
             format!(
-                "%(title)s [{}-{}].%(ext)s",
+                "{}%(title)s [{}-{}].%(ext)s",
+                index_prefix,
                 format_filename_ts(start_sec.unwrap()),
                 format_filename_ts(end_sec.unwrap())
             )
         } else {
-            "%(title)s.%(ext)s".to_string()
+            format!("{}%(title)s.%(ext)s", index_prefix)
         };
 
         let mut args: Vec<String> = vec![
@@ -705,7 +884,7 @@ async fn start_download(
             "--ffmpeg-location".to_string(),
             bin_dir.to_string_lossy().to_string(),
             "-P".to_string(),
-            downloads_dir.to_string_lossy().to_string(),
+            target_dir.to_string_lossy().to_string(),
             "-o".to_string(),
             output_template,
         ];
@@ -746,7 +925,7 @@ async fn start_download(
 
         let mut cmd = Command::new(&ytdlp_bin);
         cmd.args(&args)
-            .current_dir(&downloads_dir)
+            .current_dir(&target_dir)
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .stdin(Stdio::null())
@@ -889,8 +1068,8 @@ async fn start_download(
                 },
             );
         } else if status.success() {
-            let saved_path = find_newest_file_since(&downloads_dir, started_at)
-                .unwrap_or_else(|| downloads_dir.clone());
+            let saved_path = find_newest_file_since(&target_dir, started_at)
+                .unwrap_or_else(|| target_dir.clone());
 
             let size_label = std::fs::metadata(&saved_path)
                 .ok()
@@ -1049,154 +1228,150 @@ async fn start_conversion(
         let mut args: Vec<String> = vec!["-y".to_string(), "-i".to_string(), clean_input];
 
         match ext.as_str() {
-            "mp4" | "mkv" => {
-                match quality.as_str() {
-                    "High (1080p)" => {
-                        args.extend([
-                            "-vf".into(),
-                            "scale=-2:'min(1080,ih)'".into(),
-                            "-c:v".into(),
-                            "libx264".into(),
-                            "-preset".into(),
-                            "fast".into(),
-                            "-crf".into(),
-                            "20".into(),
-                            "-c:a".into(),
-                            "aac".into(),
-                            "-b:a".into(),
-                            "192k".into(),
-                        ]);
-                    }
-                    "Medium (720p)" => {
-                        args.extend([
-                            "-vf".into(),
-                            "scale=-2:'min(720,ih)'".into(),
-                            "-c:v".into(),
-                            "libx264".into(),
-                            "-preset".into(),
-                            "fast".into(),
-                            "-crf".into(),
-                            "23".into(),
-                            "-c:a".into(),
-                            "aac".into(),
-                            "-b:a".into(),
-                            "160k".into(),
-                        ]);
-                    }
-                    "Compressed (Small)" => {
-                        args.extend([
-                            "-vf".into(),
-                            "scale=-2:'min(720,ih)'".into(),
-                            "-c:v".into(),
-                            "libx264".into(),
-                            "-preset".into(),
-                            "fast".into(),
-                            "-crf".into(),
-                            "28".into(),
-                            "-c:a".into(),
-                            "aac".into(),
-                            "-b:a".into(),
-                            "128k".into(),
-                        ]);
-                    }
-                    _ => {
-                        args.extend([
-                            "-c:v".into(),
-                            "libx264".into(),
-                            "-preset".into(),
-                            "fast".into(),
-                            "-crf".into(),
-                            "18".into(),
-                            "-c:a".into(),
-                            "aac".into(),
-                            "-b:a".into(),
-                            "192k".into(),
-                        ]);
-                    }
+            "mp4" | "mkv" => match quality.as_str() {
+                "High (1080p)" => {
+                    args.extend([
+                        "-vf".into(),
+                        "scale=-2:'min(1080,ih)'".into(),
+                        "-c:v".into(),
+                        "libx264".into(),
+                        "-preset".into(),
+                        "fast".into(),
+                        "-crf".into(),
+                        "20".into(),
+                        "-c:a".into(),
+                        "aac".into(),
+                        "-b:a".into(),
+                        "192k".into(),
+                    ]);
                 }
-            }
-            "webm" => {
-                match quality.as_str() {
-                    "High (1080p)" => {
-                        args.extend([
-                            "-vf".into(),
-                            "scale=-2:'min(1080,ih)'".into(),
-                            "-c:v".into(),
-                            "libvpx-vp9".into(),
-                            "-crf".into(),
-                            "30".into(),
-                            "-b:v".into(),
-                            "0".into(),
-                            "-deadline".into(),
-                            "realtime".into(),
-                            "-cpu-used".into(),
-                            "4".into(),
-                            "-c:a".into(),
-                            "libopus".into(),
-                            "-b:a".into(),
-                            "128k".into(),
-                        ]);
-                    }
-                    "Medium (720p)" => {
-                        args.extend([
-                            "-vf".into(),
-                            "scale=-2:'min(720,ih)'".into(),
-                            "-c:v".into(),
-                            "libvpx-vp9".into(),
-                            "-crf".into(),
-                            "33".into(),
-                            "-b:v".into(),
-                            "0".into(),
-                            "-deadline".into(),
-                            "realtime".into(),
-                            "-cpu-used".into(),
-                            "4".into(),
-                            "-c:a".into(),
-                            "libopus".into(),
-                            "-b:a".into(),
-                            "128k".into(),
-                        ]);
-                    }
-                    "Compressed (Small)" => {
-                        args.extend([
-                            "-vf".into(),
-                            "scale=-2:'min(720,ih)'".into(),
-                            "-c:v".into(),
-                            "libvpx-vp9".into(),
-                            "-crf".into(),
-                            "38".into(),
-                            "-b:v".into(),
-                            "0".into(),
-                            "-deadline".into(),
-                            "realtime".into(),
-                            "-cpu-used".into(),
-                            "5".into(),
-                            "-c:a".into(),
-                            "libopus".into(),
-                            "-b:a".into(),
-                            "96k".into(),
-                        ]);
-                    }
-                    _ => {
-                        args.extend([
-                            "-c:v".into(),
-                            "libvpx-vp9".into(),
-                            "-crf".into(),
-                            "28".into(),
-                            "-b:v".into(),
-                            "0".into(),
-                            "-deadline".into(),
-                            "realtime".into(),
-                            "-cpu-used".into(),
-                            "4".into(),
-                            "-c:a".into(),
-                            "libopus".into(),
-                            "-b:a".into(),
-                            "160k".into(),
-                        ]);
-                    }
+                "Medium (720p)" => {
+                    args.extend([
+                        "-vf".into(),
+                        "scale=-2:'min(720,ih)'".into(),
+                        "-c:v".into(),
+                        "libx264".into(),
+                        "-preset".into(),
+                        "fast".into(),
+                        "-crf".into(),
+                        "23".into(),
+                        "-c:a".into(),
+                        "aac".into(),
+                        "-b:a".into(),
+                        "160k".into(),
+                    ]);
                 }
-            }
+                "Compressed (Small)" => {
+                    args.extend([
+                        "-vf".into(),
+                        "scale=-2:'min(720,ih)'".into(),
+                        "-c:v".into(),
+                        "libx264".into(),
+                        "-preset".into(),
+                        "fast".into(),
+                        "-crf".into(),
+                        "28".into(),
+                        "-c:a".into(),
+                        "aac".into(),
+                        "-b:a".into(),
+                        "128k".into(),
+                    ]);
+                }
+                _ => {
+                    args.extend([
+                        "-c:v".into(),
+                        "libx264".into(),
+                        "-preset".into(),
+                        "fast".into(),
+                        "-crf".into(),
+                        "18".into(),
+                        "-c:a".into(),
+                        "aac".into(),
+                        "-b:a".into(),
+                        "192k".into(),
+                    ]);
+                }
+            },
+            "webm" => match quality.as_str() {
+                "High (1080p)" => {
+                    args.extend([
+                        "-vf".into(),
+                        "scale=-2:'min(1080,ih)'".into(),
+                        "-c:v".into(),
+                        "libvpx-vp9".into(),
+                        "-crf".into(),
+                        "30".into(),
+                        "-b:v".into(),
+                        "0".into(),
+                        "-deadline".into(),
+                        "realtime".into(),
+                        "-cpu-used".into(),
+                        "4".into(),
+                        "-c:a".into(),
+                        "libopus".into(),
+                        "-b:a".into(),
+                        "128k".into(),
+                    ]);
+                }
+                "Medium (720p)" => {
+                    args.extend([
+                        "-vf".into(),
+                        "scale=-2:'min(720,ih)'".into(),
+                        "-c:v".into(),
+                        "libvpx-vp9".into(),
+                        "-crf".into(),
+                        "33".into(),
+                        "-b:v".into(),
+                        "0".into(),
+                        "-deadline".into(),
+                        "realtime".into(),
+                        "-cpu-used".into(),
+                        "4".into(),
+                        "-c:a".into(),
+                        "libopus".into(),
+                        "-b:a".into(),
+                        "128k".into(),
+                    ]);
+                }
+                "Compressed (Small)" => {
+                    args.extend([
+                        "-vf".into(),
+                        "scale=-2:'min(720,ih)'".into(),
+                        "-c:v".into(),
+                        "libvpx-vp9".into(),
+                        "-crf".into(),
+                        "38".into(),
+                        "-b:v".into(),
+                        "0".into(),
+                        "-deadline".into(),
+                        "realtime".into(),
+                        "-cpu-used".into(),
+                        "5".into(),
+                        "-c:a".into(),
+                        "libopus".into(),
+                        "-b:a".into(),
+                        "96k".into(),
+                    ]);
+                }
+                _ => {
+                    args.extend([
+                        "-c:v".into(),
+                        "libvpx-vp9".into(),
+                        "-crf".into(),
+                        "28".into(),
+                        "-b:v".into(),
+                        "0".into(),
+                        "-deadline".into(),
+                        "realtime".into(),
+                        "-cpu-used".into(),
+                        "4".into(),
+                        "-c:a".into(),
+                        "libopus".into(),
+                        "-b:a".into(),
+                        "160k".into(),
+                    ]);
+                }
+            },
             "mp3" => {
                 args.extend(["-vn".into(), "-c:a".into(), "libmp3lame".into()]);
                 match quality.as_str() {
@@ -1489,7 +1664,7 @@ mod tests {
         let settings: AppSettings = serde_json::from_str(
             r#"{"download_dir":"C:\\Downloads","convert_to_download_dir":false,"language":"en","theme":"dark"}"#,
         )
-        .unwrap();
+            .unwrap();
         assert_eq!(settings.cookies_browser, "none");
         assert!(!settings.clipboard_monitor_enabled);
     }
