@@ -89,6 +89,16 @@ const TRANSLATIONS = {
     settings_engines_label: "Media Engines (yt-dlp & FFmpeg)",
     btn_update_engines: "Update Engines",
     ytdlp_missing: "yt-dlp missing",
+    ytdlp_checking: "Checking...",
+    ffmpeg_checking: "Checking...",
+    ytdlp_up_to_date: "Up to date",
+    ytdlp_update_available: "Update available",
+    ytdlp_updating: "Updating yt-dlp...",
+    update_popup_title: "Update Available",
+    update_popup_desc: "A new version of yt-dlp is available ({current} → {latest}). Would you like to update now?",
+    btn_later: "Later",
+    btn_update_now: "Update",
+    btn_updating: "Updating...",
     ffmpeg_ready: "FFmpeg is ready",
     ffmpeg_missing: "FFmpeg missing",
     not_installed: "Not installed",
@@ -184,6 +194,16 @@ const TRANSLATIONS = {
     settings_engines_label: "Medya Motorları (yt-dlp & FFmpeg)",
     btn_update_engines: "Motorları Güncelle",
     ytdlp_missing: "yt-dlp eksik",
+    ytdlp_checking: "Kontrol ediliyor...",
+    ffmpeg_checking: "Kontrol ediliyor...",
+    ytdlp_up_to_date: "Güncel",
+    ytdlp_update_available: "Güncelleme var",
+    ytdlp_updating: "yt-dlp güncelleniyor...",
+    update_popup_title: "Güncelleme Mevcut",
+    update_popup_desc: "Yeni bir yt-dlp sürümü mevcut ({current} → {latest}). Şimdi güncellemek ister misiniz?",
+    btn_later: "Sonra",
+    btn_update_now: "Güncelle",
+    btn_updating: "Güncelleniyor...",
     ffmpeg_ready: "FFmpeg hazır",
     ffmpeg_missing: "FFmpeg eksik",
     not_installed: "Kurulu değil",
@@ -279,6 +299,16 @@ const TRANSLATIONS = {
     settings_engines_label: "Motores multimedia (yt-dlp y FFmpeg)",
     btn_update_engines: "Actualizar motores",
     ytdlp_missing: "Falta yt-dlp",
+    ytdlp_checking: "Comprobando...",
+    ffmpeg_checking: "Comprobando...",
+    ytdlp_up_to_date: "Actualizado",
+    ytdlp_update_available: "Actualización disponible",
+    ytdlp_updating: "Actualizando yt-dlp...",
+    update_popup_title: "Actualización disponible",
+    update_popup_desc: "Hay una nueva versión de yt-dlp disponible ({current} → {latest}). ¿Deseas actualizar ahora?",
+    btn_later: "Más tarde",
+    btn_update_now: "Actualizar",
+    btn_updating: "Actualizando...",
     ffmpeg_ready: "FFmpeg listo",
     ffmpeg_missing: "Falta FFmpeg",
     not_installed: "No instalado",
@@ -374,6 +404,16 @@ const TRANSLATIONS = {
     settings_engines_label: "Medien-Engines (yt-dlp & FFmpeg)",
     btn_update_engines: "Engines aktualisieren",
     ytdlp_missing: "yt-dlp fehlt",
+    ytdlp_checking: "Wird geprüft...",
+    ffmpeg_checking: "Wird geprüft...",
+    ytdlp_up_to_date: "Aktuell",
+    ytdlp_update_available: "Update verfügbar",
+    ytdlp_updating: "yt-dlp wird aktualisiert...",
+    update_popup_title: "Update verfügbar",
+    update_popup_desc: "Eine neue Version von yt-dlp ist verfügbar ({current} → {latest}). Möchtest du jetzt aktualisieren?",
+    btn_later: "Später",
+    btn_update_now: "Aktualisieren",
+    btn_updating: "Wird aktualisiert...",
     ffmpeg_ready: "FFmpeg bereit",
     ffmpeg_missing: "FFmpeg fehlt",
     not_installed: "Nicht installiert",
@@ -469,6 +509,16 @@ const TRANSLATIONS = {
     settings_engines_label: "Moteurs multimédias (yt-dlp & FFmpeg)",
     btn_update_engines: "Mettre à jour",
     ytdlp_missing: "yt-dlp manquant",
+    ytdlp_checking: "Vérification...",
+    ffmpeg_checking: "Vérification...",
+    ytdlp_up_to_date: "À jour",
+    ytdlp_update_available: "Mise à jour disponible",
+    ytdlp_updating: "Mise à jour de yt-dlp...",
+    update_popup_title: "Mise à jour disponible",
+    update_popup_desc: "Une nouvelle version de yt-dlp est disponible ({current} → {latest}). Voulez-vous mettre à jour maintenant ?",
+    btn_later: "Plus tard",
+    btn_update_now: "Mettre à jour",
+    btn_updating: "Mise à jour...",
     ffmpeg_ready: "FFmpeg prêt",
     ffmpeg_missing: "FFmpeg manquant",
     not_installed: "Non installé",
@@ -489,6 +539,9 @@ const TRANSLATIONS = {
 
 let currentLang = "en";
 let lastEngineStatus = null;
+let ytdlpUpdateState = "checking";
+let pendingUpdateInfo = null;
+let isUpdatingYtdlp = false;
 let currentVideoInfo = null;
 let stagedConvertFiles = [];
 let allHistoryItems = [];
@@ -563,6 +616,11 @@ function applyLanguage(lang) {
     const key = el.dataset.i18n;
     if (key === "preview_placeholder_title" && currentVideoInfo) return;
     if (key === "preview_placeholder_meta" && currentVideoInfo) return;
+    if ((key === "ytdlp_checking" || key === "ffmpeg_checking") && lastEngineStatus) return;
+    if (key === "btn_update_now" && isUpdatingYtdlp) {
+      el.textContent = t("btn_updating");
+      return;
+    }
     el.textContent = t(key);
   });
 
@@ -588,6 +646,10 @@ function applyLanguage(lang) {
 
   if (lastEngineStatus) {
     applyEngineStatus(lastEngineStatus);
+  }
+
+  if (pendingUpdateInfo) {
+    renderUpdateModalText();
   }
 
   renderHistory();
@@ -679,10 +741,16 @@ formatPills.forEach((pill) => {
 // Motor Durumu (yt-dlp & FFmpeg)
 const ytdlpDot = document.getElementById("ytdlp-dot");
 const ytdlpText = document.getElementById("ytdlp-status-text");
+const ytdlpStatusRow = ytdlpDot ? ytdlpDot.closest(".status-row") : null;
 const ffmpegDot = document.getElementById("ffmpeg-dot");
 const ffmpegText = document.getElementById("ffmpeg-status-text");
 const settingsEngineInfo = document.getElementById("settings-engine-info");
 const btnUpdateEngines = document.getElementById("btn-update-engines");
+
+const updateModal = document.getElementById("update-modal");
+const updateModalDesc = document.getElementById("update-modal-desc");
+const btnUpdateLater = document.getElementById("btn-update-later");
+const btnUpdateNow = document.getElementById("btn-update-now");
 
 function setIndicator(target, state, text) {
   const dot = target === "ytdlp" ? ytdlpDot : ffmpegDot;
@@ -691,12 +759,45 @@ function setIndicator(target, state, text) {
   label.textContent = text;
 }
 
+function renderUpdateModalText() {
+  if (!pendingUpdateInfo || !updateModalDesc) return;
+  updateModalDesc.textContent = t("update_popup_desc")
+      .replace("{current}", pendingUpdateInfo.current_version)
+      .replace("{latest}", pendingUpdateInfo.latest_version);
+}
+
+function showUpdateModal(info) {
+  pendingUpdateInfo = info;
+  renderUpdateModalText();
+  if (updateModal) {
+    updateModal.style.display = "flex";
+  }
+}
+
+function hideUpdateModal() {
+  if (updateModal) {
+    updateModal.style.display = "none";
+  }
+}
+
 function applyEngineStatus(status) {
   lastEngineStatus = status;
   if (status.ytdlp_ready) {
-    setIndicator("ytdlp", "ready", `yt-dlp (${status.ytdlp_version})`);
+    if (ytdlpUpdateState === "up_to_date") {
+      setIndicator("ytdlp", "ready", `yt-dlp (${status.ytdlp_version}) · ${t("ytdlp_up_to_date")}`);
+    } else if (ytdlpUpdateState === "available") {
+      setIndicator("ytdlp", "checking", `yt-dlp (${status.ytdlp_version}) · ${t("ytdlp_update_available")}`);
+    } else if (ytdlpUpdateState === "checking") {
+      setIndicator("ytdlp", "checking", `yt-dlp (${status.ytdlp_version}) · ${t("ytdlp_checking")}`);
+    } else {
+      setIndicator("ytdlp", "ready", `yt-dlp (${status.ytdlp_version})`);
+    }
   } else {
     setIndicator("ytdlp", "error", t("ytdlp_missing"));
+  }
+
+  if (ytdlpStatusRow) {
+    ytdlpStatusRow.classList.toggle("clickable", ytdlpUpdateState === "available" && Boolean(pendingUpdateInfo));
   }
 
   if (status.ffmpeg_ready) {
@@ -712,18 +813,123 @@ function applyEngineStatus(status) {
 
 listen("engine-progress", (event) => {
   const { target, state, text } = event.payload;
-  setIndicator(target, state, text);
+  const displayText = text === "Updating yt-dlp..." ? t("ytdlp_updating") : text;
+  setIndicator(target, state, displayText);
 });
+
+async function checkYtdlpUpdateInBackground() {
+  try {
+    const info = await invoke("check_ytdlp_update");
+    if (!lastEngineStatus || !lastEngineStatus.ytdlp_ready) return;
+
+    if (info.update_available) {
+      ytdlpUpdateState = "available";
+      applyEngineStatus(lastEngineStatus);
+      showUpdateModal(info);
+    } else if (info.latest_version) {
+      ytdlpUpdateState = "up_to_date";
+      pendingUpdateInfo = null;
+      applyEngineStatus(lastEngineStatus);
+    } else {
+      ytdlpUpdateState = "unknown";
+      applyEngineStatus(lastEngineStatus);
+    }
+  } catch {
+    ytdlpUpdateState = "unknown";
+    if (lastEngineStatus) {
+      applyEngineStatus(lastEngineStatus);
+    }
+  }
+}
+
+async function runYtdlpUpdateFromPopup() {
+  if (isUpdatingYtdlp) return;
+  isUpdatingYtdlp = true;
+  btnUpdateNow.disabled = true;
+  btnUpdateLater.disabled = true;
+  btnUpdateEngines.disabled = true;
+  btnUpdateNow.textContent = t("btn_updating");
+
+  try {
+    const prevVersion = pendingUpdateInfo ? pendingUpdateInfo.current_version : "";
+    const targetVersion = pendingUpdateInfo ? pendingUpdateInfo.latest_version : "";
+    const status = await invoke("update_ytdlp");
+    const didUpdate =
+        status.ytdlp_ready &&
+        (!targetVersion || status.ytdlp_version !== prevVersion || status.ytdlp_version === targetVersion);
+    if (didUpdate) {
+      ytdlpUpdateState = "up_to_date";
+      pendingUpdateInfo = null;
+    } else if (status.ytdlp_ready && pendingUpdateInfo) {
+      ytdlpUpdateState = "available";
+    } else {
+      ytdlpUpdateState = "unknown";
+    }
+    applyEngineStatus(status);
+    hideUpdateModal();
+  } catch {
+    if (lastEngineStatus) {
+      applyEngineStatus(lastEngineStatus);
+    }
+    hideUpdateModal();
+  } finally {
+    isUpdatingYtdlp = false;
+    btnUpdateNow.disabled = false;
+    btnUpdateLater.disabled = false;
+    btnUpdateEngines.disabled = false;
+    btnUpdateNow.textContent = t("btn_update_now");
+  }
+}
+
+if (btnUpdateLater) {
+  btnUpdateLater.addEventListener("click", () => {
+    if (!isUpdatingYtdlp) hideUpdateModal();
+  });
+}
+
+if (btnUpdateNow) {
+  btnUpdateNow.addEventListener("click", runYtdlpUpdateFromPopup);
+}
+
+if (updateModal) {
+  updateModal.addEventListener("click", (e) => {
+    if (e.target === updateModal && !isUpdatingYtdlp) {
+      hideUpdateModal();
+    }
+  });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && updateModal && updateModal.style.display !== "none" && !isUpdatingYtdlp) {
+    hideUpdateModal();
+  }
+});
+
+if (ytdlpStatusRow) {
+  ytdlpStatusRow.addEventListener("click", () => {
+    if (ytdlpUpdateState === "available" && pendingUpdateInfo && !isUpdatingYtdlp) {
+      showUpdateModal(pendingUpdateInfo);
+    }
+  });
+}
 
 async function initEngines(forceUpdate = false) {
   btnUpdateEngines.disabled = true;
   try {
     let status = await invoke("check_engines");
-    applyEngineStatus(status);
+    const needsSetup = !status.ytdlp_ready || !status.ffmpeg_ready || forceUpdate;
 
-    if (!status.ytdlp_ready || !status.ffmpeg_ready || forceUpdate) {
-      status = await invoke("setup_engines", { forceUpdate });
+    if (needsSetup) {
       applyEngineStatus(status);
+      status = await invoke("setup_engines", { forceUpdate });
+      ytdlpUpdateState = status.ytdlp_ready ? "up_to_date" : "unknown";
+      pendingUpdateInfo = null;
+      hideUpdateModal();
+      applyEngineStatus(status);
+    } else {
+      ytdlpUpdateState = "checking";
+      applyEngineStatus(status);
+      checkYtdlpUpdateInBackground();
     }
   } catch (err) {
     console.error("Engine setup error:", err);

@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, State, WindowEvent, Wry,
+    AppHandle, Emitter, Manager, RunEvent, State, WindowEvent, Wry,
 };
 use tauri_plugin_notification::NotificationExt;
 
@@ -59,6 +59,13 @@ pub struct EngineStatus {
     pub ytdlp_version: String,
     pub ffmpeg_ready: bool,
     pub bin_dir: String,
+}
+
+#[derive(Serialize, Clone)]
+pub struct YtdlpUpdateInfo {
+    pub current_version: String,
+    pub latest_version: String,
+    pub update_available: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -416,21 +423,131 @@ fn check_command_version(bin: &Path, arg: &str) -> Option<String> {
     }
 }
 
+fn parse_version_parts(ver: &str) -> Option<Vec<u64>> {
+    let clean = ver.trim().trim_start_matches('v');
+    if clean.is_empty() {
+        return None;
+    }
+    let mut parts = Vec::new();
+    for segment in clean.split('.') {
+        let num = segment.parse::<u64>().ok()?;
+        parts.push(num);
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts)
+    }
+}
+
+fn is_newer_version(current: &str, latest: &str) -> bool {
+    let cur_clean = current.trim().trim_start_matches('v');
+    let lat_clean = latest.trim().trim_start_matches('v');
+    if cur_clean.is_empty() || lat_clean.is_empty() {
+        return false;
+    }
+    match (parse_version_parts(cur_clean), parse_version_parts(lat_clean)) {
+        (Some(cur_parts), Some(lat_parts)) => lat_parts > cur_parts,
+        _ => lat_clean != cur_clean,
+    }
+}
+
 #[tauri::command]
-fn check_engines(app: AppHandle) -> Result<EngineStatus, String> {
+async fn check_engines(app: AppHandle) -> Result<EngineStatus, String> {
     let bin_dir = get_bin_dir(&app)?;
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
 
-    let ytdlp_ver = check_command_version(&ytdlp_bin, "--version");
-    let ffmpeg_ver = check_command_version(&ffmpeg_bin, "-version");
+    tokio::task::spawn_blocking(move || {
+        let ytdlp_ver = check_command_version(&ytdlp_bin, "--version");
+        let ffmpeg_ver = check_command_version(&ffmpeg_bin, "-version");
 
-    Ok(EngineStatus {
-        ytdlp_ready: ytdlp_ver.is_some(),
-        ytdlp_version: ytdlp_ver.unwrap_or_default(),
-        ffmpeg_ready: ffmpeg_ver.is_some(),
-        bin_dir: bin_dir.to_string_lossy().to_string(),
+        EngineStatus {
+            ytdlp_ready: ytdlp_ver.is_some(),
+            ytdlp_version: ytdlp_ver.unwrap_or_default(),
+            ffmpeg_ready: ffmpeg_ver.is_some(),
+            bin_dir: bin_dir.to_string_lossy().to_string(),
+        }
     })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn check_ytdlp_update(app: AppHandle) -> Result<YtdlpUpdateInfo, String> {
+    let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+    let current_version = tokio::task::spawn_blocking(move || {
+        check_command_version(&ytdlp_bin, "--version").unwrap_or_default()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if current_version.is_empty() {
+        return Ok(YtdlpUpdateInfo {
+            current_version: String::new(),
+            latest_version: String::new(),
+            update_available: false,
+        });
+    }
+
+    let client = reqwest::Client::builder()
+        .user_agent("Vidra-App/0.3.0")
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let resp = client
+        .get("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !resp.status().is_success() {
+        return Err(format!("GitHub API HTTP error: {}", resp.status()));
+    }
+
+    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let json: Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    let latest_version = json["tag_name"]
+        .as_str()
+        .unwrap_or("")
+        .trim()
+        .trim_start_matches('v')
+        .to_string();
+
+    let update_available =
+        !latest_version.is_empty() && is_newer_version(&current_version, &latest_version);
+
+    Ok(YtdlpUpdateInfo {
+        current_version,
+        latest_version,
+        update_available,
+    })
+}
+
+#[tauri::command]
+async fn update_ytdlp(app: AppHandle) -> Result<EngineStatus, String> {
+    let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+
+    let _ = app.emit(
+        "engine-progress",
+        EngineProgress {
+            target: "ytdlp".to_string(),
+            state: "downloading".to_string(),
+            text: "Updating yt-dlp...".to_string(),
+        },
+    );
+
+    let _ = tokio::task::spawn_blocking(move || {
+        let mut cmd = Command::new(&ytdlp_bin);
+        cmd.arg("-U").stdin(Stdio::null());
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let _ = cmd.output();
+    })
+    .await;
+
+    check_engines(app).await
 }
 
 async fn download_file_with_progress(
@@ -483,7 +600,7 @@ async fn download_file_with_progress(
 #[tauri::command]
 async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatus, String> {
     let bin_dir = get_bin_dir(&app)?;
-    let status = check_engines(app.clone())?;
+    let status = check_engines(app.clone()).await?;
 
     if !status.ytdlp_ready || force_update {
         let _ = app.emit(
@@ -561,7 +678,7 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             .map_err(|e| e.to_string())??;
     }
 
-    check_engines(app)
+    check_engines(app).await
 }
 
 fn format_duration(seconds: u64) -> String {
@@ -1673,16 +1790,36 @@ async fn start_conversion(
         .map_err(|e| e.to_string())?
 }
 
+fn kill_pid(pid: u32) {
+    #[cfg(windows)]
+    {
+        let mut cmd = Command::new("taskkill");
+        cmd.args(["/PID", &pid.to_string(), "/T", "/F"]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let _ = cmd.output();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
+    }
+}
+
+fn kill_all_processes(app: &AppHandle) {
+    if let Some(state) = app.try_state::<ProcessState>() {
+        let pids: Vec<u32> = {
+            let mut map = state.pids.lock().unwrap_or_else(|e| e.into_inner());
+            map.drain().map(|(_, pid)| pid).collect()
+        };
+        for pid in pids {
+            kill_pid(pid);
+        }
+    }
+}
+
 #[tauri::command]
 fn cancel_task(state: State<'_, ProcessState>, id: String) -> Result<(), String> {
     if let Some(pid) = state.pids.lock().unwrap().remove(&id) {
-        #[cfg(windows)]
-        {
-            let mut cmd = Command::new("taskkill");
-            cmd.args(["/PID", &pid.to_string(), "/T", "/F"]);
-            cmd.creation_flags(CREATE_NO_WINDOW);
-            let _ = cmd.output();
-        }
+        kill_pid(pid);
     }
     Ok(())
 }
@@ -1748,7 +1885,7 @@ pub fn run() {
     let minimize_to_tray_flag = Arc::new(AtomicBool::new(true));
     let minimize_flag_for_event = minimize_to_tray_flag.clone();
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))
@@ -1828,6 +1965,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             check_engines,
+            check_ytdlp_update,
+            update_ytdlp,
             setup_engines,
             get_settings,
             read_clipboard_text,
@@ -1843,13 +1982,28 @@ pub fn run() {
             open_downloads_folder,
             reveal_file
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
+            kill_all_processes(app_handle);
+        }
+    });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{append_cookies_browser_args, AppSettings};
+    use super::{append_cookies_browser_args, is_newer_version, AppSettings};
+
+    #[test]
+    fn version_comparison_detects_newer_ytdlp_releases() {
+        assert!(is_newer_version("2025.03.21", "2025.04.10"));
+        assert!(is_newer_version("2025.03.21", "v2025.03.22"));
+        assert!(!is_newer_version("2025.03.21", "2025.03.21"));
+        assert!(!is_newer_version("2025.04.10", "2025.03.21"));
+        assert!(!is_newer_version("2025.03.21.232805", "2025.03.21"));
+    }
 
     #[test]
     fn browser_cookie_args_are_added_only_for_selected_browser() {
