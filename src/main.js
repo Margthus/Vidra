@@ -33,6 +33,9 @@ const TRANSLATIONS = {
     post_action_none: "After queue: Do nothing",
     post_action_sleep: "After queue: Sleep",
     post_action_shutdown: "After queue: Shut down",
+    shutdown_popup_title: "Shutting Down",
+    shutdown_popup_desc: "All downloads finished. Your computer will shut down in {seconds} seconds.",
+    btn_cancel_shutdown: "Cancel Shutdown",
     cancel_all: "Cancel all",
     clear_finished: "Clear finished",
     empty_download_queue: "No active downloads. Paste a link above and click Fetch.",
@@ -101,6 +104,9 @@ const TRANSLATIONS = {
     btn_updating: "Updating...",
     ffmpeg_ready: "FFmpeg is ready",
     ffmpeg_missing: "FFmpeg missing",
+    deno_checking: "Checking...",
+    deno_ready: "Deno is ready",
+    deno_missing: "Deno missing",
     not_installed: "Not installed",
     folder_label: "Folder",
     starting_download: "Starting download...",
@@ -138,6 +144,9 @@ const TRANSLATIONS = {
     post_action_none: "Kuyruk bitince: Hiçbir şey yapma",
     post_action_sleep: "Kuyruk bitince: Uyku modu",
     post_action_shutdown: "Kuyruk bitince: Bilgisayarı kapat",
+    shutdown_popup_title: "Bilgisayar Kapatılıyor",
+    shutdown_popup_desc: "Tüm indirmeler tamamlandı. Bilgisayarınız {seconds} saniye içinde kapatılacak.",
+    btn_cancel_shutdown: "Kapatmayı İptal Et",
     cancel_all: "Hepsini iptal et",
     clear_finished: "Bitenleri temizle",
     empty_download_queue: "Aktif indirme yok. Yukarıya bir bağlantı yapıştırıp Getir'e tıklayın.",
@@ -206,6 +215,9 @@ const TRANSLATIONS = {
     btn_updating: "Güncelleniyor...",
     ffmpeg_ready: "FFmpeg hazır",
     ffmpeg_missing: "FFmpeg eksik",
+    deno_checking: "Kontrol ediliyor...",
+    deno_ready: "Deno hazır",
+    deno_missing: "Deno eksik",
     not_installed: "Kurulu değil",
     folder_label: "Klasör",
     starting_download: "İndirme başlatılıyor...",
@@ -243,6 +255,9 @@ const TRANSLATIONS = {
     post_action_none: "Al terminar: No hacer nada",
     post_action_sleep: "Al terminar: Suspender",
     post_action_shutdown: "Al terminar: Apagar PC",
+    shutdown_popup_title: "Apagando el equipo",
+    shutdown_popup_desc: "Todas las descargas finalizaron. Tu equipo se apagará en {seconds} segundos.",
+    btn_cancel_shutdown: "Cancelar apagado",
     cancel_all: "Cancelar todo",
     clear_finished: "Limpiar completados",
     empty_download_queue: "No hay descargas activas. Pega un enlace arriba y haz clic en Obtener.",
@@ -311,6 +326,9 @@ const TRANSLATIONS = {
     btn_updating: "Actualizando...",
     ffmpeg_ready: "FFmpeg listo",
     ffmpeg_missing: "Falta FFmpeg",
+    deno_checking: "Comprobando...",
+    deno_ready: "Deno listo",
+    deno_missing: "Falta Deno",
     not_installed: "No instalado",
     folder_label: "Carpeta",
     starting_download: "Iniciando descarga...",
@@ -348,6 +366,9 @@ const TRANSLATIONS = {
     post_action_none: "Danach: Nichts tun",
     post_action_sleep: "Danach: Energiesparmodus",
     post_action_shutdown: "Danach: Herunterfahren",
+    shutdown_popup_title: "Computer wird heruntergefahren",
+    shutdown_popup_desc: "Alle Downloads sind abgeschlossen. Dein Computer wird in {seconds} Sekunden heruntergefahren.",
+    btn_cancel_shutdown: "Herunterfahren abbrechen",
     cancel_all: "Alle abbrechen",
     clear_finished: "Fertige entfernen",
     empty_download_queue: "Keine aktiven Downloads. Link oben einfügen und auf Abrufen klicken.",
@@ -416,6 +437,9 @@ const TRANSLATIONS = {
     btn_updating: "Wird aktualisiert...",
     ffmpeg_ready: "FFmpeg bereit",
     ffmpeg_missing: "FFmpeg fehlt",
+    deno_checking: "Wird geprüft...",
+    deno_ready: "Deno bereit",
+    deno_missing: "Deno fehlt",
     not_installed: "Nicht installiert",
     folder_label: "Ordner",
     starting_download: "Download wird gestartet...",
@@ -453,6 +477,9 @@ const TRANSLATIONS = {
     post_action_none: "À la fin : Ne rien faire",
     post_action_sleep: "À la fin : Veille",
     post_action_shutdown: "À la fin : Éteindre le PC",
+    shutdown_popup_title: "Arrêt de l'ordinateur",
+    shutdown_popup_desc: "Tous les téléchargements sont terminés. Votre ordinateur s'éteindra dans {seconds} secondes.",
+    btn_cancel_shutdown: "Annuler l'arrêt",
     cancel_all: "Tout annuler",
     clear_finished: "Effacer terminés",
     empty_download_queue: "Aucun téléchargement actif. Collez un lien ci-dessus et cliquez sur Analyser.",
@@ -521,6 +548,9 @@ const TRANSLATIONS = {
     btn_updating: "Mise à jour...",
     ffmpeg_ready: "FFmpeg prêt",
     ffmpeg_missing: "FFmpeg manquant",
+    deno_checking: "Vérification...",
+    deno_ready: "Deno prêt",
+    deno_missing: "Deno manquant",
     not_installed: "Non installé",
     folder_label: "Dossier",
     starting_download: "Démarrage du téléchargement...",
@@ -616,7 +646,7 @@ function applyLanguage(lang) {
     const key = el.dataset.i18n;
     if (key === "preview_placeholder_title" && currentVideoInfo) return;
     if (key === "preview_placeholder_meta" && currentVideoInfo) return;
-    if ((key === "ytdlp_checking" || key === "ffmpeg_checking") && lastEngineStatus) return;
+    if ((key === "ytdlp_checking" || key === "ffmpeg_checking" || key === "deno_checking") && lastEngineStatus) return;
     if (key === "btn_update_now" && isUpdatingYtdlp) {
       el.textContent = t("btn_updating");
       return;
@@ -650,6 +680,10 @@ function applyLanguage(lang) {
 
   if (pendingUpdateInfo) {
     renderUpdateModalText();
+  }
+
+  if (shutdownCountdownTimer !== null) {
+    renderShutdownModalText();
   }
 
   renderHistory();
@@ -738,12 +772,14 @@ formatPills.forEach((pill) => {
   });
 });
 
-// Motor Durumu (yt-dlp & FFmpeg)
+// Motor Durumu (yt-dlp, FFmpeg & Deno)
 const ytdlpDot = document.getElementById("ytdlp-dot");
 const ytdlpText = document.getElementById("ytdlp-status-text");
 const ytdlpStatusRow = ytdlpDot ? ytdlpDot.closest(".status-row") : null;
 const ffmpegDot = document.getElementById("ffmpeg-dot");
 const ffmpegText = document.getElementById("ffmpeg-status-text");
+const denoDot = document.getElementById("deno-dot");
+const denoText = document.getElementById("deno-status-text");
 const settingsEngineInfo = document.getElementById("settings-engine-info");
 const btnUpdateEngines = document.getElementById("btn-update-engines");
 
@@ -753,8 +789,9 @@ const btnUpdateLater = document.getElementById("btn-update-later");
 const btnUpdateNow = document.getElementById("btn-update-now");
 
 function setIndicator(target, state, text) {
-  const dot = target === "ytdlp" ? ytdlpDot : ffmpegDot;
-  const label = target === "ytdlp" ? ytdlpText : ffmpegText;
+  const dot = target === "ytdlp" ? ytdlpDot : target === "deno" ? denoDot : ffmpegDot;
+  const label = target === "ytdlp" ? ytdlpText : target === "deno" ? denoText : ffmpegText;
+  if (!dot || !label) return;
   dot.className = "status-dot " + (state === "ready" ? "green" : state === "error" ? "red" : "yellow");
   label.textContent = text;
 }
@@ -804,6 +841,12 @@ function applyEngineStatus(status) {
     setIndicator("ffmpeg", "ready", t("ffmpeg_ready"));
   } else {
     setIndicator("ffmpeg", "error", t("ffmpeg_missing"));
+  }
+
+  if (status.deno_ready) {
+    setIndicator("deno", "ready", t("deno_ready"));
+  } else {
+    setIndicator("deno", "error", t("deno_missing"));
   }
 
   if (settingsEngineInfo) {
@@ -900,8 +943,12 @@ if (updateModal) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && updateModal && updateModal.style.display !== "none" && !isUpdatingYtdlp) {
-    hideUpdateModal();
+  if (e.key === "Escape") {
+    if (shutdownModal && shutdownModal.style.display !== "none") {
+      cancelScheduledShutdown();
+    } else if (updateModal && updateModal.style.display !== "none" && !isUpdatingYtdlp) {
+      hideUpdateModal();
+    }
   }
 });
 
@@ -917,15 +964,23 @@ async function initEngines(forceUpdate = false) {
   btnUpdateEngines.disabled = true;
   try {
     let status = await invoke("check_engines");
-    const needsSetup = !status.ytdlp_ready || !status.ffmpeg_ready || forceUpdate;
+    const ytdlpWasReady = status.ytdlp_ready;
+    const needsSetup = !status.ytdlp_ready || !status.ffmpeg_ready || !status.deno_ready || forceUpdate;
 
     if (needsSetup) {
       applyEngineStatus(status);
       status = await invoke("setup_engines", { forceUpdate });
-      ytdlpUpdateState = status.ytdlp_ready ? "up_to_date" : "unknown";
-      pendingUpdateInfo = null;
-      hideUpdateModal();
-      applyEngineStatus(status);
+      const ytdlpJustDownloaded = !ytdlpWasReady || forceUpdate;
+      if (ytdlpJustDownloaded) {
+        ytdlpUpdateState = status.ytdlp_ready ? "up_to_date" : "unknown";
+        pendingUpdateInfo = null;
+        hideUpdateModal();
+        applyEngineStatus(status);
+      } else {
+        ytdlpUpdateState = "checking";
+        applyEngineStatus(status);
+        checkYtdlpUpdateInBackground();
+      }
     } else {
       ytdlpUpdateState = "checking";
       applyEngineStatus(status);
@@ -1499,9 +1554,60 @@ const queueList = document.getElementById("download-queue-list");
 const selectPostQueueAction = document.getElementById("select-post-queue-action");
 const btnCancelAll = document.getElementById("btn-cancel-all");
 const btnClearFinished = document.getElementById("btn-clear-finished");
+const shutdownModal = document.getElementById("shutdown-modal");
+const shutdownModalDesc = document.getElementById("shutdown-modal-desc");
+const btnCancelShutdown = document.getElementById("btn-cancel-shutdown");
+const SHUTDOWN_DELAY_SECS = 45;
+let shutdownCountdownTimer = null;
+let shutdownRemainingSecs = 0;
 let activeDownloadCount = 0;
 let batchCompletedCount = 0;
+let batchFailedOrCancelledCount = 0;
 const pendingDownloadRunners = [];
+
+function renderShutdownModalText() {
+  if (!shutdownModalDesc) return;
+  shutdownModalDesc.textContent = t("shutdown_popup_desc").replace(
+      "{seconds}",
+      String(Math.max(0, shutdownRemainingSecs))
+  );
+}
+
+function stopShutdownCountdown() {
+  if (shutdownCountdownTimer !== null) {
+    clearInterval(shutdownCountdownTimer);
+    shutdownCountdownTimer = null;
+  }
+  if (shutdownModal) {
+    shutdownModal.style.display = "none";
+  }
+}
+
+function showShutdownCountdownModal(seconds) {
+  stopShutdownCountdown();
+  shutdownRemainingSecs = seconds;
+  renderShutdownModalText();
+  if (shutdownModal) {
+    shutdownModal.style.display = "flex";
+  }
+  shutdownCountdownTimer = setInterval(() => {
+    shutdownRemainingSecs = Math.max(0, shutdownRemainingSecs - 1);
+    renderShutdownModalText();
+    if (shutdownRemainingSecs <= 0) {
+      clearInterval(shutdownCountdownTimer);
+      shutdownCountdownTimer = null;
+    }
+  }, 1000);
+}
+
+function cancelScheduledShutdown() {
+  stopShutdownCountdown();
+  invoke("cancel_shutdown").catch((err) => console.error("Cancel shutdown error:", err));
+}
+
+if (btnCancelShutdown) {
+  btnCancelShutdown.addEventListener("click", cancelScheduledShutdown);
+}
 
 function getMaxConcurrentDownloads() {
   return Math.min(5, Math.max(1, Number(currentSettings.max_concurrent_downloads) || 2));
@@ -1517,17 +1623,26 @@ function updateCancelAllVisibility() {
 
 function checkQueueCompletion() {
   if (activeDownloadCount === 0 && pendingDownloadRunners.length === 0) {
-    if (batchCompletedCount > 0) {
-      const completed = batchCompletedCount;
+    const completed = batchCompletedCount;
+    const hadFailuresOrCancellations = batchFailedOrCancelledCount > 0;
+    if (completed > 0 || hadFailuresOrCancellations) {
       batchCompletedCount = 0;
-      const action = selectPostQueueAction ? selectPostQueueAction.value : "none";
+      batchFailedOrCancelledCount = 0;
+      const selectedAction = selectPostQueueAction ? selectPostQueueAction.value : "none";
       if (selectPostQueueAction) {
         selectPostQueueAction.value = "none";
       }
-      invoke("handle_queue_finished", {
-        completedCount: completed,
-        action,
-      }).catch((err) => console.error("Queue finish notification error:", err));
+      if (completed > 0) {
+        const effectiveAction = hadFailuresOrCancellations ? "none" : selectedAction;
+        invoke("handle_queue_finished", {
+          completedCount: completed,
+          action: effectiveAction,
+        }).catch((err) => console.error("Queue finish notification error:", err));
+
+        if (effectiveAction === "shutdown") {
+          showShutdownCountdownModal(SHUTDOWN_DELAY_SECS);
+        }
+      }
     }
   }
 }
@@ -1585,7 +1700,9 @@ function setCardRetryState(card, message) {
   actionBtn.title = t("retry_title");
   actionBtn.innerHTML = ICON_RETRY;
   updateCancelAllVisibility();
-  checkQueueCompletion();
+  if (card.parentNode === queueList) {
+    checkQueueCompletion();
+  }
 }
 
 function createDownloadCard(info, jobParams, insertAnchor = null) {
@@ -1655,6 +1772,7 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
       playlistFolder: jobParams.playlistFolder || null,
       playlistIndex: jobParams.playlistIndex || null,
     }).catch((err) => {
+      batchFailedOrCancelledCount++;
       setCardRetryState(card, String(err));
     });
   };
@@ -1684,6 +1802,7 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
       enqueueJob();
     } else if (state === "queued") {
       removeFromPendingQueue(card);
+      batchFailedOrCancelledCount++;
       setCardRetryState(card, t("cancelled"));
     } else {
       invoke("cancel_task", { id: card.dataset.taskId });
@@ -1723,8 +1842,10 @@ listen("download-progress", (event) => {
     updateCancelAllVisibility();
     checkQueueCompletion();
   } else if (status === "cancelled") {
+    batchFailedOrCancelledCount++;
     setCardRetryState(card, t("cancelled"));
   } else if (status === "error") {
+    batchFailedOrCancelledCount++;
     setCardRetryState(card, message);
   } else {
     fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
@@ -1788,6 +1909,7 @@ btnCancelAll.addEventListener("click", () => {
   while (pendingDownloadRunners.length > 0) {
     const item = pendingDownloadRunners.shift();
     if (item && item.card.isConnected && item.card.dataset.state === "queued") {
+      batchFailedOrCancelledCount++;
       setCardRetryState(item.card, t("cancelled"));
     }
   }

@@ -58,6 +58,7 @@ pub struct EngineStatus {
     pub ytdlp_ready: bool,
     pub ytdlp_version: String,
     pub ffmpeg_ready: bool,
+    pub deno_ready: bool,
     pub bin_dir: String,
 }
 
@@ -165,6 +166,14 @@ fn append_cookies_browser_args(args: &mut Vec<String>, browser: &str) {
     if browser != "none" {
         args.push("--cookies-from-browser".to_string());
         args.push(browser.to_string());
+    }
+}
+
+fn append_js_runtime_args(args: &mut Vec<String>, bin_dir: &Path) {
+    let deno_bin = bin_dir.join("deno.exe");
+    if deno_bin.exists() {
+        args.push("--js-runtimes".to_string());
+        args.push(format!("deno:{}", bin_dir.to_string_lossy()));
     }
 }
 
@@ -367,16 +376,29 @@ fn handle_queue_finished(app: AppHandle, completed_count: usize, action: String)
             });
         }
         "shutdown" => {
+            show_main_window(&app);
             #[cfg(windows)]
             {
                 let mut cmd = Command::new("shutdown");
-                cmd.args(["/s", "/t", "15"]);
+                cmd.args(["/s", "/t", "45"]);
                 cmd.creation_flags(CREATE_NO_WINDOW);
                 let _ = cmd.spawn();
             }
         }
         _ => {}
     }
+}
+
+#[tauri::command]
+fn cancel_shutdown() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let mut cmd = Command::new("shutdown");
+        cmd.arg("/a");
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let _ = cmd.output();
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -457,15 +479,18 @@ async fn check_engines(app: AppHandle) -> Result<EngineStatus, String> {
     let bin_dir = get_bin_dir(&app)?;
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let deno_bin = bin_dir.join("deno.exe");
 
     tokio::task::spawn_blocking(move || {
         let ytdlp_ver = check_command_version(&ytdlp_bin, "--version");
         let ffmpeg_ver = check_command_version(&ffmpeg_bin, "-version");
+        let deno_ready = deno_bin.exists() && check_command_version(&deno_bin, "--version").is_some();
 
         EngineStatus {
             ytdlp_ready: ytdlp_ver.is_some(),
             ytdlp_version: ytdlp_ver.unwrap_or_default(),
             ffmpeg_ready: ffmpeg_ver.is_some(),
+            deno_ready,
             bin_dir: bin_dir.to_string_lossy().to_string(),
         }
     })
@@ -678,6 +703,70 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             .map_err(|e| e.to_string())??;
     }
 
+    if !status.deno_ready {
+        let _ = app.emit(
+            "engine-progress",
+            EngineProgress {
+                target: "deno".to_string(),
+                state: "downloading".to_string(),
+                text: "Downloading Deno (0%)".to_string(),
+            },
+        );
+
+        let zip_path = bin_dir.join("deno_temp.zip");
+        let deno_dest = bin_dir.join("deno.exe");
+        let deno_url =
+            "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
+
+        if let Err(e) =
+            download_file_with_progress(&app, deno_url, &zip_path, "deno", "Deno").await
+        {
+            let _ = app.emit(
+                "engine-progress",
+                EngineProgress {
+                    target: "deno".to_string(),
+                    state: "error".to_string(),
+                    text: "Deno failed".to_string(),
+                },
+            );
+            return Err(e);
+        }
+
+        let _ = app.emit(
+            "engine-progress",
+            EngineProgress {
+                target: "deno".to_string(),
+                state: "downloading".to_string(),
+                text: "Extracting Deno...".to_string(),
+            },
+        );
+
+        let zip_clone = zip_path.clone();
+        let dest_clone = deno_dest.clone();
+
+        tokio::task::spawn_blocking(move || -> Result<(), String> {
+            let file = std::fs::File::open(&zip_clone).map_err(|e| e.to_string())?;
+            let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+
+            for i in 0..archive.len() {
+                let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+                let name = entry.name();
+                if name.eq_ignore_ascii_case("deno.exe")
+                    || name.ends_with("/deno.exe")
+                    || name.ends_with("\\deno.exe")
+                {
+                    let mut out = std::fs::File::create(&dest_clone).map_err(|e| e.to_string())?;
+                    std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                    break;
+                }
+            }
+            let _ = std::fs::remove_file(&zip_clone);
+            Ok(())
+        })
+            .await
+            .map_err(|e| e.to_string())??;
+    }
+
     check_engines(app).await
 }
 
@@ -789,12 +878,14 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
     }
 
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+    let bin_dir = get_bin_dir(&app)?;
     let cookies_browser = read_settings(&app).cookies_browser;
 
     tokio::task::spawn_blocking(move || -> Result<VideoInfo, String> {
         let mut cmd = Command::new(&ytdlp_bin);
         cmd.args(["--flat-playlist", "--dump-single-json", "--no-warnings"]);
         let mut args = Vec::new();
+        append_js_runtime_args(&mut args, &bin_dir);
         append_cookies_browser_args(&mut args, &cookies_browser);
         cmd.args(args)
             .arg(&trimmed)
@@ -1178,6 +1269,7 @@ async fn start_download(
             args.push(format.to_lowercase());
         }
 
+        append_js_runtime_args(&mut args, &bin_dir);
         append_cookies_browser_args(&mut args, &cookies_browser);
         args.push(url);
 
@@ -1972,6 +2064,7 @@ pub fn run() {
             read_clipboard_text,
             save_settings,
             handle_queue_finished,
+            cancel_shutdown,
             get_history,
             delete_history_item,
             clear_history,
@@ -1994,7 +2087,38 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{append_cookies_browser_args, is_newer_version, AppSettings};
+    use super::{
+        append_cookies_browser_args, append_js_runtime_args, is_newer_version, AppSettings,
+    };
+
+    #[test]
+    fn js_runtime_args_are_added_when_deno_exists_in_bin_dir() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "vidra_deno_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::create_dir_all(&temp_dir);
+        let deno_path = temp_dir.join("deno.exe");
+
+        let mut args_without = Vec::new();
+        let _ = std::fs::remove_file(&deno_path);
+        append_js_runtime_args(&mut args_without, &temp_dir);
+        assert!(args_without.is_empty());
+
+        std::fs::write(&deno_path, b"").unwrap();
+        let mut args_with = Vec::new();
+        append_js_runtime_args(&mut args_with, &temp_dir);
+        assert_eq!(
+            args_with,
+            [
+                "--js-runtimes".to_string(),
+                format!("deno:{}", temp_dir.to_string_lossy())
+            ]
+        );
+
+        let _ = std::fs::remove_file(&deno_path);
+        let _ = std::fs::remove_dir(&temp_dir);
+    }
 
     #[test]
     fn version_comparison_detects_newer_ytdlp_releases() {
