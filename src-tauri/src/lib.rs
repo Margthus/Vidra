@@ -1123,33 +1123,41 @@ fn parse_ytdlp_progress(line: &str) -> Option<(f64, String, String, String)> {
     Some((percent, speed, eta, size_label))
 }
 
-fn find_newest_file_since(dir: &Path, since: SystemTime) -> Option<PathBuf> {
-    let entries = std::fs::read_dir(dir).ok()?;
-    let mut best: Option<(SystemTime, PathBuf)> = None;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if ext.eq_ignore_ascii_case("part") || ext.eq_ignore_ascii_case("ytdl") {
-                continue;
-            }
-        }
-        if let Ok(meta) = entry.metadata() {
-            if let Ok(modified) = meta.modified() {
-                if modified >= since {
-                    match &best {
-                        Some((best_time, _)) if modified <= *best_time => {}
-                        _ => best = Some((modified, path)),
+fn read_logged_output_path(log_path: &Path, fallback_dir: &Path) -> PathBuf {
+    let parsed = std::fs::read_to_string(log_path)
+        .ok()
+        .and_then(|content| {
+            content
+                .lines()
+                .rev()
+                .map(str::trim)
+                .find(|line| !line.is_empty())
+                .map(|line| {
+                    let p = PathBuf::from(line);
+                    if p.is_absolute() {
+                        p
+                    } else {
+                        fallback_dir.join(p)
                     }
-                }
-            }
-        }
-    }
+                })
+        });
+    let _ = std::fs::remove_file(log_path);
+    parsed.unwrap_or_else(|| fallback_dir.to_path_buf())
+}
 
-    best.map(|(_, p)| p)
+fn unique_output_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
+    let first = dir.join(format!("{}.{}", stem, ext));
+    if !first.exists() {
+        return first;
+    }
+    let mut counter: usize = 1;
+    loop {
+        let candidate = dir.join(format!("{} ({}).{}", stem, counter, ext));
+        if !candidate.exists() {
+            return candidate;
+        }
+        counter += 1;
+    }
 }
 
 #[tauri::command]
@@ -1186,7 +1194,22 @@ async fn start_download(
     let pids_map = state.pids.clone();
 
     tokio::task::spawn_blocking(move || -> Result<(), String> {
-        let started_at = SystemTime::now();
+        let safe_id: String = id
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let filepath_log = std::env::temp_dir().join(format!(
+            "vidra_dl_{}_{}_{}.txt",
+            std::process::id(),
+            safe_id,
+            now_millis()
+        ));
 
         let is_trimmed = match (start_sec, end_sec) {
             (Some(s), Some(e)) if e > s => true,
@@ -1226,6 +1249,9 @@ async fn start_download(
             target_dir.to_string_lossy().to_string(),
             "-o".to_string(),
             output_template,
+            "--print-to-file".to_string(),
+            "after_move:filepath".to_string(),
+            filepath_log.to_string_lossy().to_string(),
         ];
 
         if is_trimmed {
@@ -1406,6 +1432,7 @@ async fn start_download(
         let was_active = pids_map.lock().unwrap().remove(&id).is_some();
 
         if !was_active {
+            let _ = std::fs::remove_file(&filepath_log);
             let _ = app.emit(
                 "download-progress",
                 DownloadProgress {
@@ -1418,8 +1445,7 @@ async fn start_download(
                 },
             );
         } else if status.success() {
-            let saved_path = find_newest_file_since(&target_dir, started_at)
-                .unwrap_or_else(|| target_dir.clone());
+            let saved_path = read_logged_output_path(&filepath_log, &target_dir);
 
             let size_label = std::fs::metadata(&saved_path)
                 .ok()
@@ -1467,6 +1493,7 @@ async fn start_download(
                 },
             );
         } else {
+            let _ = std::fs::remove_file(&filepath_log);
             let last_err = stderr_collector.lock().unwrap().clone();
             let _ = app.emit(
                 "download-progress",
@@ -1561,167 +1588,181 @@ async fn start_conversion(
             .unwrap_or("converted");
         let ext = target_format.to_lowercase();
 
-        let same_ext = in_path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|e| e.eq_ignore_ascii_case(&ext))
-            .unwrap_or(false);
-
-        let out_filename = if same_ext {
-            format!("{}_converted.{}", stem, ext)
-        } else {
-            format!("{}.{}", stem, ext)
-        };
-        let out_path = target_dir.join(out_filename);
+        let out_path = unique_output_path(&target_dir, stem, &ext);
         let out_path_str = out_path.to_string_lossy().to_string();
 
-        let mut args: Vec<String> = vec!["-y".to_string(), "-i".to_string(), clean_input];
+        let mut args: Vec<String> = vec!["-n".to_string(), "-i".to_string(), clean_input];
 
         match ext.as_str() {
-            "mp4" | "mkv" => match quality.as_str() {
-                "High (1080p)" => {
-                    args.extend([
-                        "-vf".into(),
-                        "scale=-2:'min(1080,ih)'".into(),
-                        "-c:v".into(),
-                        "libx264".into(),
-                        "-preset".into(),
-                        "fast".into(),
-                        "-crf".into(),
-                        "20".into(),
-                        "-c:a".into(),
-                        "aac".into(),
-                        "-b:a".into(),
-                        "192k".into(),
-                    ]);
+            "mp4" | "mkv" => {
+                args.extend(["-map".into(), "0".into()]);
+                match quality.as_str() {
+                    "High (1080p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(1080,ih)'".into(),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "20".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "192k".into(),
+                        ]);
+                    }
+                    "Medium (720p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "23".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "160k".into(),
+                        ]);
+                    }
+                    "Compressed (Small)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "28".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "128k".into(),
+                        ]);
+                    }
+                    _ => {
+                        args.extend([
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-crf".into(),
+                            "18".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            "192k".into(),
+                        ]);
+                    }
                 }
-                "Medium (720p)" => {
-                    args.extend([
-                        "-vf".into(),
-                        "scale=-2:'min(720,ih)'".into(),
-                        "-c:v".into(),
-                        "libx264".into(),
-                        "-preset".into(),
-                        "fast".into(),
-                        "-crf".into(),
-                        "23".into(),
-                        "-c:a".into(),
-                        "aac".into(),
-                        "-b:a".into(),
-                        "160k".into(),
-                    ]);
+                if ext == "mp4" {
+                    args.extend(["-movflags".into(), "+faststart".into()]);
                 }
-                "Compressed (Small)" => {
-                    args.extend([
-                        "-vf".into(),
-                        "scale=-2:'min(720,ih)'".into(),
-                        "-c:v".into(),
-                        "libx264".into(),
-                        "-preset".into(),
-                        "fast".into(),
-                        "-crf".into(),
-                        "28".into(),
-                        "-c:a".into(),
-                        "aac".into(),
-                        "-b:a".into(),
-                        "128k".into(),
-                    ]);
+            }
+            "webm" => {
+                args.extend(["-map".into(), "0".into()]);
+                match quality.as_str() {
+                    "High (1080p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(1080,ih)'".into(),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "30".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "4".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "128k".into(),
+                        ]);
+                    }
+                    "Medium (720p)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "33".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "4".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "128k".into(),
+                        ]);
+                    }
+                    "Compressed (Small)" => {
+                        args.extend([
+                            "-vf".into(),
+                            "scale=-2:'min(720,ih)'".into(),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "38".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "5".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "96k".into(),
+                        ]);
+                    }
+                    _ => {
+                        args.extend([
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-crf".into(),
+                            "28".into(),
+                            "-b:v".into(),
+                            "0".into(),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "4".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            "160k".into(),
+                        ]);
+                    }
                 }
-                _ => {
-                    args.extend([
-                        "-c:v".into(),
-                        "libx264".into(),
-                        "-preset".into(),
-                        "fast".into(),
-                        "-crf".into(),
-                        "18".into(),
-                        "-c:a".into(),
-                        "aac".into(),
-                        "-b:a".into(),
-                        "192k".into(),
-                    ]);
-                }
-            },
-            "webm" => match quality.as_str() {
-                "High (1080p)" => {
-                    args.extend([
-                        "-vf".into(),
-                        "scale=-2:'min(1080,ih)'".into(),
-                        "-c:v".into(),
-                        "libvpx-vp9".into(),
-                        "-crf".into(),
-                        "30".into(),
-                        "-b:v".into(),
-                        "0".into(),
-                        "-deadline".into(),
-                        "realtime".into(),
-                        "-cpu-used".into(),
-                        "4".into(),
-                        "-c:a".into(),
-                        "libopus".into(),
-                        "-b:a".into(),
-                        "128k".into(),
-                    ]);
-                }
-                "Medium (720p)" => {
-                    args.extend([
-                        "-vf".into(),
-                        "scale=-2:'min(720,ih)'".into(),
-                        "-c:v".into(),
-                        "libvpx-vp9".into(),
-                        "-crf".into(),
-                        "33".into(),
-                        "-b:v".into(),
-                        "0".into(),
-                        "-deadline".into(),
-                        "realtime".into(),
-                        "-cpu-used".into(),
-                        "4".into(),
-                        "-c:a".into(),
-                        "libopus".into(),
-                        "-b:a".into(),
-                        "128k".into(),
-                    ]);
-                }
-                "Compressed (Small)" => {
-                    args.extend([
-                        "-vf".into(),
-                        "scale=-2:'min(720,ih)'".into(),
-                        "-c:v".into(),
-                        "libvpx-vp9".into(),
-                        "-crf".into(),
-                        "38".into(),
-                        "-b:v".into(),
-                        "0".into(),
-                        "-deadline".into(),
-                        "realtime".into(),
-                        "-cpu-used".into(),
-                        "5".into(),
-                        "-c:a".into(),
-                        "libopus".into(),
-                        "-b:a".into(),
-                        "96k".into(),
-                    ]);
-                }
-                _ => {
-                    args.extend([
-                        "-c:v".into(),
-                        "libvpx-vp9".into(),
-                        "-crf".into(),
-                        "28".into(),
-                        "-b:v".into(),
-                        "0".into(),
-                        "-deadline".into(),
-                        "realtime".into(),
-                        "-cpu-used".into(),
-                        "4".into(),
-                        "-c:a".into(),
-                        "libopus".into(),
-                        "-b:a".into(),
-                        "160k".into(),
-                    ]);
-                }
-            },
+            }
             "mp3" => {
                 args.extend(["-vn".into(), "-c:a".into(), "libmp3lame".into()]);
                 match quality.as_str() {
@@ -2055,6 +2096,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             check_engines,
             check_ytdlp_update,
@@ -2088,8 +2131,32 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_cookies_browser_args, append_js_runtime_args, is_newer_version, AppSettings,
+        append_cookies_browser_args, append_js_runtime_args, is_newer_version,
+        unique_output_path, AppSettings,
     };
+
+    #[test]
+    fn unique_output_path_increments_suffix_when_files_exist() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "vidra_unique_out_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        let first = unique_output_path(&temp_dir, "song", "mp3");
+        assert_eq!(first, temp_dir.join("song.mp3"));
+        std::fs::write(&first, b"").unwrap();
+
+        let second = unique_output_path(&temp_dir, "song", "mp3");
+        assert_eq!(second, temp_dir.join("song (1).mp3"));
+        std::fs::write(&second, b"").unwrap();
+
+        let third = unique_output_path(&temp_dir, "song", "mp3");
+        assert_eq!(third, temp_dir.join("song (2).mp3"));
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
 
     #[test]
     fn js_runtime_args_are_added_when_deno_exists_in_bin_dir() {

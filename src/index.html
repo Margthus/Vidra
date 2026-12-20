@@ -167,6 +167,8 @@
                 <option value="sleep" data-i18n="post_action_sleep">After queue: Sleep</option>
                 <option value="shutdown" data-i18n="post_action_shutdown">After queue: Shut down</option>
               </select>
+              <button id="btn-pause-all" type="button" class="text-link-btn queue-pause-btn" data-i18n="pause_all" style="display: none;">Pause all</button>
+              <button id="btn-resume-all" type="button" class="text-link-btn queue-resume-btn" data-i18n="resume_all" style="display: none;">Resume all</button>
               <button id="btn-cancel-all" type="button" class="text-link-btn" data-i18n="cancel_all" style="display: none; color: #f87171;">Cancel all</button>
               <button id="btn-clear-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
             </div>
@@ -468,6 +470,31 @@
       </div>
       <div class="modal-actions">
         <button id="btn-cancel-shutdown" type="button" class="btn-danger" data-i18n="btn_cancel_shutdown">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uygulama Güncelleme Popup -->
+  <div id="app-update-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="app-update-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div class="modal-title-wrap">
+          <h2 id="app-update-modal-title" class="modal-title" data-i18n="app_update_title">App Update Available</h2>
+          <p id="app-update-modal-desc" class="modal-desc"></p>
+        </div>
+      </div>
+      <div id="app-update-progress-wrap" style="display: none;">
+        <div class="progress-track">
+          <div id="app-update-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="app-update-progress-text" class="queue-sub"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-app-update-later" type="button" class="btn-secondary" data-i18n="btn_later">Later</button>
+        <button id="btn-app-update-now" type="button" class="btn-primary btn-icon-text" data-i18n="btn_update_now">Update</button>
       </div>
     </div>
   </div>

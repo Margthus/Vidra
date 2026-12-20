@@ -8,6 +8,9 @@ const ICON_CANCEL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
 const ICON_DONE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
 const ICON_RETRY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
 const ICON_FOLDER = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+const ICON_ARROW_UP = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`;
+const ICON_ARROW_DOWN = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+const ICON_GRIP = `<svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3.5" cy="3" r="1.2"/><circle cx="8.5" cy="3" r="1.2"/><circle cx="3.5" cy="8" r="1.2"/><circle cx="8.5" cy="8" r="1.2"/><circle cx="3.5" cy="13" r="1.2"/><circle cx="8.5" cy="13" r="1.2"/></svg>`;
 
 const TRANSLATIONS = {
   en: {
@@ -36,6 +39,12 @@ const TRANSLATIONS = {
     shutdown_popup_title: "Shutting Down",
     shutdown_popup_desc: "All downloads finished. Your computer will shut down in {seconds} seconds.",
     btn_cancel_shutdown: "Cancel Shutdown",
+    pause_all: "Pause all",
+    resume_all: "Resume all",
+    paused: "Paused",
+    move_up_title: "Move up",
+    move_down_title: "Move down",
+    drag_reorder_title: "Hold and drag to reorder",
     cancel_all: "Cancel all",
     clear_finished: "Clear finished",
     empty_download_queue: "No active downloads. Paste a link above and click Fetch.",
@@ -102,6 +111,10 @@ const TRANSLATIONS = {
     btn_later: "Later",
     btn_update_now: "Update",
     btn_updating: "Updating...",
+    app_update_title: "App Update Available",
+    app_update_desc: "Vidra v{version} is available. Would you like to update now?",
+    app_update_downloading: "Downloading update ({percent}%)...",
+    app_update_installing: "Installing update and restarting...",
     ffmpeg_ready: "FFmpeg is ready",
     ffmpeg_missing: "FFmpeg missing",
     deno_checking: "Checking...",
@@ -147,6 +160,12 @@ const TRANSLATIONS = {
     shutdown_popup_title: "Bilgisayar Kapatılıyor",
     shutdown_popup_desc: "Tüm indirmeler tamamlandı. Bilgisayarınız {seconds} saniye içinde kapatılacak.",
     btn_cancel_shutdown: "Kapatmayı İptal Et",
+    pause_all: "Hepsini duraklat",
+    resume_all: "Devam ettir",
+    paused: "Duraklatıldı",
+    move_up_title: "Yukarı taşı",
+    move_down_title: "Aşağı taşı",
+    drag_reorder_title: "Sıralamak için basılı tutup sürükleyin",
     cancel_all: "Hepsini iptal et",
     clear_finished: "Bitenleri temizle",
     empty_download_queue: "Aktif indirme yok. Yukarıya bir bağlantı yapıştırıp Getir'e tıklayın.",
@@ -213,6 +232,10 @@ const TRANSLATIONS = {
     btn_later: "Sonra",
     btn_update_now: "Güncelle",
     btn_updating: "Güncelleniyor...",
+    app_update_title: "Uygulama Güncellemesi Mevcut",
+    app_update_desc: "Vidra v{version} sürümü mevcut. Şimdi güncellemek ister misiniz?",
+    app_update_downloading: "Güncelleme indiriliyor (%{percent})...",
+    app_update_installing: "Güncelleme kuruluyor ve yeniden başlatılıyor...",
     ffmpeg_ready: "FFmpeg hazır",
     ffmpeg_missing: "FFmpeg eksik",
     deno_checking: "Kontrol ediliyor...",
@@ -258,6 +281,12 @@ const TRANSLATIONS = {
     shutdown_popup_title: "Apagando el equipo",
     shutdown_popup_desc: "Todas las descargas finalizaron. Tu equipo se apagará en {seconds} segundos.",
     btn_cancel_shutdown: "Cancelar apagado",
+    pause_all: "Pausar todo",
+    resume_all: "Reanudar todo",
+    paused: "Pausado",
+    move_up_title: "Subir",
+    move_down_title: "Bajar",
+    drag_reorder_title: "Mantén pulsado y arrastra para reordenar",
     cancel_all: "Cancelar todo",
     clear_finished: "Limpiar completados",
     empty_download_queue: "No hay descargas activas. Pega un enlace arriba y haz clic en Obtener.",
@@ -324,6 +353,10 @@ const TRANSLATIONS = {
     btn_later: "Más tarde",
     btn_update_now: "Actualizar",
     btn_updating: "Actualizando...",
+    app_update_title: "Actualización de la aplicación",
+    app_update_desc: "Vidra v{version} está disponible. ¿Deseas actualizar ahora?",
+    app_update_downloading: "Descargando actualización ({percent}%)...",
+    app_update_installing: "Instalando actualización y reiniciando...",
     ffmpeg_ready: "FFmpeg listo",
     ffmpeg_missing: "Falta FFmpeg",
     deno_checking: "Comprobando...",
@@ -369,6 +402,12 @@ const TRANSLATIONS = {
     shutdown_popup_title: "Computer wird heruntergefahren",
     shutdown_popup_desc: "Alle Downloads sind abgeschlossen. Dein Computer wird in {seconds} Sekunden heruntergefahren.",
     btn_cancel_shutdown: "Herunterfahren abbrechen",
+    pause_all: "Alle pausieren",
+    resume_all: "Fortsetzen",
+    paused: "Pausiert",
+    move_up_title: "Nach oben",
+    move_down_title: "Nach unten",
+    drag_reorder_title: "Gedrückt halten und ziehen zum Sortieren",
     cancel_all: "Alle abbrechen",
     clear_finished: "Fertige entfernen",
     empty_download_queue: "Keine aktiven Downloads. Link oben einfügen und auf Abrufen klicken.",
@@ -435,6 +474,10 @@ const TRANSLATIONS = {
     btn_later: "Später",
     btn_update_now: "Aktualisieren",
     btn_updating: "Wird aktualisiert...",
+    app_update_title: "App-Update verfügbar",
+    app_update_desc: "Vidra v{version} ist verfügbar. Möchtest du jetzt aktualisieren?",
+    app_update_downloading: "Update wird heruntergeladen ({percent}%)...",
+    app_update_installing: "Update wird installiert und neu gestartet...",
     ffmpeg_ready: "FFmpeg bereit",
     ffmpeg_missing: "FFmpeg fehlt",
     deno_checking: "Wird geprüft...",
@@ -480,6 +523,12 @@ const TRANSLATIONS = {
     shutdown_popup_title: "Arrêt de l'ordinateur",
     shutdown_popup_desc: "Tous les téléchargements sont terminés. Votre ordinateur s'éteindra dans {seconds} secondes.",
     btn_cancel_shutdown: "Annuler l'arrêt",
+    pause_all: "Tout mettre en pause",
+    resume_all: "Tout reprendre",
+    paused: "En pause",
+    move_up_title: "Monter",
+    move_down_title: "Descendre",
+    drag_reorder_title: "Maintenir et glisser pour réorganiser",
     cancel_all: "Tout annuler",
     clear_finished: "Effacer terminés",
     empty_download_queue: "Aucun téléchargement actif. Collez un lien ci-dessus et cliquez sur Analyser.",
@@ -546,6 +595,10 @@ const TRANSLATIONS = {
     btn_later: "Plus tard",
     btn_update_now: "Mettre à jour",
     btn_updating: "Mise à jour...",
+    app_update_title: "Mise à jour disponible",
+    app_update_desc: "Vidra v{version} est disponible. Voulez-vous mettre à jour maintenant ?",
+    app_update_downloading: "Téléchargement de la mise à jour ({percent}%)...",
+    app_update_installing: "Installation de la mise à jour et redémarrage...",
     ffmpeg_ready: "FFmpeg prêt",
     ffmpeg_missing: "FFmpeg manquant",
     deno_checking: "Vérification...",
@@ -572,6 +625,8 @@ let lastEngineStatus = null;
 let ytdlpUpdateState = "checking";
 let pendingUpdateInfo = null;
 let isUpdatingYtdlp = false;
+let pendingAppUpdate = null;
+let isInstallingAppUpdate = false;
 let currentVideoInfo = null;
 let stagedConvertFiles = [];
 let allHistoryItems = [];
@@ -647,9 +702,11 @@ function applyLanguage(lang) {
     if (key === "preview_placeholder_title" && currentVideoInfo) return;
     if (key === "preview_placeholder_meta" && currentVideoInfo) return;
     if ((key === "ytdlp_checking" || key === "ffmpeg_checking" || key === "deno_checking") && lastEngineStatus) return;
-    if (key === "btn_update_now" && isUpdatingYtdlp) {
-      el.textContent = t("btn_updating");
-      return;
+    if (key === "btn_update_now" && (isUpdatingYtdlp || isInstallingAppUpdate)) {
+      if ((el.id === "btn-update-now" && isUpdatingYtdlp) || (el.id === "btn-app-update-now" && isInstallingAppUpdate)) {
+        el.textContent = t("btn_updating");
+        return;
+      }
     }
     el.textContent = t(key);
   });
@@ -680,6 +737,10 @@ function applyLanguage(lang) {
 
   if (pendingUpdateInfo) {
     renderUpdateModalText();
+  }
+
+  if (pendingAppUpdate) {
+    renderAppUpdateModalText();
   }
 
   if (shutdownCountdownTimer !== null) {
@@ -765,6 +826,7 @@ formatPills.forEach((pill) => {
     selectedConvertFormat = pill.dataset.fmt;
 
     if (selectedConvertFormat === "MP3" || selectedConvertFormat === "WAV") {
+      convertQualitySelect.value = "Same quality";
       convertQualitySelect.style.display = "none";
     } else {
       convertQualitySelect.style.display = "inline-block";
@@ -946,6 +1008,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (shutdownModal && shutdownModal.style.display !== "none") {
       cancelScheduledShutdown();
+    } else if (appUpdateModal && appUpdateModal.style.display !== "none" && !isInstallingAppUpdate) {
+      hideAppUpdateModal();
     } else if (updateModal && updateModal.style.display !== "none" && !isUpdatingYtdlp) {
       hideUpdateModal();
     }
@@ -995,6 +1059,127 @@ async function initEngines(forceUpdate = false) {
 
 btnUpdateEngines.addEventListener("click", () => initEngines(true));
 initEngines(false);
+
+// ==========================================
+// UYGULAMA OTOMATİK GÜNCELLEME (TAURI UPDATER)
+// ==========================================
+const appUpdateModal = document.getElementById("app-update-modal");
+const appUpdateModalDesc = document.getElementById("app-update-modal-desc");
+const appUpdateProgressWrap = document.getElementById("app-update-progress-wrap");
+const appUpdateProgressFill = document.getElementById("app-update-progress-fill");
+const appUpdateProgressText = document.getElementById("app-update-progress-text");
+const btnAppUpdateLater = document.getElementById("btn-app-update-later");
+const btnAppUpdateNow = document.getElementById("btn-app-update-now");
+
+function renderAppUpdateModalText() {
+  if (!pendingAppUpdate || !appUpdateModalDesc) return;
+  const ver = String(pendingAppUpdate.version || "").replace(/^v/, "");
+  appUpdateModalDesc.textContent = t("app_update_desc").replace("{version}", ver);
+}
+
+function showAppUpdateModal(update) {
+  pendingAppUpdate = update;
+  renderAppUpdateModalText();
+  if (appUpdateProgressWrap) appUpdateProgressWrap.style.display = "none";
+  if (appUpdateProgressFill) appUpdateProgressFill.style.width = "0%";
+  if (appUpdateProgressText) appUpdateProgressText.textContent = "";
+  if (appUpdateModal) {
+    appUpdateModal.style.display = "flex";
+  }
+}
+
+function hideAppUpdateModal() {
+  if (appUpdateModal) {
+    appUpdateModal.style.display = "none";
+  }
+}
+
+async function installAppUpdate() {
+  if (!pendingAppUpdate || isInstallingAppUpdate) return;
+  isInstallingAppUpdate = true;
+  if (btnAppUpdateNow) {
+    btnAppUpdateNow.disabled = true;
+    btnAppUpdateNow.textContent = t("btn_updating");
+  }
+  if (btnAppUpdateLater) btnAppUpdateLater.disabled = true;
+  if (appUpdateProgressWrap) appUpdateProgressWrap.style.display = "block";
+  if (appUpdateProgressFill) appUpdateProgressFill.style.width = "0%";
+  if (appUpdateProgressText) {
+    appUpdateProgressText.textContent = t("app_update_downloading").replace("{percent}", "0");
+  }
+
+  let totalBytes = 0;
+  let downloadedBytes = 0;
+
+  try {
+    await pendingAppUpdate.downloadAndInstall((event) => {
+      if (!event) return;
+      if (event.event === "Started") {
+        totalBytes = Number(event.data && event.data.contentLength) || 0;
+        downloadedBytes = 0;
+      } else if (event.event === "Progress") {
+        downloadedBytes += Number(event.data && event.data.chunkLength) || 0;
+        if (totalBytes > 0) {
+          const pct = Math.min(100, Math.round((downloadedBytes / totalBytes) * 100));
+          if (appUpdateProgressFill) appUpdateProgressFill.style.width = `${pct}%`;
+          if (appUpdateProgressText) {
+            appUpdateProgressText.textContent = t("app_update_downloading").replace("{percent}", String(pct));
+          }
+        }
+      } else if (event.event === "Finished") {
+        if (appUpdateProgressFill) appUpdateProgressFill.style.width = "100%";
+        if (appUpdateProgressText) appUpdateProgressText.textContent = t("app_update_installing");
+      }
+    });
+
+    if (window.__TAURI__ && window.__TAURI__.process && window.__TAURI__.process.relaunch) {
+      await window.__TAURI__.process.relaunch();
+    }
+  } catch {
+    hideAppUpdateModal();
+  } finally {
+    isInstallingAppUpdate = false;
+    if (btnAppUpdateNow) {
+      btnAppUpdateNow.disabled = false;
+      btnAppUpdateNow.textContent = t("btn_update_now");
+    }
+    if (btnAppUpdateLater) btnAppUpdateLater.disabled = false;
+  }
+}
+
+if (btnAppUpdateLater) {
+  btnAppUpdateLater.addEventListener("click", () => {
+    if (!isInstallingAppUpdate) hideAppUpdateModal();
+  });
+}
+
+if (btnAppUpdateNow) {
+  btnAppUpdateNow.addEventListener("click", installAppUpdate);
+}
+
+if (appUpdateModal) {
+  appUpdateModal.addEventListener("click", (e) => {
+    if (e.target === appUpdateModal && !isInstallingAppUpdate) {
+      hideAppUpdateModal();
+    }
+  });
+}
+
+async function checkAppUpdateInBackground() {
+  try {
+    if (!window.__TAURI__ || !window.__TAURI__.updater || !window.__TAURI__.updater.check) {
+      return;
+    }
+    const update = await window.__TAURI__.updater.check();
+    if (update) {
+      showAppUpdateModal(update);
+    }
+  } catch {
+    // Sessizce yoksay
+  }
+}
+
+checkAppUpdateInBackground();
 
 // ==========================================
 // SETTINGS YÖNETİMİ
@@ -1552,6 +1737,8 @@ urlInput.addEventListener("keydown", (e) => {
 // ==========================================
 const queueList = document.getElementById("download-queue-list");
 const selectPostQueueAction = document.getElementById("select-post-queue-action");
+const btnPauseAll = document.getElementById("btn-pause-all");
+const btnResumeAll = document.getElementById("btn-resume-all");
 const btnCancelAll = document.getElementById("btn-cancel-all");
 const btnClearFinished = document.getElementById("btn-clear-finished");
 const shutdownModal = document.getElementById("shutdown-modal");
@@ -1563,7 +1750,9 @@ let shutdownRemainingSecs = 0;
 let activeDownloadCount = 0;
 let batchCompletedCount = 0;
 let batchFailedOrCancelledCount = 0;
+let isDownloadQueuePaused = false;
 const pendingDownloadRunners = [];
+const downloadStartRunners = new WeakMap();
 
 function renderShutdownModalText() {
   if (!shutdownModalDesc) return;
@@ -1613,16 +1802,263 @@ function getMaxConcurrentDownloads() {
   return Math.min(5, Math.max(1, Number(currentSettings.max_concurrent_downloads) || 2));
 }
 
+function getReorderableDownloadCards() {
+  return Array.from(
+      queueList.querySelectorAll('.queue-card[data-state="queued"], .queue-card[data-state="paused"]')
+  );
+}
+
+function updateReorderButtonStates() {
+  const cards = getReorderableDownloadCards();
+  cards.forEach((card, idx) => {
+    const upBtn = card.querySelector(".btn-move-up");
+    const downBtn = card.querySelector(".btn-move-down");
+    if (upBtn) upBtn.disabled = idx === 0;
+    if (downBtn) downBtn.disabled = idx === cards.length - 1;
+  });
+}
+
+function syncPendingQueueOrderFromDom() {
+  pendingDownloadRunners.length = 0;
+  const queuedCards = queueList.querySelectorAll('.queue-card[data-state="queued"]');
+  queuedCards.forEach((card) => {
+    const startNow = downloadStartRunners.get(card);
+    if (startNow) {
+      pendingDownloadRunners.push({ card, startNow });
+    }
+  });
+  updateReorderButtonStates();
+}
+
+function animateQueueReorder(mutateDom, skipCard = null) {
+  const cards = Array.from(queueList.querySelectorAll(".queue-card"));
+  const beforeTops = new Map();
+  cards.forEach((c) => {
+    if (c !== skipCard) {
+      beforeTops.set(c, c.getBoundingClientRect().top);
+    }
+  });
+
+  mutateDom();
+
+  cards.forEach((c) => {
+    if (c === skipCard) return;
+    const oldTop = beforeTops.get(c);
+    if (oldTop === undefined) return;
+    const newTop = c.getBoundingClientRect().top;
+    const deltaY = oldTop - newTop;
+    if (Math.abs(deltaY) < 0.5) return;
+
+    c.classList.remove("flip-animating");
+    c.style.transform = `translateY(${deltaY}px)`;
+    void c.offsetHeight;
+    c.classList.add("flip-animating");
+    c.style.transform = "";
+
+    const onEnd = () => {
+      c.classList.remove("flip-animating");
+      c.removeEventListener("transitionend", onEnd);
+    };
+    c.addEventListener("transitionend", onEnd);
+  });
+}
+
+function moveQueuedCard(card, direction) {
+  const reorderable = getReorderableDownloadCards();
+  const idx = reorderable.indexOf(card);
+  if (idx === -1) return;
+  const targetIdx = idx + direction;
+  if (targetIdx < 0 || targetIdx >= reorderable.length) return;
+
+  const targetCard = reorderable[targetIdx];
+  animateQueueReorder(() => {
+    if (direction < 0) {
+      queueList.insertBefore(card, targetCard);
+    } else {
+      queueList.insertBefore(card, targetCard.nextSibling);
+    }
+  });
+  syncPendingQueueOrderFromDom();
+}
+
+function attachQueueCardDrag(card) {
+  let holdTimer = null;
+  let dragging = false;
+  let pointerId = null;
+  let startY = 0;
+  let pointerOffsetInCard = 0;
+  let currentTranslateY = 0;
+  let dragCardHeight = 0;
+
+  const isReorderable = () =>
+      card.dataset.state === "queued" || card.dataset.state === "paused";
+
+  const beginDrag = (clientY) => {
+    if (dragging || !isReorderable()) return;
+    dragging = true;
+    const rect = card.getBoundingClientRect();
+    pointerOffsetInCard = clientY - rect.top;
+    dragCardHeight = rect.height;
+    currentTranslateY = 0;
+
+    card.classList.remove("flip-animating");
+    card.classList.add("is-dragging");
+    card.style.transform = "translateY(0px) scale(1.015)";
+    if (pointerId !== null) {
+      try {
+        card.setPointerCapture(pointerId);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const onPointerMove = (e) => {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+
+    if (!dragging) {
+      if (Math.abs(e.clientY - startY) > 6) {
+        if (holdTimer !== null) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        beginDrag(e.clientY);
+      } else {
+        return;
+      }
+    }
+
+    const rect = card.getBoundingClientRect();
+    const naturalTop = rect.top - currentTranslateY;
+    const desiredTop = e.clientY - pointerOffsetInCard;
+    currentTranslateY = desiredTop - naturalTop;
+    card.style.transform = `translateY(${currentTranslateY}px) scale(1.015)`;
+
+    const dragCenterY = desiredTop + dragCardHeight / 2;
+    const reorderable = getReorderableDownloadCards();
+    const curIdx = reorderable.indexOf(card);
+    if (curIdx === -1) return;
+
+    if (curIdx > 0) {
+      const prev = reorderable[curIdx - 1];
+      const prevRect = prev.getBoundingClientRect();
+      if (dragCenterY < prevRect.top + prevRect.height / 2) {
+        animateQueueReorder(() => {
+          queueList.insertBefore(card, prev);
+        }, card);
+        const newNaturalTop = card.getBoundingClientRect().top - currentTranslateY;
+        currentTranslateY = desiredTop - newNaturalTop;
+        card.style.transform = `translateY(${currentTranslateY}px) scale(1.015)`;
+        updateReorderButtonStates();
+        return;
+      }
+    }
+
+    if (curIdx < reorderable.length - 1) {
+      const next = reorderable[curIdx + 1];
+      const nextRect = next.getBoundingClientRect();
+      if (dragCenterY > nextRect.top + nextRect.height / 2) {
+        animateQueueReorder(() => {
+          queueList.insertBefore(card, next.nextSibling);
+        }, card);
+        const newNaturalTop = card.getBoundingClientRect().top - currentTranslateY;
+        currentTranslateY = desiredTop - newNaturalTop;
+        card.style.transform = `translateY(${currentTranslateY}px) scale(1.015)`;
+        updateReorderButtonStates();
+      }
+    }
+  };
+
+  const endDrag = (e) => {
+    if (pointerId === null || (e && e.pointerId !== pointerId)) return;
+    if (holdTimer !== null) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", endDrag);
+    window.removeEventListener("pointercancel", endDrag);
+
+    if (dragging) {
+      dragging = false;
+      if (pointerId !== null) {
+        try {
+          card.releasePointerCapture(pointerId);
+        } catch {
+          // ignore
+        }
+      }
+
+      card.classList.remove("is-dragging");
+      card.style.transform = `translateY(${currentTranslateY}px)`;
+      void card.offsetHeight;
+      card.classList.add("flip-animating");
+      card.style.transform = "";
+
+      const onEnd = () => {
+        card.classList.remove("flip-animating");
+        card.removeEventListener("transitionend", onEnd);
+      };
+      card.addEventListener("transitionend", onEnd);
+      syncPendingQueueOrderFromDom();
+    }
+
+    pointerId = null;
+    currentTranslateY = 0;
+  };
+
+  card.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !isReorderable()) return;
+    if (e.target.closest(".reorder-arrow-btn") || e.target.closest(".action-square-btn")) return;
+
+    pointerId = e.pointerId;
+    startY = e.clientY;
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    if (e.target.closest(".drag-handle")) {
+      e.preventDefault();
+      beginDrag(e.clientY);
+    } else {
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        beginDrag(startY);
+      }, 130);
+    }
+  });
+}
+
 function updateCancelAllVisibility() {
-  if (!btnCancelAll) return;
-  const hasActiveOrQueued = Array.from(queueList.querySelectorAll(".queue-card")).some(
+  const cards = Array.from(queueList.querySelectorAll(".queue-card"));
+  const hasRunningOrQueued = cards.some(
       (c) => c.dataset.state === "running" || c.dataset.state === "queued"
   );
-  btnCancelAll.style.display = hasActiveOrQueued ? "inline-block" : "none";
+  const hasPausedOrPausing = cards.some(
+      (c) => c.dataset.state === "paused" || c.dataset.pausing === "1"
+  );
+  const hasAnyActive = hasRunningOrQueued || hasPausedOrPausing;
+
+  if (btnCancelAll) {
+    btnCancelAll.style.display = hasAnyActive ? "inline-block" : "none";
+  }
+  if (btnPauseAll) {
+    btnPauseAll.style.display = !isDownloadQueuePaused && hasRunningOrQueued ? "inline-block" : "none";
+  }
+  if (btnResumeAll) {
+    btnResumeAll.style.display = isDownloadQueuePaused && hasPausedOrPausing ? "inline-block" : "none";
+  }
+  if (!hasAnyActive) {
+    isDownloadQueuePaused = false;
+  }
+  updateReorderButtonStates();
 }
 
 function checkQueueCompletion() {
-  if (activeDownloadCount === 0 && pendingDownloadRunners.length === 0) {
+  if (isDownloadQueuePaused) return;
+  const hasPaused = Boolean(queueList.querySelector('.queue-card[data-state="paused"]'));
+  if (activeDownloadCount === 0 && pendingDownloadRunners.length === 0 && !hasPaused) {
     const completed = batchCompletedCount;
     const hadFailuresOrCancellations = batchFailedOrCancelledCount > 0;
     if (completed > 0 || hadFailuresOrCancellations) {
@@ -1648,6 +2084,10 @@ function checkQueueCompletion() {
 }
 
 function pumpDownloadQueue() {
+  if (isDownloadQueuePaused) {
+    updateCancelAllVisibility();
+    return;
+  }
   const maxConcurrent = getMaxConcurrentDownloads();
   while (activeDownloadCount < maxConcurrent && pendingDownloadRunners.length > 0) {
     const next = pendingDownloadRunners.shift();
@@ -1727,6 +2167,13 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
       : "";
 
   card.innerHTML = `
+    <div class="queue-reorder-controls">
+      <div class="drag-handle" title="${escapeHtml(t("drag_reorder_title"))}">${ICON_GRIP}</div>
+      <div class="queue-arrow-stack">
+        <button type="button" class="reorder-arrow-btn btn-move-up" title="${escapeHtml(t("move_up_title"))}">${ICON_ARROW_UP}</button>
+        <button type="button" class="reorder-arrow-btn btn-move-down" title="${escapeHtml(t("move_down_title"))}">${ICON_ARROW_DOWN}</button>
+      </div>
+    </div>
     <div class="mini-thumb">${thumbHtml}</div>
     <div class="queue-details">
       <div class="queue-title">${escapeHtml(info.title)} <span class="arrow-muted">· ${escapeHtml(badgeText)}</span></div>
@@ -1737,14 +2184,27 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
   `;
 
   const actionBtn = card.querySelector(".action-square-btn");
+  const btnMoveUp = card.querySelector(".btn-move-up");
+  const btnMoveDown = card.querySelector(".btn-move-down");
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
+
+  btnMoveUp.addEventListener("click", (e) => {
+    e.stopPropagation();
+    moveQueuedCard(card, -1);
+  });
+  btnMoveDown.addEventListener("click", (e) => {
+    e.stopPropagation();
+    moveQueuedCard(card, 1);
+  });
+  attachQueueCardDrag(card);
 
   const startNow = () => {
     const taskId = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     card.id = `queue-${taskId}`;
     card.dataset.taskId = taskId;
     card.dataset.state = "running";
+    card.dataset.pausing = "0";
     card.dataset.hasSlot = "1";
     card.classList.remove("finished");
 
@@ -1777,20 +2237,25 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
     });
   };
 
+  downloadStartRunners.set(card, startNow);
+
   const enqueueJob = () => {
-    card.dataset.state = "queued";
+    card.dataset.pausing = "0";
+    card.dataset.state = isDownloadQueuePaused ? "paused" : "queued";
     card.classList.remove("finished");
     fill.classList.remove("done");
     fill.style.background = "";
     fill.style.width = "0%";
     sub.classList.remove("done-text");
     sub.style.color = "";
-    sub.textContent = t("queued_waiting");
+    sub.textContent = isDownloadQueuePaused ? t("paused") : t("queued_waiting");
     actionBtn.classList.remove("done-btn", "retry-btn");
     actionBtn.title = t("cancel_title");
     actionBtn.innerHTML = ICON_CANCEL;
 
-    pendingDownloadRunners.push({ card, startNow });
+    if (!isDownloadQueuePaused) {
+      pendingDownloadRunners.push({ card, startNow });
+    }
     pumpDownloadQueue();
   };
 
@@ -1800,11 +2265,12 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
       invoke("open_downloads_folder");
     } else if (state === "retry") {
       enqueueJob();
-    } else if (state === "queued") {
+    } else if (state === "queued" || state === "paused") {
       removeFromPendingQueue(card);
       batchFailedOrCancelledCount++;
       setCardRetryState(card, t("cancelled"));
     } else {
+      card.dataset.pausing = "0";
       invoke("cancel_task", { id: card.dataset.taskId });
     }
   });
@@ -1842,8 +2308,18 @@ listen("download-progress", (event) => {
     updateCancelAllVisibility();
     checkQueueCompletion();
   } else if (status === "cancelled") {
-    batchFailedOrCancelledCount++;
-    setCardRetryState(card, t("cancelled"));
+    if (card.dataset.pausing === "1") {
+      card.dataset.pausing = "0";
+      releaseDownloadSlot(card);
+      card.dataset.state = "paused";
+      sub.classList.remove("done-text");
+      sub.style.color = "";
+      sub.textContent = t("paused");
+      updateCancelAllVisibility();
+    } else {
+      batchFailedOrCancelledCount++;
+      setCardRetryState(card, t("cancelled"));
+    }
   } else if (status === "error") {
     batchFailedOrCancelledCount++;
     setCardRetryState(card, message);
@@ -1905,16 +2381,60 @@ btnStartDownload.addEventListener("click", () => {
   });
 });
 
+if (btnPauseAll) {
+  btnPauseAll.addEventListener("click", () => {
+    isDownloadQueuePaused = true;
+    pendingDownloadRunners.length = 0;
+
+    queueList.querySelectorAll('.queue-card[data-state="queued"]').forEach((card) => {
+      card.dataset.state = "paused";
+      const sub = card.querySelector(".queue-sub");
+      if (sub) sub.textContent = t("paused");
+    });
+
+    queueList.querySelectorAll('.queue-card[data-state="running"]').forEach((card) => {
+      card.dataset.pausing = "1";
+      const sub = card.querySelector(".queue-sub");
+      if (sub) sub.textContent = t("paused");
+      if (card.dataset.taskId) {
+        invoke("cancel_task", { id: card.dataset.taskId });
+      }
+    });
+
+    updateCancelAllVisibility();
+  });
+}
+
+if (btnResumeAll) {
+  btnResumeAll.addEventListener("click", () => {
+    isDownloadQueuePaused = false;
+
+    queueList.querySelectorAll('.queue-card[data-state="paused"]').forEach((card) => {
+      card.dataset.pausing = "0";
+      card.dataset.state = "queued";
+      const sub = card.querySelector(".queue-sub");
+      if (sub) sub.textContent = t("queued_waiting");
+    });
+
+    syncPendingQueueOrderFromDom();
+    pumpDownloadQueue();
+  });
+}
+
 btnCancelAll.addEventListener("click", () => {
-  while (pendingDownloadRunners.length > 0) {
-    const item = pendingDownloadRunners.shift();
-    if (item && item.card.isConnected && item.card.dataset.state === "queued") {
-      batchFailedOrCancelledCount++;
-      setCardRetryState(item.card, t("cancelled"));
-    }
-  }
+  isDownloadQueuePaused = false;
+  pendingDownloadRunners.length = 0;
+
+  queueList
+      .querySelectorAll('.queue-card[data-state="queued"], .queue-card[data-state="paused"]')
+      .forEach((card) => {
+        card.dataset.pausing = "0";
+        batchFailedOrCancelledCount++;
+        setCardRetryState(card, t("cancelled"));
+      });
 
   queueList.querySelectorAll('.queue-card[data-state="running"]').forEach((card) => {
+    card.dataset.pausing = "0";
     if (card.dataset.taskId) {
       invoke("cancel_task", { id: card.dataset.taskId });
     }
@@ -1993,13 +2513,42 @@ function addFilesToStage(paths) {
   renderStagedFiles();
 }
 
+const MAX_CONCURRENT_CONVERTS = 2;
+let activeConvertCount = 0;
+const pendingConvertRunners = [];
+
+function pumpConvertQueue() {
+  while (activeConvertCount < MAX_CONCURRENT_CONVERTS && pendingConvertRunners.length > 0) {
+    const next = pendingConvertRunners.shift();
+    if (next && next.card.isConnected && next.card.dataset.state === "queued") {
+      activeConvertCount++;
+      next.startNow();
+    }
+  }
+}
+
+function releaseConvertSlot(card) {
+  if (card.dataset.hasConvertSlot === "1") {
+    card.dataset.hasConvertSlot = "0";
+    activeConvertCount = Math.max(0, activeConvertCount - 1);
+    pumpConvertQueue();
+  }
+}
+
+function removeFromPendingConvertQueue(card) {
+  const idx = pendingConvertRunners.findIndex((item) => item.card === card);
+  if (idx !== -1) {
+    pendingConvertRunners.splice(idx, 1);
+  }
+}
+
 function ensureConvertEmptyState() {
   if (convertQueueList.children.length === 0) {
     convertQueueList.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_convert_queue"))}</div>`;
   }
 }
 
-function createConvertCard(filePath, targetFormat, quality) {
+function createConvertCard(filePath, targetFormat, quality, insertAnchor = null) {
   const emptyBox = convertQueueList.querySelector(".empty-queue-box");
   if (emptyBox) emptyBox.remove();
 
@@ -2013,8 +2562,8 @@ function createConvertCard(filePath, targetFormat, quality) {
     </div>
     <div class="queue-details">
       <div class="queue-title">${escapeHtml(fileName)} <span class="arrow-muted">→ ${escapeHtml(targetFormat)}</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width: 2%;"></div></div>
-      <div class="queue-sub">${escapeHtml(t("starting_ffmpeg"))}</div>
+      <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
+      <div class="queue-sub">${escapeHtml(t("queued_waiting"))}</div>
     </div>
     <button type="button" class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
   `;
@@ -2023,11 +2572,12 @@ function createConvertCard(filePath, targetFormat, quality) {
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
 
-  const runJob = () => {
+  const startNow = () => {
     const taskId = `cv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     card.id = `conv-${taskId}`;
     card.dataset.taskId = taskId;
     card.dataset.state = "running";
+    card.dataset.hasConvertSlot = "1";
     card.dataset.outputPath = "";
     card.classList.remove("finished");
 
@@ -2048,8 +2598,26 @@ function createConvertCard(filePath, targetFormat, quality) {
       targetFormat,
       quality,
     }).catch((err) => {
+      releaseConvertSlot(card);
       setCardRetryState(card, String(err));
     });
+  };
+
+  const enqueueConvertJob = () => {
+    card.dataset.state = "queued";
+    card.classList.remove("finished");
+    fill.classList.remove("done");
+    fill.style.background = "";
+    fill.style.width = "0%";
+    sub.classList.remove("done-text");
+    sub.style.color = "";
+    sub.textContent = t("queued_waiting");
+    actionBtn.classList.remove("done-btn", "retry-btn");
+    actionBtn.title = t("cancel_title");
+    actionBtn.innerHTML = ICON_CANCEL;
+
+    pendingConvertRunners.push({ card, startNow });
+    pumpConvertQueue();
   };
 
   actionBtn.addEventListener("click", () => {
@@ -2057,14 +2625,21 @@ function createConvertCard(filePath, targetFormat, quality) {
     if (state === "done" && card.dataset.outputPath) {
       invoke("reveal_file", { path: card.dataset.outputPath });
     } else if (state === "retry") {
-      runJob();
+      enqueueConvertJob();
+    } else if (state === "queued") {
+      removeFromPendingConvertQueue(card);
+      setCardRetryState(card, t("cancelled"));
     } else {
       invoke("cancel_task", { id: card.dataset.taskId });
     }
   });
 
-  convertQueueList.prepend(card);
-  runJob();
+  if (insertAnchor && insertAnchor.parentNode === convertQueueList) {
+    convertQueueList.insertBefore(card, insertAnchor);
+  } else {
+    convertQueueList.prepend(card);
+  }
+  enqueueConvertJob();
 }
 
 btnStartConvert.addEventListener("click", () => {
@@ -2075,10 +2650,17 @@ btnStartConvert.addEventListener("click", () => {
   renderStagedFiles();
 
   const targetFormat = selectedConvertFormat;
-  const quality = convertQualitySelect.value;
+  const quality =
+      targetFormat === "MP3" || targetFormat === "WAV"
+          ? "Same quality"
+          : convertQualitySelect.value;
+
+  const emptyBox = convertQueueList.querySelector(".empty-queue-box");
+  if (emptyBox) emptyBox.remove();
+  const insertAnchor = convertQueueList.firstChild;
 
   filesToConvert.forEach((filePath) => {
-    createConvertCard(filePath, targetFormat, quality);
+    createConvertCard(filePath, targetFormat, quality, insertAnchor);
   });
 });
 
@@ -2092,6 +2674,7 @@ listen("convert-progress", (event) => {
   const actionBtn = card.querySelector(".action-square-btn");
 
   if (status === "done") {
+    releaseConvertSlot(card);
     card.dataset.state = "done";
     card.dataset.outputPath = output_path;
     card.classList.add("finished");
@@ -2104,8 +2687,10 @@ listen("convert-progress", (event) => {
     actionBtn.title = t("show_in_folder_title");
     actionBtn.innerHTML = ICON_DONE;
   } else if (status === "cancelled") {
+    releaseConvertSlot(card);
     setCardRetryState(card, t("cancelled"));
   } else if (status === "error") {
+    releaseConvertSlot(card);
     setCardRetryState(card, message);
   } else {
     fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
