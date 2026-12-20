@@ -8,6 +8,11 @@ const ICON_CANCEL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
 const ICON_DONE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
 const ICON_RETRY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
 const ICON_FOLDER = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+const ICON_PLAY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+const ICON_EDIT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+const ICON_TRASH = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+const ICON_VIDEO_PLACEHOLDER = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>`;
+const ICON_AUDIO_PLACEHOLDER = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
 const ICON_ARROW_UP = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`;
 const ICON_ARROW_DOWN = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 const ICON_GRIP = `<svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3.5" cy="3" r="1.2"/><circle cx="8.5" cy="3" r="1.2"/><circle cx="3.5" cy="8" r="1.2"/><circle cx="8.5" cy="8" r="1.2"/><circle cx="3.5" cy="13" r="1.2"/><circle cx="8.5" cy="13" r="1.2"/></svg>`;
@@ -16,8 +21,25 @@ const TRANSLATIONS = {
   en: {
     nav_download: "Download",
     nav_convert: "Convert",
+    nav_library: "Library",
     nav_history: "History",
+    library_heading: "Library",
+    library_sub: "Browse, play, rename, or delete files in your download folder.",
+    btn_open_folder: "Open Folder",
+    btn_refresh: "Refresh",
+    library_search_placeholder: "Search files...",
+    empty_library: "No media files found in your download folder.",
+    rename_title: "Rename",
+    delete_title: "Delete",
+    rename_modal_title: "Rename File",
+    rename_modal_desc: "Enter a new name for this file.",
+    btn_save: "Save",
+    delete_modal_title: "Delete File",
+    delete_modal_desc: "Are you sure you want to permanently delete \"{name}\"?",
+    btn_delete: "Delete",
     nav_settings: "Settings",
+    sidebar_collapse: "Collapse",
+    sidebar_expand: "Expand",
     fetch: "Fetch",
     fetching: "Fetching...",
     preview_placeholder_title: "Video title appears here",
@@ -82,18 +104,24 @@ const TRANSLATIONS = {
     theme_system: "System default",
     settings_minimize_tray_label: "Minimize to system tray on close",
     settings_minimize_tray_desc: "Keep Vidra running in the background when clicking the close button.",
-    settings_cookies_browser_label: "Browser Cookies",
-    settings_cookies_browser_desc: "Use cookies from a browser to access videos.",
-    cookies_none: "None",
     settings_clipboard_monitor_label: "Clipboard link detection",
     settings_clipboard_monitor_desc: "Fill the URL field when a video link is copied.",
     settings_sponsorblock_label: "Skip sponsors (SponsorBlock)",
     settings_sponsorblock_desc: "Automatically cut sponsor segments, intros, and outros from YouTube videos.",
+    settings_embed_metadata_label: "Embed cover art & metadata",
+    settings_embed_metadata_desc: "Save thumbnail cover art, artist, and title tags inside downloaded audio and video files.",
+    settings_filename_tpl_label: "Filename Template",
+    settings_filename_tpl_desc: "Choose how downloaded files are named.",
+    tpl_title: "Title only",
+    tpl_channel_title: "Channel - Title",
+    tpl_date_title: "Date - Title",
+    play_file_title: "Open / Play",
     settings_concurrent_label: "Concurrent Downloads",
     settings_concurrent_desc: "Maximum number of simultaneous video or playlist downloads.",
     settings_rate_limit_label: "Download Speed Limit",
     settings_rate_limit_desc: "Cap bandwidth per download so your connection stays responsive.",
     rate_limit_unlimited: "Unlimited",
+    speed_limit_short: "Limit",
     settings_dl_label: "Download Folder",
     btn_open: "Open",
     btn_change_folder: "Change Folder",
@@ -140,8 +168,25 @@ const TRANSLATIONS = {
   tr: {
     nav_download: "İndir",
     nav_convert: "Dönüştür",
+    nav_library: "Kütüphane",
     nav_history: "Geçmiş",
+    library_heading: "Kütüphane",
+    library_sub: "İndirme klasörünüzdeki dosyaları görüntüleyin, oynatın, yeniden adlandırın veya silin.",
+    btn_open_folder: "Klasörü Aç",
+    btn_refresh: "Yenile",
+    library_search_placeholder: "Dosya ara...",
+    empty_library: "İndirme klasörünüzde medya dosyası bulunamadı.",
+    rename_title: "Yeniden adlandır",
+    delete_title: "Sil",
+    rename_modal_title: "Dosyayı Yeniden Adlandır",
+    rename_modal_desc: "Bu dosya için yeni bir ad girin.",
+    btn_save: "Kaydet",
+    delete_modal_title: "Dosyayı Sil",
+    delete_modal_desc: "\"{name}\" dosyasını kalıcı olarak silmek istediğinize emin misiniz?",
+    btn_delete: "Sil",
     nav_settings: "Ayarlar",
+    sidebar_collapse: "Daralt",
+    sidebar_expand: "Genişlet",
     fetch: "Getir",
     fetching: "Getiriliyor...",
     preview_placeholder_title: "Video başlığı burada görünür",
@@ -206,18 +251,24 @@ const TRANSLATIONS = {
     theme_system: "Sistem varsayılanı",
     settings_minimize_tray_label: "Kapatınca sistem tepsisine küçült",
     settings_minimize_tray_desc: "Kapatma tuşuna basıldığında Vidra arka planda çalışmaya devam etsin.",
-    settings_cookies_browser_label: "Tarayıcı Çerezleri",
-    settings_cookies_browser_desc: "Videolara erişmek için tarayıcı çerezlerini kullanın.",
-    cookies_none: "Kullanma",
     settings_clipboard_monitor_label: "Pano bağlantı algılama",
     settings_clipboard_monitor_desc: "Video bağlantısı kopyalandığında URL alanını doldurun.",
     settings_sponsorblock_label: "Sponsorları atla (SponsorBlock)",
     settings_sponsorblock_desc: "YouTube videolarındaki sponsorlu bölümleri, giriş ve çıkışları otomatik kesip atar.",
+    settings_embed_metadata_label: "Kapak resmi ve metadata göm",
+    settings_embed_metadata_desc: "İndirilen ses ve video dosyalarına kapak görseli, sanatçı ve başlık etiketlerini ekler.",
+    settings_filename_tpl_label: "Dosya Adı Şablonu",
+    settings_filename_tpl_desc: "İndirilen dosyaların nasıl adlandırılacağını seçin.",
+    tpl_title: "Sadece başlık",
+    tpl_channel_title: "Kanal - Başlık",
+    tpl_date_title: "Tarih - Başlık",
+    play_file_title: "Aç / Oynat",
     settings_concurrent_label: "Eşzamanlı İndirme Sayısı",
     settings_concurrent_desc: "Aynı anda indirilecek maksimum video veya oynatma listesi öğesi.",
     settings_rate_limit_label: "İndirme Hız Limiti",
     settings_rate_limit_desc: "İnternet bağlantınızın yavaşlamaması için indirme başına hız sınırı koyun.",
     rate_limit_unlimited: "Sınırsız",
+    speed_limit_short: "Hız sınırı",
     settings_dl_label: "İndirme Klasörü",
     btn_open: "Aç",
     btn_change_folder: "Klasör Değiştir",
@@ -264,8 +315,25 @@ const TRANSLATIONS = {
   es: {
     nav_download: "Descargar",
     nav_convert: "Convertir",
+    nav_library: "Biblioteca",
     nav_history: "Historial",
+    library_heading: "Biblioteca",
+    library_sub: "Explora, reproduce, renombra o elimina archivos de tu carpeta de descargas.",
+    btn_open_folder: "Abrir carpeta",
+    btn_refresh: "Actualizar",
+    library_search_placeholder: "Buscar archivos...",
+    empty_library: "No se encontraron archivos multimedia en tu carpeta de descargas.",
+    rename_title: "Renombrar",
+    delete_title: "Eliminar",
+    rename_modal_title: "Renombrar archivo",
+    rename_modal_desc: "Introduce un nuevo nombre para este archivo.",
+    btn_save: "Guardar",
+    delete_modal_title: "Eliminar archivo",
+    delete_modal_desc: "¿Seguro que deseas eliminar permanentemente \"{name}\"?",
+    btn_delete: "Eliminar",
     nav_settings: "Ajustes",
+    sidebar_collapse: "Contraer",
+    sidebar_expand: "Expandir",
     fetch: "Obtener",
     fetching: "Obteniendo...",
     preview_placeholder_title: "El título del video aparecerá aquí",
@@ -330,18 +398,24 @@ const TRANSLATIONS = {
     theme_system: "Predeterminado del sistema",
     settings_minimize_tray_label: "Minimizar a la bandeja al cerrar",
     settings_minimize_tray_desc: "Mantener Vidra en segundo plano al pulsar el botón cerrar.",
-    settings_cookies_browser_label: "Cookies del navegador",
-    settings_cookies_browser_desc: "Usa cookies del navegador para acceder a videos.",
-    cookies_none: "Ninguno",
     settings_clipboard_monitor_label: "Detección de enlaces del portapapeles",
     settings_clipboard_monitor_desc: "Rellena el campo URL al copiar un enlace de video.",
     settings_sponsorblock_label: "Omitir patrocinios (SponsorBlock)",
     settings_sponsorblock_desc: "Recorta automáticamente segmentos patrocinados, intros y outros de YouTube.",
+    settings_embed_metadata_label: "Incrustar portada y metadatos",
+    settings_embed_metadata_desc: "Guarda la miniatura, artista y título dentro de los archivos descargados.",
+    settings_filename_tpl_label: "Plantilla de nombre",
+    settings_filename_tpl_desc: "Elige cómo se nombran los archivos descargados.",
+    tpl_title: "Solo título",
+    tpl_channel_title: "Canal - Título",
+    tpl_date_title: "Fecha - Título",
+    play_file_title: "Abrir / Reproducir",
     settings_concurrent_label: "Descargas simultáneas",
     settings_concurrent_desc: "Número máximo de descargas al mismo tiempo.",
     settings_rate_limit_label: "Límite de velocidad",
     settings_rate_limit_desc: "Limita el ancho de banda por descarga.",
     rate_limit_unlimited: "Ilimitado",
+    speed_limit_short: "Límite",
     settings_dl_label: "Carpeta de descargas",
     btn_open: "Abrir",
     btn_change_folder: "Cambiar carpeta",
@@ -388,8 +462,25 @@ const TRANSLATIONS = {
   de: {
     nav_download: "Herunterladen",
     nav_convert: "Konvertieren",
+    nav_library: "Bibliothek",
     nav_history: "Verlauf",
+    library_heading: "Bibliothek",
+    library_sub: "Dateien im Download-Ordner durchsuchen, abspielen, umbenennen oder löschen.",
+    btn_open_folder: "Ordner öffnen",
+    btn_refresh: "Aktualisieren",
+    library_search_placeholder: "Dateien suchen...",
+    empty_library: "Keine Mediendateien im Download-Ordner gefunden.",
+    rename_title: "Umbenennen",
+    delete_title: "Löschen",
+    rename_modal_title: "Datei umbenennen",
+    rename_modal_desc: "Gib einen neuen Namen für diese Datei ein.",
+    btn_save: "Speichern",
+    delete_modal_title: "Datei löschen",
+    delete_modal_desc: "Möchtest du \"{name}\" wirklich dauerhaft löschen?",
+    btn_delete: "Löschen",
     nav_settings: "Einstellungen",
+    sidebar_collapse: "Einklappen",
+    sidebar_expand: "Ausklappen",
     fetch: "Abrufen",
     fetching: "Wird abgerufen...",
     preview_placeholder_title: "Videotitel erscheint hier",
@@ -454,18 +545,24 @@ const TRANSLATIONS = {
     theme_system: "Systemstandard",
     settings_minimize_tray_label: "Beim Schließen in Infobereich minimieren",
     settings_minimize_tray_desc: "Vidra beim Klicken auf Schließen im Hintergrund weiterlaufen lassen.",
-    settings_cookies_browser_label: "Browser-Cookies",
-    settings_cookies_browser_desc: "Browser-Cookies verwenden, um auf Videos zuzugreifen.",
-    cookies_none: "Keine",
     settings_clipboard_monitor_label: "Link-Erkennung in der Zwischenablage",
     settings_clipboard_monitor_desc: "Beim Kopieren eines Videolinks das URL-Feld ausfüllen.",
     settings_sponsorblock_label: "Sponsoren überspringen (SponsorBlock)",
     settings_sponsorblock_desc: "Sponsorensegmente, Intros und Outros automatisch aus YouTube-Videos entfernen.",
+    settings_embed_metadata_label: "Cover & Metadaten einbetten",
+    settings_embed_metadata_desc: "Speichert Vorschaubild, Künstler- und Titel-Tags in heruntergeladenen Dateien.",
+    settings_filename_tpl_label: "Dateinamen-Vorlage",
+    settings_filename_tpl_desc: "Wähle aus, wie heruntergeladene Dateien benannt werden.",
+    tpl_title: "Nur Titel",
+    tpl_channel_title: "Kanal - Titel",
+    tpl_date_title: "Datum - Titel",
+    play_file_title: "Öffnen / Abspielen",
     settings_concurrent_label: "Gleichzeitige Downloads",
     settings_concurrent_desc: "Maximale Anzahl gleichzeitiger Downloads.",
     settings_rate_limit_label: "Geschwindigkeitslimit",
     settings_rate_limit_desc: "Bandbreite pro Download begrenzen.",
     rate_limit_unlimited: "Unbegrenzt",
+    speed_limit_short: "Limit",
     settings_dl_label: "Download-Ordner",
     btn_open: "Öffnen",
     btn_change_folder: "Ordner ändern",
@@ -512,8 +609,25 @@ const TRANSLATIONS = {
   fr: {
     nav_download: "Télécharger",
     nav_convert: "Convertir",
+    nav_library: "Bibliothèque",
     nav_history: "Historique",
+    library_heading: "Bibliothèque",
+    library_sub: "Parcourez, lisez, renommez ou supprimez les fichiers de votre dossier de téléchargement.",
+    btn_open_folder: "Ouvrir le dossier",
+    btn_refresh: "Actualiser",
+    library_search_placeholder: "Rechercher...",
+    empty_library: "Aucun fichier multimédia trouvé dans votre dossier de téléchargement.",
+    rename_title: "Renommer",
+    delete_title: "Supprimer",
+    rename_modal_title: "Renommer le fichier",
+    rename_modal_desc: "Entrez un nouveau nom pour ce fichier.",
+    btn_save: "Enregistrer",
+    delete_modal_title: "Supprimer le fichier",
+    delete_modal_desc: "Voulez-vous vraiment supprimer définitivement « {name} » ?",
+    btn_delete: "Supprimer",
     nav_settings: "Paramètres",
+    sidebar_collapse: "Réduire",
+    sidebar_expand: "Agrandir",
     fetch: "Analyser",
     fetching: "Analyse...",
     preview_placeholder_title: "Le titre de la vidéo apparaît ici",
@@ -578,18 +692,24 @@ const TRANSLATIONS = {
     theme_system: "Par défaut du système",
     settings_minimize_tray_label: "Réduire dans la zone de notification à la fermeture",
     settings_minimize_tray_desc: "Garder Vidra en arrière-plan lors du clic sur fermer.",
-    settings_cookies_browser_label: "Cookies du navigateur",
-    settings_cookies_browser_desc: "Utilisez les cookies du navigateur pour accéder aux vidéos.",
-    cookies_none: "Aucun",
     settings_clipboard_monitor_label: "Détection des liens du presse-papiers",
     settings_clipboard_monitor_desc: "Remplir le champ URL lorsqu'un lien vidéo est copié.",
     settings_sponsorblock_label: "Ignorer les sponsors (SponsorBlock)",
     settings_sponsorblock_desc: "Couper automatiquement les sponsors, intros et outros des vidéos YouTube.",
+    settings_embed_metadata_label: "Intégrer pochette et métadonnées",
+    settings_embed_metadata_desc: "Enregistre la miniature, l'artiste et le titre dans les fichiers téléchargés.",
+    settings_filename_tpl_label: "Modèle de nom de fichier",
+    settings_filename_tpl_desc: "Choisissez comment nommer les fichiers téléchargés.",
+    tpl_title: "Titre uniquement",
+    tpl_channel_title: "Chaîne - Titre",
+    tpl_date_title: "Date - Titre",
+    play_file_title: "Ouvrir / Lire",
     settings_concurrent_label: "Téléchargements simultanés",
     settings_concurrent_desc: "Nombre maximum de téléchargements en parallèle.",
     settings_rate_limit_label: "Limite de vitesse",
     settings_rate_limit_desc: "Limiter la bande passante par téléchargement.",
     rate_limit_unlimited: "Illimité",
+    speed_limit_short: "Limite",
     settings_dl_label: "Dossier de téléchargement",
     btn_open: "Ouvrir",
     btn_change_folder: "Changer de dossier",
@@ -730,6 +850,10 @@ function applyLanguage(lang) {
     el.innerHTML = t(el.dataset.i18nHtml);
   });
 
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+
   const btnTrimReset = document.getElementById("btn-trim-reset");
   if (btnTrimReset) {
     btnTrimReset.title = t("trim_reset_title");
@@ -750,10 +874,6 @@ function applyLanguage(lang) {
     applyEngineStatus(lastEngineStatus);
   }
 
-  if (pendingUpdateInfo) {
-    renderUpdateModalText();
-  }
-
   if (pendingAppUpdate) {
     renderAppUpdateModalText();
   }
@@ -763,6 +883,12 @@ function applyLanguage(lang) {
   }
 
   renderHistory();
+  if (typeof renderLibrary === "function") {
+    renderLibrary();
+  }
+  if (typeof updateSidebarTooltips === "function") {
+    updateSidebarTooltips();
+  }
 }
 
 // Üst Pencere Kontrolleri ve Sürükleme
@@ -785,11 +911,50 @@ document.getElementById("btn-close").addEventListener("click", () => {
   appWindow.close();
 });
 
-// Sol Menü Sekme Geçişleri
+// Sol Menü Sekme Geçişleri & Daraltma
+const sidebarEl = document.getElementById("sidebar");
+const btnToggleSidebar = document.getElementById("btn-toggle-sidebar");
 const navItems = document.querySelectorAll(".nav-item");
 const tabPanels = document.querySelectorAll(".tab-panel");
 const navBadgeDownload = document.getElementById("nav-badge-download");
 const navBadgeConvert = document.getElementById("nav-badge-convert");
+
+function updateSidebarTooltips() {
+  const isCollapsed = sidebarEl && sidebarEl.classList.contains("collapsed");
+  navItems.forEach((btn) => {
+    const labelEl = btn.querySelector(".nav-label");
+    btn.title = isCollapsed && labelEl ? labelEl.textContent : "";
+  });
+  if (btnToggleSidebar) {
+    btnToggleSidebar.title = isCollapsed ? t("sidebar_expand") : t("sidebar_collapse");
+  }
+}
+
+function setSidebarCollapsed(collapsed) {
+  if (!sidebarEl) return;
+  sidebarEl.classList.toggle("collapsed", collapsed);
+  try {
+    localStorage.setItem("vidra_sidebar_collapsed", collapsed ? "1" : "0");
+  } catch {
+    // ignore
+  }
+  updateSidebarTooltips();
+}
+
+if (btnToggleSidebar) {
+  btnToggleSidebar.addEventListener("click", () => {
+    const next = !(sidebarEl && sidebarEl.classList.contains("collapsed"));
+    setSidebarCollapsed(next);
+  });
+}
+
+try {
+  if (localStorage.getItem("vidra_sidebar_collapsed") === "1") {
+    setSidebarCollapsed(true);
+  }
+} catch {
+  // ignore
+}
 
 function renderEmptyBoxHtml(iconSvg, message) {
   return `<div class="empty-queue-box"><div class="empty-state-icon">${iconSvg}</div><span>${escapeHtml(message)}</span></div>`;
@@ -802,6 +967,11 @@ const ICON_EMPTY_HISTORY = `<svg width="20" height="20" viewBox="0 0 24 24" fill
 function switchTab(tabName) {
   navItems.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
   tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+  if (tabName === "library" && typeof loadLibrary === "function") {
+    loadLibrary();
+  } else if (tabName === "download" && typeof urlInput !== "undefined" && urlInput) {
+    urlInput.focus();
+  }
 }
 
 navItems.forEach((btn) => {
@@ -842,6 +1012,7 @@ segBtns.forEach((btn) => {
 // Convert Format Hapları
 const formatPills = document.querySelectorAll(".format-pill");
 const convertQualitySelect = document.getElementById("convert-quality");
+const NO_QUALITY_CONVERT_FORMATS = new Set(["MP3", "M4A", "WAV", "FLAC", "GIF"]);
 let selectedConvertFormat = "MP4";
 
 formatPills.forEach((pill) => {
@@ -850,7 +1021,7 @@ formatPills.forEach((pill) => {
     pill.classList.add("active");
     selectedConvertFormat = pill.dataset.fmt;
 
-    if (selectedConvertFormat === "MP3" || selectedConvertFormat === "WAV") {
+    if (NO_QUALITY_CONVERT_FORMATS.has(selectedConvertFormat)) {
       convertQualitySelect.value = "Same quality";
       convertQualitySelect.style.display = "none";
     } else {
@@ -870,11 +1041,6 @@ const denoText = document.getElementById("deno-status-text");
 const settingsEngineInfo = document.getElementById("settings-engine-info");
 const btnUpdateEngines = document.getElementById("btn-update-engines");
 
-const updateModal = document.getElementById("update-modal");
-const updateModalDesc = document.getElementById("update-modal-desc");
-const btnUpdateLater = document.getElementById("btn-update-later");
-const btnUpdateNow = document.getElementById("btn-update-now");
-
 function setIndicator(target, state, text) {
   const dot = target === "ytdlp" ? ytdlpDot : target === "deno" ? denoDot : ffmpegDot;
   const label = target === "ytdlp" ? ytdlpText : target === "deno" ? denoText : ffmpegText;
@@ -883,45 +1049,18 @@ function setIndicator(target, state, text) {
   label.textContent = text;
 }
 
-function renderUpdateModalText() {
-  if (!pendingUpdateInfo || !updateModalDesc) return;
-  updateModalDesc.textContent = t("update_popup_desc")
-      .replace("{current}", pendingUpdateInfo.current_version)
-      .replace("{latest}", pendingUpdateInfo.latest_version);
-}
-
-function showUpdateModal(info) {
-  pendingUpdateInfo = info;
-  renderUpdateModalText();
-  if (updateModal) {
-    updateModal.style.display = "flex";
-  }
-}
-
-function hideUpdateModal() {
-  if (updateModal) {
-    updateModal.style.display = "none";
-  }
-}
-
 function applyEngineStatus(status) {
   lastEngineStatus = status;
   if (status.ytdlp_ready) {
     if (ytdlpUpdateState === "up_to_date") {
-      setIndicator("ytdlp", "ready", `yt-dlp (${status.ytdlp_version}) · ${t("ytdlp_up_to_date")}`);
-    } else if (ytdlpUpdateState === "available") {
-      setIndicator("ytdlp", "checking", `yt-dlp (${status.ytdlp_version}) · ${t("ytdlp_update_available")}`);
+      setIndicator("ytdlp", "ready", `${status.ytdlp_version} · ${t("ytdlp_up_to_date")}`);
     } else if (ytdlpUpdateState === "checking") {
-      setIndicator("ytdlp", "checking", `yt-dlp (${status.ytdlp_version}) · ${t("ytdlp_checking")}`);
+      setIndicator("ytdlp", "checking", `${status.ytdlp_version} · ${t("ytdlp_checking")}`);
     } else {
-      setIndicator("ytdlp", "ready", `yt-dlp (${status.ytdlp_version})`);
+      setIndicator("ytdlp", "ready", status.ytdlp_version);
     }
   } else {
     setIndicator("ytdlp", "error", t("ytdlp_missing"));
-  }
-
-  if (ytdlpStatusRow) {
-    ytdlpStatusRow.classList.toggle("clickable", ytdlpUpdateState === "available" && Boolean(pendingUpdateInfo));
   }
 
   if (status.ffmpeg_ready) {
@@ -947,18 +1086,23 @@ listen("engine-progress", (event) => {
   setIndicator(target, state, displayText);
 });
 
-async function checkYtdlpUpdateInBackground() {
+async function checkAndAutoUpdateYtdlp() {
+  if (isUpdatingYtdlp) return;
   try {
     const info = await invoke("check_ytdlp_update");
     if (!lastEngineStatus || !lastEngineStatus.ytdlp_ready) return;
 
     if (info.update_available) {
-      ytdlpUpdateState = "available";
-      applyEngineStatus(lastEngineStatus);
-      showUpdateModal(info);
+      isUpdatingYtdlp = true;
+      try {
+        const updatedStatus = await invoke("update_ytdlp");
+        ytdlpUpdateState = updatedStatus.ytdlp_ready ? "up_to_date" : "unknown";
+        applyEngineStatus(updatedStatus);
+      } finally {
+        isUpdatingYtdlp = false;
+      }
     } else if (info.latest_version) {
       ytdlpUpdateState = "up_to_date";
-      pendingUpdateInfo = null;
       applyEngineStatus(lastEngineStatus);
     } else {
       ytdlpUpdateState = "unknown";
@@ -972,108 +1116,43 @@ async function checkYtdlpUpdateInBackground() {
   }
 }
 
-async function runYtdlpUpdateFromPopup() {
-  if (isUpdatingYtdlp) return;
-  isUpdatingYtdlp = true;
-  btnUpdateNow.disabled = true;
-  btnUpdateLater.disabled = true;
-  btnUpdateEngines.disabled = true;
-  btnUpdateNow.textContent = t("btn_updating");
-
-  try {
-    const prevVersion = pendingUpdateInfo ? pendingUpdateInfo.current_version : "";
-    const targetVersion = pendingUpdateInfo ? pendingUpdateInfo.latest_version : "";
-    const status = await invoke("update_ytdlp");
-    const didUpdate =
-        status.ytdlp_ready &&
-        (!targetVersion || status.ytdlp_version !== prevVersion || status.ytdlp_version === targetVersion);
-    if (didUpdate) {
-      ytdlpUpdateState = "up_to_date";
-      pendingUpdateInfo = null;
-    } else if (status.ytdlp_ready && pendingUpdateInfo) {
-      ytdlpUpdateState = "available";
-    } else {
-      ytdlpUpdateState = "unknown";
-    }
-    applyEngineStatus(status);
-    hideUpdateModal();
-  } catch {
-    if (lastEngineStatus) {
-      applyEngineStatus(lastEngineStatus);
-    }
-    hideUpdateModal();
-  } finally {
-    isUpdatingYtdlp = false;
-    btnUpdateNow.disabled = false;
-    btnUpdateLater.disabled = false;
-    btnUpdateEngines.disabled = false;
-    btnUpdateNow.textContent = t("btn_update_now");
-  }
-}
-
-if (btnUpdateLater) {
-  btnUpdateLater.addEventListener("click", () => {
-    if (!isUpdatingYtdlp) hideUpdateModal();
-  });
-}
-
-if (btnUpdateNow) {
-  btnUpdateNow.addEventListener("click", runYtdlpUpdateFromPopup);
-}
-
-if (updateModal) {
-  updateModal.addEventListener("click", (e) => {
-    if (e.target === updateModal && !isUpdatingYtdlp) {
-      hideUpdateModal();
-    }
-  });
-}
-
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (shutdownModal && shutdownModal.style.display !== "none") {
       cancelScheduledShutdown();
+    } else if (renameModal && renameModal.style.display !== "none") {
+      closeRenameModal();
+    } else if (deleteModal && deleteModal.style.display !== "none") {
+      closeDeleteModal();
     } else if (appUpdateModal && appUpdateModal.style.display !== "none" && !isInstallingAppUpdate) {
       hideAppUpdateModal();
-    } else if (updateModal && updateModal.style.display !== "none" && !isUpdatingYtdlp) {
-      hideUpdateModal();
     }
   }
 });
 
-if (ytdlpStatusRow) {
-  ytdlpStatusRow.addEventListener("click", () => {
-    if (ytdlpUpdateState === "available" && pendingUpdateInfo && !isUpdatingYtdlp) {
-      showUpdateModal(pendingUpdateInfo);
-    }
-  });
-}
-
-async function initEngines(forceUpdate = false) {
+async function initEngines(manualCheck = false) {
   btnUpdateEngines.disabled = true;
   try {
     let status = await invoke("check_engines");
     const ytdlpWasReady = status.ytdlp_ready;
-    const needsSetup = !status.ytdlp_ready || !status.ffmpeg_ready || !status.deno_ready || forceUpdate;
+    const missingAny = !status.ytdlp_ready || !status.ffmpeg_ready || !status.deno_ready;
 
-    if (needsSetup) {
+    if (missingAny) {
       applyEngineStatus(status);
-      status = await invoke("setup_engines", { forceUpdate });
-      const ytdlpJustDownloaded = !ytdlpWasReady || forceUpdate;
-      if (ytdlpJustDownloaded) {
+      status = await invoke("setup_engines", { forceUpdate: false });
+      if (!ytdlpWasReady) {
         ytdlpUpdateState = status.ytdlp_ready ? "up_to_date" : "unknown";
-        pendingUpdateInfo = null;
-        hideUpdateModal();
         applyEngineStatus(status);
-      } else {
-        ytdlpUpdateState = "checking";
-        applyEngineStatus(status);
-        checkYtdlpUpdateInBackground();
+        return;
       }
+    }
+
+    ytdlpUpdateState = "checking";
+    applyEngineStatus(status);
+    if (manualCheck) {
+      await checkAndAutoUpdateYtdlp();
     } else {
-      ytdlpUpdateState = "checking";
-      applyEngineStatus(status);
-      checkYtdlpUpdateInBackground();
+      checkAndAutoUpdateYtdlp();
     }
   } catch (err) {
     console.error("Engine setup error:", err);
@@ -1215,25 +1294,66 @@ const btnOpenDownloadDir = document.getElementById("btn-open-download-dir");
 const btnChangeDownloadDir = document.getElementById("btn-change-download-dir");
 const selectConvertOutputMode = document.getElementById("select-convert-output-mode");
 const selectTheme = document.getElementById("select-theme");
-const selectCookiesBrowser = document.getElementById("select-cookies-browser");
 const clipboardMonitorToggle = document.getElementById("toggle-clipboard-monitor");
 const minimizeTrayToggle = document.getElementById("toggle-minimize-tray");
 const sponsorblockToggle = document.getElementById("toggle-sponsorblock");
+const embedMetadataToggle = document.getElementById("toggle-embed-metadata");
+const selectFilenameTemplate = document.getElementById("select-filename-template");
 const selectMaxConcurrent = document.getElementById("select-max-concurrent");
-const selectRateLimit = document.getElementById("select-rate-limit");
+const toggleRateLimit = document.getElementById("toggle-rate-limit");
+const inputRateLimit = document.getElementById("input-rate-limit");
+const settingsRateLimitWrap = document.getElementById("settings-rate-limit-wrap");
+const downloadRateLimitPill = document.getElementById("download-rate-limit-pill");
+const toggleDownloadRateLimit = document.getElementById("toggle-download-rate-limit");
+const inputDownloadRateLimit = document.getElementById("input-download-rate-limit");
 
 let currentSettings = {
   download_dir: "",
   convert_to_download_dir: false,
   language: "en",
   theme: "system",
-  cookies_browser: "none",
   clipboard_monitor_enabled: false,
   minimize_to_tray: true,
   sponsorblock_enabled: false,
+  embed_metadata: true,
+  filename_template: "title",
   max_concurrent_downloads: 2,
-  rate_limit: "unlimited",
+  rate_limit_enabled: false,
+  rate_limit: "5M",
 };
+
+function parseRateLimitNumber(rateStr) {
+  const num = parseFloat(String(rateStr || "5").replace(",", "."));
+  if (!Number.isFinite(num) || num <= 0) return "5";
+  const clamped = Math.min(1000, Math.max(0.1, num));
+  return Number.isInteger(clamped) ? String(clamped) : clamped.toFixed(1);
+}
+
+function syncRateLimitUI() {
+  const enabled = currentSettings.rate_limit_enabled === true;
+  const numStr = parseRateLimitNumber(currentSettings.rate_limit);
+
+  if (toggleRateLimit) toggleRateLimit.checked = enabled;
+  if (inputRateLimit) inputRateLimit.value = numStr;
+  if (settingsRateLimitWrap) settingsRateLimitWrap.classList.toggle("dimmed", !enabled);
+
+  if (toggleDownloadRateLimit) toggleDownloadRateLimit.checked = enabled;
+  if (inputDownloadRateLimit) inputDownloadRateLimit.value = numStr;
+  if (downloadRateLimitPill) {
+    downloadRateLimitPill.classList.toggle("active", enabled);
+    const wrap = downloadRateLimitPill.querySelector(".rate-limit-input-wrap");
+    if (wrap) wrap.classList.toggle("dimmed", !enabled);
+  }
+}
+
+async function commitRateLimitSettings(enabled, rawVal) {
+  currentSettings.rate_limit_enabled = enabled === true;
+  const numStr = parseRateLimitNumber(rawVal);
+  currentSettings.rate_limit = `${numStr}M`;
+  syncRateLimitUI();
+  currentSettings = await invoke("save_settings", { settings: currentSettings });
+  syncRateLimitUI();
+}
 
 let clipboardMonitorInterval = null;
 let clipboardMonitorEnabled = false;
@@ -1306,31 +1426,31 @@ async function loadSettings() {
     currentSettings.theme = ["dark", "light", "system"].includes(currentSettings.theme)
         ? currentSettings.theme
         : "system";
-    currentSettings.cookies_browser = ["none", "chrome", "edge", "firefox", "brave", "opera"]
-        .includes(currentSettings.cookies_browser)
-        ? currentSettings.cookies_browser
-        : "none";
     currentSettings.clipboard_monitor_enabled = currentSettings.clipboard_monitor_enabled === true;
     currentSettings.minimize_to_tray = currentSettings.minimize_to_tray !== false;
     currentSettings.sponsorblock_enabled = currentSettings.sponsorblock_enabled === true;
+    currentSettings.embed_metadata = currentSettings.embed_metadata !== false;
+    currentSettings.filename_template = ["title", "channel_title", "date_title"].includes(
+        currentSettings.filename_template
+    )
+        ? currentSettings.filename_template
+        : "title";
     currentSettings.max_concurrent_downloads = Math.min(
         5,
         Math.max(1, Number(currentSettings.max_concurrent_downloads) || 2)
     );
-    currentSettings.rate_limit = ["unlimited", "1M", "2M", "5M", "10M", "25M"].includes(
-        currentSettings.rate_limit
-    )
-        ? currentSettings.rate_limit
-        : "unlimited";
+    currentSettings.rate_limit_enabled = currentSettings.rate_limit_enabled === true;
+    currentSettings.rate_limit = `${parseRateLimitNumber(currentSettings.rate_limit)}M`;
 
     selectLanguage.value = TRANSLATIONS[lang] ? lang : "en";
     selectTheme.value = currentSettings.theme;
-    selectCookiesBrowser.value = currentSettings.cookies_browser;
     clipboardMonitorToggle.checked = currentSettings.clipboard_monitor_enabled;
     minimizeTrayToggle.checked = currentSettings.minimize_to_tray;
     sponsorblockToggle.checked = currentSettings.sponsorblock_enabled;
+    if (embedMetadataToggle) embedMetadataToggle.checked = currentSettings.embed_metadata;
+    if (selectFilenameTemplate) selectFilenameTemplate.value = currentSettings.filename_template;
     selectMaxConcurrent.value = String(currentSettings.max_concurrent_downloads);
-    selectRateLimit.value = currentSettings.rate_limit;
+    syncRateLimitUI();
 
     applyLanguage(selectLanguage.value);
     applyTheme(currentSettings.theme);
@@ -1360,11 +1480,6 @@ minimizeTrayToggle.addEventListener("change", async () => {
   currentSettings = await invoke("save_settings", { settings: currentSettings });
 });
 
-selectCookiesBrowser.addEventListener("change", async () => {
-  currentSettings.cookies_browser = selectCookiesBrowser.value;
-  currentSettings = await invoke("save_settings", { settings: currentSettings });
-});
-
 clipboardMonitorToggle.addEventListener("change", async () => {
   currentSettings.clipboard_monitor_enabled = clipboardMonitorToggle.checked;
   setClipboardMonitorEnabled(currentSettings.clipboard_monitor_enabled);
@@ -1376,6 +1491,20 @@ sponsorblockToggle.addEventListener("change", async () => {
   currentSettings = await invoke("save_settings", { settings: currentSettings });
 });
 
+if (embedMetadataToggle) {
+  embedMetadataToggle.addEventListener("change", async () => {
+    currentSettings.embed_metadata = embedMetadataToggle.checked;
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+  });
+}
+
+if (selectFilenameTemplate) {
+  selectFilenameTemplate.addEventListener("change", async () => {
+    currentSettings.filename_template = selectFilenameTemplate.value;
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+  });
+}
+
 selectMaxConcurrent.addEventListener("change", async () => {
   currentSettings.max_concurrent_downloads = Math.min(
       5,
@@ -1385,10 +1514,42 @@ selectMaxConcurrent.addEventListener("change", async () => {
   pumpDownloadQueue();
 });
 
-selectRateLimit.addEventListener("change", async () => {
-  currentSettings.rate_limit = selectRateLimit.value;
-  currentSettings = await invoke("save_settings", { settings: currentSettings });
-});
+if (toggleRateLimit) {
+  toggleRateLimit.addEventListener("change", () => {
+    commitRateLimitSettings(toggleRateLimit.checked, inputRateLimit ? inputRateLimit.value : currentSettings.rate_limit);
+  });
+}
+
+if (inputRateLimit) {
+  inputRateLimit.addEventListener("change", () => {
+    commitRateLimitSettings(currentSettings.rate_limit_enabled, inputRateLimit.value);
+  });
+  inputRateLimit.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      inputRateLimit.blur();
+    }
+  });
+}
+
+if (toggleDownloadRateLimit) {
+  toggleDownloadRateLimit.addEventListener("change", () => {
+    commitRateLimitSettings(
+        toggleDownloadRateLimit.checked,
+        inputDownloadRateLimit ? inputDownloadRateLimit.value : currentSettings.rate_limit
+    );
+  });
+}
+
+if (inputDownloadRateLimit) {
+  inputDownloadRateLimit.addEventListener("change", () => {
+    commitRateLimitSettings(currentSettings.rate_limit_enabled, inputDownloadRateLimit.value);
+  });
+  inputDownloadRateLimit.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      inputDownloadRateLimit.blur();
+    }
+  });
+}
 
 btnOpenDownloadDir.addEventListener("click", () => {
   invoke("open_downloads_folder");
@@ -1405,6 +1566,7 @@ btnChangeDownloadDir.addEventListener("click", async () => {
     currentSettings.download_dir = selectedDir;
     currentSettings = await invoke("save_settings", { settings: currentSettings });
     settingsDownloadPath.textContent = currentSettings.download_dir;
+    if (typeof loadLibrary === "function") loadLibrary();
   }
 });
 
@@ -1449,6 +1611,7 @@ function renderHistory() {
             </div>
           </div>
           <div class="history-actions">
+            <button type="button" class="action-square-btn play-file-btn btn-history-play" data-path="${escapeHtml(item.output_path)}" title="${escapeHtml(t("play_file_title"))}">${ICON_PLAY}</button>
             <button type="button" class="action-square-btn btn-history-open" data-path="${escapeHtml(item.output_path)}" title="${escapeHtml(t("show_in_folder_title"))}">${ICON_FOLDER}</button>
             <button type="button" class="action-square-btn btn-history-del" data-id="${escapeHtml(item.id)}" title="${escapeHtml(t("remove_history_title"))}">${ICON_CANCEL}</button>
           </div>
@@ -1456,6 +1619,15 @@ function renderHistory() {
       `;
       })
       .join("");
+
+  historyListEl.querySelectorAll(".btn-history-play").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.dataset.path;
+      if (p) {
+        invoke("open_file", { path: p }).catch((err) => alert(String(err)));
+      }
+    });
+  });
 
   historyListEl.querySelectorAll(".btn-history-open").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1496,13 +1668,316 @@ btnClearHistory.addEventListener("click", async () => {
   await invoke("clear_history");
   allHistoryItems = [];
   renderHistory();
+  if (typeof renderLibrary === "function") {
+    renderLibrary();
+  }
+  if (typeof updateSidebarTooltips === "function") {
+    updateSidebarTooltips();
+  }
 });
 
 listen("history-updated", () => {
   loadHistory();
+  const libTab = document.getElementById("tab-library");
+  if (libTab && libTab.classList.contains("active")) {
+    loadLibrary();
+  }
 });
 
 loadHistory();
+
+// ==========================================
+// LIBRARY (KÜTÜPHANE) YÖNETİMİ
+// ==========================================
+const libraryGridEl = document.getElementById("library-grid");
+const librarySearchInput = document.getElementById("library-search-input");
+const btnLibraryRefresh = document.getElementById("btn-library-refresh");
+const btnLibraryOpenFolder = document.getElementById("btn-library-open-folder");
+const libFilterPills = document.querySelectorAll(".lib-filter-pill");
+
+const renameModal = document.getElementById("rename-modal");
+const renameInput = document.getElementById("rename-input");
+const renameExtSuffix = document.getElementById("rename-ext-suffix");
+const renameError = document.getElementById("rename-error");
+const btnRenameCancel = document.getElementById("btn-rename-cancel");
+const btnRenameSave = document.getElementById("btn-rename-save");
+
+const deleteModal = document.getElementById("delete-modal");
+const deleteModalDesc = document.getElementById("delete-modal-desc");
+const btnDeleteCancel = document.getElementById("btn-delete-cancel");
+const btnDeleteConfirm = document.getElementById("btn-delete-confirm");
+
+const ICON_EMPTY_LIBRARY = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
+
+let allLibraryItems = [];
+let activeLibraryFilter = "all";
+let librarySearchQuery = "";
+let renameTargetItem = null;
+let deleteTargetItem = null;
+
+const libraryThumbCache = new Map();
+const pendingThumbJobs = [];
+let activeThumbJobs = 0;
+let thumbRenderGeneration = 0;
+
+function pumpThumbnailQueue() {
+  while (activeThumbJobs < 3 && pendingThumbJobs.length > 0) {
+    const job = pendingThumbJobs.shift();
+    if (!job || job.generation !== thumbRenderGeneration) continue;
+    activeThumbJobs++;
+    invoke("get_library_thumbnail", { path: job.path })
+        .then((dataUri) => {
+          libraryThumbCache.set(job.path, dataUri);
+          if (job.generation === thumbRenderGeneration && job.imgEl.isConnected) {
+            job.imgEl.src = dataUri;
+            job.imgEl.style.display = "block";
+            if (job.placeholderEl) job.placeholderEl.style.display = "none";
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          activeThumbJobs = Math.max(0, activeThumbJobs - 1);
+          pumpThumbnailQueue();
+        });
+  }
+}
+
+function openRenameModal(item) {
+  renameTargetItem = item;
+  if (renameError) renameError.style.display = "none";
+  if (renameInput) {
+    renameInput.value = item.stem;
+  }
+  if (renameExtSuffix) {
+    renameExtSuffix.textContent = `.${item.ext.toLowerCase()}`;
+  }
+  if (renameModal) {
+    renameModal.style.display = "flex";
+    if (renameInput) {
+      renameInput.focus();
+      renameInput.select();
+    }
+  }
+}
+
+function closeRenameModal() {
+  renameTargetItem = null;
+  if (renameModal) renameModal.style.display = "none";
+}
+
+async function submitRename() {
+  if (!renameTargetItem || !renameInput) return;
+  const newStem = renameInput.value.trim();
+  if (!newStem) return;
+  if (btnRenameSave) btnRenameSave.disabled = true;
+  if (renameError) renameError.style.display = "none";
+
+  try {
+    const oldPath = renameTargetItem.path;
+    const updated = await invoke("rename_library_file", {
+      path: oldPath,
+      newStem,
+    });
+    if (libraryThumbCache.has(oldPath)) {
+      libraryThumbCache.set(updated.path, libraryThumbCache.get(oldPath));
+      libraryThumbCache.delete(oldPath);
+    }
+    const idx = allLibraryItems.findIndex((i) => i.path === oldPath);
+    if (idx !== -1) {
+      allLibraryItems[idx] = updated;
+    }
+    closeRenameModal();
+    renderLibrary();
+  } catch (err) {
+    if (renameError) {
+      renameError.textContent = String(err);
+      renameError.style.display = "block";
+    }
+  } finally {
+    if (btnRenameSave) btnRenameSave.disabled = false;
+  }
+}
+
+function openDeleteModal(item) {
+  deleteTargetItem = item;
+  if (deleteModalDesc) {
+    deleteModalDesc.textContent = t("delete_modal_desc").replace("{name}", item.name);
+  }
+  if (deleteModal) {
+    deleteModal.style.display = "flex";
+  }
+}
+
+function closeDeleteModal() {
+  deleteTargetItem = null;
+  if (deleteModal) deleteModal.style.display = "none";
+}
+
+async function confirmDelete() {
+  if (!deleteTargetItem) return;
+  const targetPath = deleteTargetItem.path;
+  if (btnDeleteConfirm) btnDeleteConfirm.disabled = true;
+
+  try {
+    await invoke("delete_library_file", { path: targetPath });
+    libraryThumbCache.delete(targetPath);
+    allLibraryItems = allLibraryItems.filter((i) => i.path !== targetPath);
+    closeDeleteModal();
+    renderLibrary();
+  } catch (err) {
+    closeDeleteModal();
+    alert(String(err));
+  } finally {
+    if (btnDeleteConfirm) btnDeleteConfirm.disabled = false;
+  }
+}
+
+function renderLibrary() {
+  if (!libraryGridEl) return;
+
+  thumbRenderGeneration++;
+  pendingThumbJobs.length = 0;
+
+  const query = librarySearchQuery.trim().toLowerCase();
+  const filtered = allLibraryItems.filter((item) => {
+    if (activeLibraryFilter !== "all" && item.kind !== activeLibraryFilter) return false;
+    if (query && !item.name.toLowerCase().includes(query) && !item.folder.toLowerCase().includes(query)) {
+      return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    libraryGridEl.innerHTML = `<div class="empty-queue-box library-empty"><div class="empty-state-icon">${ICON_EMPTY_LIBRARY}</div><span>${escapeHtml(t("empty_library"))}</span></div>`;
+    return;
+  }
+
+  libraryGridEl.innerHTML = filtered
+      .map((item, idx) => {
+        const cachedThumb = libraryThumbCache.get(item.path);
+        const placeholderIcon = item.kind === "video" ? ICON_VIDEO_PLACEHOLDER : ICON_AUDIO_PLACEHOLDER;
+        const dateStr = formatDate(item.modified_ms).split(" ")[0];
+        return `
+        <div class="library-card" data-idx="${idx}">
+          <div class="library-thumb" data-action="play" title="${escapeHtml(t("play_file_title"))}">
+            <img class="lib-thumb-img" src="${cachedThumb ? escapeHtml(cachedThumb) : ""}" alt="" style="display: ${cachedThumb ? "block" : "none"};" />
+            <div class="library-thumb-placeholder" style="display: ${cachedThumb ? "none" : "flex"};">${placeholderIcon}</div>
+            <span class="library-ext-pill">${escapeHtml(item.ext)}</span>
+            ${item.folder ? `<span class="library-folder-pill" title="${escapeHtml(item.folder)}">${escapeHtml(item.folder)}</span>` : ""}
+            <div class="library-thumb-overlay">
+              <div class="library-play-circle">${ICON_PLAY}</div>
+            </div>
+          </div>
+          <div class="library-card-body">
+            <div class="library-card-title" title="${escapeHtml(item.name)}">${escapeHtml(item.stem)}</div>
+            <div class="library-card-meta">${escapeHtml(item.size_label)}${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}</div>
+            <div class="library-card-actions">
+              <button type="button" class="lib-icon-btn play-btn" data-action="play" title="${escapeHtml(t("play_file_title"))}">${ICON_PLAY}</button>
+              <button type="button" class="lib-icon-btn" data-action="rename" title="${escapeHtml(t("rename_title"))}">${ICON_EDIT}</button>
+              <button type="button" class="lib-icon-btn" data-action="folder" title="${escapeHtml(t("show_in_folder_title"))}">${ICON_FOLDER}</button>
+              <button type="button" class="lib-icon-btn delete-btn" data-action="delete" title="${escapeHtml(t("delete_title"))}">${ICON_TRASH}</button>
+            </div>
+          </div>
+        </div>
+      `;
+      })
+      .join("");
+
+  const gen = thumbRenderGeneration;
+  libraryGridEl.querySelectorAll(".library-card").forEach((card) => {
+    const item = filtered[Number(card.dataset.idx)];
+    if (!item) return;
+
+    if (item.kind === "video" && !libraryThumbCache.has(item.path)) {
+      const imgEl = card.querySelector(".lib-thumb-img");
+      const placeholderEl = card.querySelector(".library-thumb-placeholder");
+      if (imgEl) {
+        pendingThumbJobs.push({ path: item.path, imgEl, placeholderEl, generation: gen });
+      }
+    }
+
+    card.querySelectorAll('[data-action="play"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        invoke("open_file", { path: item.path }).catch((err) => alert(String(err)));
+      });
+    });
+
+    const renameBtn = card.querySelector('[data-action="rename"]');
+    if (renameBtn) {
+      renameBtn.addEventListener("click", () => openRenameModal(item));
+    }
+
+    const folderBtn = card.querySelector('[data-action="folder"]');
+    if (folderBtn) {
+      folderBtn.addEventListener("click", () => {
+        invoke("reveal_file", { path: item.path }).catch((err) => alert(String(err)));
+      });
+    }
+
+    const delBtn = card.querySelector('[data-action="delete"]');
+    if (delBtn) {
+      delBtn.addEventListener("click", () => openDeleteModal(item));
+    }
+  });
+
+  pumpThumbnailQueue();
+}
+
+async function loadLibrary() {
+  try {
+    allLibraryItems = await invoke("list_library_files");
+    renderLibrary();
+  } catch (err) {
+    console.error("Library load error:", err);
+  }
+}
+
+libFilterPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    libFilterPills.forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    activeLibraryFilter = pill.dataset.filter;
+    renderLibrary();
+  });
+});
+
+if (librarySearchInput) {
+  librarySearchInput.addEventListener("input", () => {
+    librarySearchQuery = librarySearchInput.value;
+    renderLibrary();
+  });
+}
+
+if (btnLibraryRefresh) {
+  btnLibraryRefresh.addEventListener("click", loadLibrary);
+}
+
+if (btnLibraryOpenFolder) {
+  btnLibraryOpenFolder.addEventListener("click", () => {
+    invoke("open_downloads_folder");
+  });
+}
+
+if (btnRenameCancel) btnRenameCancel.addEventListener("click", closeRenameModal);
+if (btnRenameSave) btnRenameSave.addEventListener("click", submitRename);
+if (renameInput) {
+  renameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") submitRename();
+  });
+}
+if (renameModal) {
+  renameModal.addEventListener("click", (e) => {
+    if (e.target === renameModal) closeRenameModal();
+  });
+}
+
+if (btnDeleteCancel) btnDeleteCancel.addEventListener("click", closeDeleteModal);
+if (btnDeleteConfirm) btnDeleteConfirm.addEventListener("click", confirmDelete);
+if (deleteModal) {
+  deleteModal.addEventListener("click", (e) => {
+    if (e.target === deleteModal) closeDeleteModal();
+  });
+}
 
 // ==========================================
 // SANİYE ÇİZGİSİ (VIDEO TRIM SLIDER)
@@ -1771,9 +2246,58 @@ async function handleFetch() {
   }
 }
 
+function isHttpUrl(str) {
+  try {
+    const u = new URL(String(str).trim());
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
 btnFetch.addEventListener("click", handleFetch);
 urlInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleFetch();
+});
+
+requestAnimationFrame(() => {
+  if (urlInput) urlInput.focus();
+});
+
+urlInput.addEventListener("paste", () => {
+  setTimeout(() => {
+    const pasted = urlInput.value.trim();
+    if (isHttpUrl(pasted) && !btnFetch.disabled) {
+      handleFetch();
+    }
+  }, 0);
+});
+
+document.addEventListener("paste", (e) => {
+  const activeTag = document.activeElement ? document.activeElement.tagName : "";
+  if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+  const downloadTab = document.getElementById("tab-download");
+  if (!downloadTab || !downloadTab.classList.contains("active")) return;
+
+  const pasted = (e.clipboardData && e.clipboardData.getData("text") || "").trim();
+  if (isHttpUrl(pasted)) {
+    e.preventDefault();
+    urlInput.value = pasted;
+    if (!btnFetch.disabled) {
+      handleFetch();
+    }
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+  const activeTag = document.activeElement ? document.activeElement.tagName : "";
+  if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+  const tabMap = { "1": "download", "2": "convert", "3": "library", "4": "history", "5": "settings" };
+  if (tabMap[e.key]) {
+    e.preventDefault();
+    switchTab(tabMap[e.key]);
+  }
 });
 
 // ==========================================
@@ -2179,7 +2703,9 @@ function setCardRetryState(card, message) {
   card.classList.add("finished");
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
-  const actionBtn = card.querySelector(".action-square-btn");
+  const actionBtn = card.querySelector(".queue-main-action") || card.querySelector(".action-square-btn");
+  const playBtn = card.querySelector(".play-file-btn");
+  if (playBtn) playBtn.style.display = "none";
 
   fill.style.width = "0%";
   fill.style.background = "#ef4444";
@@ -2231,14 +2757,25 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
       <div class="queue-sub">${escapeHtml(t("queued_waiting"))}</div>
     </div>
-    <button type="button" class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
+    <div class="queue-card-actions">
+      <button type="button" class="action-square-btn play-file-btn" style="display: none;" title="${escapeHtml(t("play_file_title"))}">${ICON_PLAY}</button>
+      <button type="button" class="action-square-btn queue-main-action" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
+    </div>
   `;
 
-  const actionBtn = card.querySelector(".action-square-btn");
+  const actionBtn = card.querySelector(".queue-main-action");
+  const playBtn = card.querySelector(".play-file-btn");
   const btnMoveUp = card.querySelector(".btn-move-up");
   const btnMoveDown = card.querySelector(".btn-move-down");
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
+
+  playBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (card.dataset.outputPath) {
+      invoke("open_file", { path: card.dataset.outputPath }).catch((err) => alert(String(err)));
+    }
+  });
 
   btnMoveUp.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2257,7 +2794,9 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
     card.dataset.state = "running";
     card.dataset.pausing = "0";
     card.dataset.hasSlot = "1";
+    card.dataset.outputPath = "";
     card.classList.remove("finished");
+    playBtn.style.display = "none";
 
     fill.classList.remove("done");
     fill.style.background = "";
@@ -2313,7 +2852,11 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
   actionBtn.addEventListener("click", () => {
     const state = card.dataset.state;
     if (state === "done") {
-      invoke("open_downloads_folder");
+      if (card.dataset.outputPath) {
+        invoke("reveal_file", { path: card.dataset.outputPath }).catch(() => invoke("open_downloads_folder"));
+      } else {
+        invoke("open_downloads_folder");
+      }
     } else if (state === "retry") {
       enqueueJob();
     } else if (state === "queued" || state === "paused") {
@@ -2335,18 +2878,20 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
 }
 
 listen("download-progress", (event) => {
-  const { id, status, percent, message } = event.payload;
+  const { id, status, percent, message, output_path } = event.payload;
   const card = document.getElementById(`queue-${id}`);
   if (!card) return;
 
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
-  const actionBtn = card.querySelector(".action-square-btn");
+  const actionBtn = card.querySelector(".queue-main-action") || card.querySelector(".action-square-btn");
+  const playBtn = card.querySelector(".play-file-btn");
 
   if (status === "done") {
     batchCompletedCount++;
     releaseDownloadSlot(card);
     card.dataset.state = "done";
+    card.dataset.outputPath = output_path || "";
     card.classList.add("finished");
     fill.style.width = "100%";
     fill.classList.add("done");
@@ -2354,8 +2899,11 @@ listen("download-progress", (event) => {
     sub.textContent = t("done_saved");
     actionBtn.classList.remove("retry-btn");
     actionBtn.classList.add("done-btn");
-    actionBtn.title = t("open_folder_title");
+    actionBtn.title = output_path ? t("show_in_folder_title") : t("open_folder_title");
     actionBtn.innerHTML = ICON_DONE;
+    if (playBtn && output_path) {
+      playBtn.style.display = "flex";
+    }
     updateCancelAllVisibility();
     checkQueueCompletion();
   } else if (status === "cancelled") {
@@ -2509,6 +3057,8 @@ const btnConvertLabel = document.getElementById("btn-convert-label");
 const convertQueueList = document.getElementById("convert-queue-list");
 const btnClearConvertFinished = document.getElementById("btn-clear-convert-finished");
 
+const stagedFileSizes = new Map();
+
 function renderStagedFiles() {
   if (stagedConvertFiles.length === 0) {
     stagedFilesList.style.display = "none";
@@ -2531,11 +3081,13 @@ function renderStagedFiles() {
       .map((filePath, idx) => {
         const fileName = filePath.split(/[\\/]/).pop();
         const ext = fileName.includes(".") ? fileName.split(".").pop() : "FILE";
+        const sizeStr = stagedFileSizes.get(filePath) || "";
         return `
         <div class="staged-file-item">
           <div class="staged-file-info">
             <span class="file-ext-badge">${escapeHtml(ext)}</span>
             <span class="staged-file-name" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
+            ${sizeStr ? `<span class="staged-file-size">${escapeHtml(sizeStr)}</span>` : ""}
           </div>
           <button type="button" class="staged-remove-btn" data-index="${idx}" title="${escapeHtml(t("remove_file_title"))}">${ICON_CANCEL}</button>
         </div>
@@ -2556,12 +3108,25 @@ function addFilesToStage(paths) {
   if (!paths || paths.length === 0) return;
   switchTab("convert");
 
+  const added = [];
   paths.forEach((p) => {
     if (!stagedConvertFiles.includes(p)) {
       stagedConvertFiles.push(p);
+      added.push(p);
     }
   });
   renderStagedFiles();
+
+  if (added.length > 0) {
+    invoke("get_file_sizes", { paths: added })
+        .then((sizes) => {
+          if (sizes && typeof sizes === "object") {
+            Object.entries(sizes).forEach(([p, label]) => stagedFileSizes.set(p, label));
+            renderStagedFiles();
+          }
+        })
+        .catch(() => {});
+  }
 }
 
 const MAX_CONCURRENT_CONVERTS = 2;
@@ -2628,12 +3193,23 @@ function createConvertCard(filePath, targetFormat, quality, insertAnchor = null)
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
       <div class="queue-sub">${escapeHtml(t("queued_waiting"))}</div>
     </div>
-    <button type="button" class="action-square-btn" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
+    <div class="queue-card-actions">
+      <button type="button" class="action-square-btn play-file-btn" style="display: none;" title="${escapeHtml(t("play_file_title"))}">${ICON_PLAY}</button>
+      <button type="button" class="action-square-btn queue-main-action" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
+    </div>
   `;
 
-  const actionBtn = card.querySelector(".action-square-btn");
+  const actionBtn = card.querySelector(".queue-main-action");
+  const playBtn = card.querySelector(".play-file-btn");
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
+
+  playBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (card.dataset.outputPath) {
+      invoke("open_file", { path: card.dataset.outputPath }).catch((err) => alert(String(err)));
+    }
+  });
 
   const startNow = () => {
     const taskId = `cv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -2643,6 +3219,7 @@ function createConvertCard(filePath, targetFormat, quality, insertAnchor = null)
     card.dataset.hasConvertSlot = "1";
     card.dataset.outputPath = "";
     card.classList.remove("finished");
+    playBtn.style.display = "none";
 
     fill.classList.remove("done");
     fill.style.background = "";
@@ -2714,10 +3291,9 @@ btnStartConvert.addEventListener("click", () => {
   renderStagedFiles();
 
   const targetFormat = selectedConvertFormat;
-  const quality =
-      targetFormat === "MP3" || targetFormat === "WAV"
-          ? "Same quality"
-          : convertQualitySelect.value;
+  const quality = NO_QUALITY_CONVERT_FORMATS.has(targetFormat)
+      ? "Same quality"
+      : convertQualitySelect.value;
 
   const emptyBox = convertQueueList.querySelector(".empty-queue-box");
   if (emptyBox) emptyBox.remove();
@@ -2735,7 +3311,8 @@ listen("convert-progress", (event) => {
 
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
-  const actionBtn = card.querySelector(".action-square-btn");
+  const actionBtn = card.querySelector(".queue-main-action") || card.querySelector(".action-square-btn");
+  const playBtn = card.querySelector(".play-file-btn");
 
   if (status === "done") {
     card.dataset.state = "done";
@@ -2750,6 +3327,9 @@ listen("convert-progress", (event) => {
     actionBtn.classList.add("done-btn");
     actionBtn.title = t("show_in_folder_title");
     actionBtn.innerHTML = ICON_DONE;
+    if (playBtn && output_path) {
+      playBtn.style.display = "flex";
+    }
   } else if (status === "cancelled") {
     card.dataset.state = "retry";
     releaseConvertSlot(card);

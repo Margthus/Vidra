@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -13,6 +15,7 @@ use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, WindowEvent, Wry,
 };
 use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -107,6 +110,7 @@ struct DownloadProgress {
     speed: String,
     eta: String,
     message: String,
+    output_path: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -126,10 +130,6 @@ fn default_theme() -> String {
     "system".to_string()
 }
 
-fn default_cookies_browser() -> String {
-    "none".to_string()
-}
-
 fn default_true() -> bool {
     true
 }
@@ -139,7 +139,54 @@ fn default_max_concurrent() -> u8 {
 }
 
 fn default_rate_limit() -> String {
-    "unlimited".to_string()
+    "5M".to_string()
+}
+
+fn default_filename_template() -> String {
+    "title".to_string()
+}
+
+fn normalize_filename_template(val: &str) -> String {
+    match val.trim() {
+        "channel_title" => "channel_title".to_string(),
+        "date_title" => "date_title".to_string(),
+        _ => default_filename_template(),
+    }
+}
+
+fn ytdlp_title_template(template_id: &str) -> &'static str {
+    match template_id {
+        "channel_title" => "%(uploader,channel)s - %(title)s",
+        "date_title" => "%(upload_date>%Y-%m-%d)s - %(title)s",
+        _ => "%(title)s",
+    }
+}
+
+fn platform_bin_name(name: &str) -> String {
+    #[cfg(windows)]
+    {
+        format!("{}.exe", name)
+    }
+    #[cfg(not(windows))]
+    {
+        name.to_string()
+    }
+}
+
+fn make_executable(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(meta) = std::fs::metadata(path) {
+            let mut perms = meta.permissions();
+            perms.set_mode(0o755);
+            let _ = std::fs::set_permissions(path, perms);
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
 }
 
 fn normalize_max_concurrent(val: u8) -> u8 {
@@ -147,30 +194,37 @@ fn normalize_max_concurrent(val: u8) -> u8 {
 }
 
 fn normalize_rate_limit(val: &str) -> String {
-    let trimmed = val.trim();
-    if matches!(trimmed, "1M" | "2M" | "5M" | "10M" | "25M") {
-        trimmed.to_string()
+    let trimmed = val.trim().to_uppercase();
+    if trimmed.is_empty() || trimmed == "UNLIMITED" {
+        return default_rate_limit();
+    }
+    let (num_str, suffix) = if let Some(s) = trimmed.strip_suffix("MB/S") {
+        (s.trim(), "M")
+    } else if let Some(s) = trimmed.strip_suffix("KB/S") {
+        (s.trim(), "K")
+    } else if let Some(s) = trimmed.strip_suffix('M') {
+        (s.trim(), "M")
+    } else if let Some(s) = trimmed.strip_suffix('K') {
+        (s.trim(), "K")
     } else {
-        default_rate_limit()
-    }
-}
+        (trimmed.as_str(), "M")
+    };
 
-fn is_valid_cookies_browser(browser: &str) -> bool {
-    matches!(
-        browser,
-        "none" | "chrome" | "edge" | "firefox" | "brave" | "opera"
-    )
-}
-
-fn append_cookies_browser_args(args: &mut Vec<String>, browser: &str) {
-    if browser != "none" {
-        args.push("--cookies-from-browser".to_string());
-        args.push(browser.to_string());
+    if let Ok(parsed) = num_str.replace(',', ".").parse::<f64>() {
+        if parsed.is_finite() && parsed > 0.0 {
+            let clamped = parsed.clamp(0.1, 1000.0);
+            if clamped.fract().abs() < 1e-6 {
+                return format!("{:.0}{}", clamped, suffix);
+            } else {
+                return format!("{:.1}{}", clamped, suffix);
+            }
+        }
     }
+    default_rate_limit()
 }
 
 fn append_js_runtime_args(args: &mut Vec<String>, bin_dir: &Path) {
-    let deno_bin = bin_dir.join("deno.exe");
+    let deno_bin = bin_dir.join(platform_bin_name("deno"));
     if deno_bin.exists() {
         args.push("--js-runtimes".to_string());
         args.push(format!("deno:{}", bin_dir.to_string_lossy()));
@@ -185,8 +239,6 @@ pub struct AppSettings {
     pub language: String,
     #[serde(default = "default_theme")]
     pub theme: String,
-    #[serde(default = "default_cookies_browser")]
-    pub cookies_browser: String,
     #[serde(default)]
     pub clipboard_monitor_enabled: bool,
     #[serde(default = "default_true")]
@@ -195,8 +247,14 @@ pub struct AppSettings {
     pub sponsorblock_enabled: bool,
     #[serde(default = "default_max_concurrent")]
     pub max_concurrent_downloads: u8,
+    #[serde(default)]
+    pub rate_limit_enabled: bool,
     #[serde(default = "default_rate_limit")]
     pub rate_limit: String,
+    #[serde(default = "default_true")]
+    pub embed_metadata: bool,
+    #[serde(default = "default_filename_template")]
+    pub filename_template: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -249,12 +307,10 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                 if !matches!(parsed.theme.as_str(), "dark" | "light" | "system") {
                     parsed.theme = default_theme();
                 }
-                if !is_valid_cookies_browser(&parsed.cookies_browser) {
-                    parsed.cookies_browser = default_cookies_browser();
-                }
                 parsed.max_concurrent_downloads =
                     normalize_max_concurrent(parsed.max_concurrent_downloads);
                 parsed.rate_limit = normalize_rate_limit(&parsed.rate_limit);
+                parsed.filename_template = normalize_filename_template(&parsed.filename_template);
                 return parsed;
             }
         }
@@ -265,12 +321,14 @@ fn read_settings(app: &AppHandle) -> AppSettings {
         convert_to_download_dir: false,
         language: default_language(),
         theme: default_theme(),
-        cookies_browser: default_cookies_browser(),
         clipboard_monitor_enabled: false,
         minimize_to_tray: true,
         sponsorblock_enabled: false,
         max_concurrent_downloads: default_max_concurrent(),
+        rate_limit_enabled: false,
         rate_limit: default_rate_limit(),
+        embed_metadata: true,
+        filename_template: default_filename_template(),
     }
 }
 
@@ -327,11 +385,9 @@ async fn read_clipboard_text() -> Result<String, String> {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<AppSettings, String> {
-    if !is_valid_cookies_browser(&settings.cookies_browser) {
-        return Err("Unsupported browser for cookie import.".to_string());
-    }
     settings.max_concurrent_downloads = normalize_max_concurrent(settings.max_concurrent_downloads);
     settings.rate_limit = normalize_rate_limit(&settings.rate_limit);
+    settings.filename_template = normalize_filename_template(&settings.filename_template);
 
     write_settings(&app, &settings)?;
 
@@ -373,6 +429,14 @@ fn handle_queue_finished(app: AppHandle, completed_count: usize, action: String)
                     cmd.creation_flags(CREATE_NO_WINDOW);
                     let _ = cmd.spawn();
                 }
+                #[cfg(target_os = "macos")]
+                {
+                    let _ = Command::new("pmset").arg("sleepnow").spawn();
+                }
+                #[cfg(target_os = "linux")]
+                {
+                    let _ = Command::new("systemctl").arg("suspend").spawn();
+                }
             });
         }
         "shutdown" => {
@@ -383,6 +447,16 @@ fn handle_queue_finished(app: AppHandle, completed_count: usize, action: String)
                 cmd.args(["/s", "/t", "45"]);
                 cmd.creation_flags(CREATE_NO_WINDOW);
                 let _ = cmd.spawn();
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let _ = Command::new("osascript")
+                    .args(["-e", "tell app \"System Events\" to shut down"])
+                    .spawn();
+            }
+            #[cfg(target_os = "linux")]
+            {
+                let _ = Command::new("shutdown").args(["-h", "+1"]).spawn();
             }
         }
         _ => {}
@@ -397,6 +471,10 @@ fn cancel_shutdown() -> Result<(), String> {
         cmd.arg("/a");
         cmd.creation_flags(CREATE_NO_WINDOW);
         let _ = cmd.output();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = Command::new("shutdown").arg("-c").output();
     }
     Ok(())
 }
@@ -421,7 +499,7 @@ fn clear_history(app: AppHandle) -> Result<(), String> {
 
 pub fn resolve_binary(app: &AppHandle, name: &str) -> PathBuf {
     if let Ok(dir) = get_bin_dir(app) {
-        let local_exe = dir.join(format!("{}.exe", name));
+        let local_exe = dir.join(platform_bin_name(name));
         if local_exe.exists() {
             return local_exe;
         }
@@ -479,7 +557,7 @@ async fn check_engines(app: AppHandle) -> Result<EngineStatus, String> {
     let bin_dir = get_bin_dir(&app)?;
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
-    let deno_bin = bin_dir.join("deno.exe");
+    let deno_bin = bin_dir.join(platform_bin_name("deno"));
 
     tokio::task::spawn_blocking(move || {
         let ytdlp_ver = check_command_version(&ytdlp_bin, "--version");
@@ -516,7 +594,7 @@ async fn check_ytdlp_update(app: AppHandle) -> Result<YtdlpUpdateInfo, String> {
     }
 
     let client = reqwest::Client::builder()
-        .user_agent("Vidra-App/0.4.0")
+        .user_agent("Vidra-App/0.5.0")
         .timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| e.to_string())?;
@@ -627,7 +705,18 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
     let bin_dir = get_bin_dir(&app)?;
     let status = check_engines(app.clone()).await?;
 
-    if !status.ytdlp_ready || force_update {
+    let should_download_ytdlp = if !status.ytdlp_ready {
+        true
+    } else if force_update {
+        check_ytdlp_update(app.clone())
+            .await
+            .map(|info| info.update_available)
+            .unwrap_or(false)
+    } else {
+        false
+    };
+
+    if should_download_ytdlp {
         let _ = app.emit(
             "engine-progress",
             EngineProgress {
@@ -637,8 +726,14 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             },
         );
 
-        let ytdlp_dest = bin_dir.join("yt-dlp.exe");
-        let ytdlp_url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
+        let ytdlp_dest = bin_dir.join(platform_bin_name("yt-dlp"));
+        let ytdlp_url = if cfg!(windows) {
+            "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+        } else if cfg!(target_os = "macos") {
+            "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos"
+        } else {
+            "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+        };
 
         if let Err(e) =
             download_file_with_progress(&app, ytdlp_url, &ytdlp_dest, "ytdlp", "yt-dlp").await
@@ -653,6 +748,7 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             );
             return Err(e);
         }
+        make_executable(&ytdlp_dest);
     }
 
     if !status.ffmpeg_ready {
@@ -665,42 +761,98 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             },
         );
 
-        let zip_path = bin_dir.join("ffmpeg_temp.zip");
-        let ffmpeg_dest = bin_dir.join("ffmpeg.exe");
-        let ffmpeg_url =
-            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
+        let ffmpeg_bin_name = platform_bin_name("ffmpeg");
+        let ffmpeg_dest = bin_dir.join(&ffmpeg_bin_name);
 
-        download_file_with_progress(&app, ffmpeg_url, &zip_path, "ffmpeg", "FFmpeg").await?;
+        if cfg!(target_os = "linux") {
+            let tar_path = bin_dir.join("ffmpeg_temp.tar.xz");
+            let ffmpeg_url =
+                "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz";
+            download_file_with_progress(&app, ffmpeg_url, &tar_path, "ffmpeg", "FFmpeg").await?;
 
-        let _ = app.emit(
-            "engine-progress",
-            EngineProgress {
-                target: "ffmpeg".to_string(),
-                state: "downloading".to_string(),
-                text: "Extracting FFmpeg...".to_string(),
-            },
-        );
+            let _ = app.emit(
+                "engine-progress",
+                EngineProgress {
+                    target: "ffmpeg".to_string(),
+                    state: "downloading".to_string(),
+                    text: "Extracting FFmpeg...".to_string(),
+                },
+            );
 
-        let zip_clone = zip_path.clone();
-        let dest_clone = ffmpeg_dest.clone();
+            let tar_clone = tar_path.clone();
+            let bin_clone = bin_dir.clone();
+            let dest_clone = ffmpeg_dest.clone();
 
-        tokio::task::spawn_blocking(move || -> Result<(), String> {
-            let file = std::fs::File::open(&zip_clone).map_err(|e| e.to_string())?;
-            let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
-
-            for i in 0..archive.len() {
-                let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-                if entry.name().ends_with("bin/ffmpeg.exe") {
-                    let mut out = std::fs::File::create(&dest_clone).map_err(|e| e.to_string())?;
-                    std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
-                    break;
+            tokio::task::spawn_blocking(move || -> Result<(), String> {
+                let status = Command::new("tar")
+                    .args([
+                        "-xf",
+                        &tar_clone.to_string_lossy(),
+                        "--wildcards",
+                        "--strip-components=2",
+                        "-C",
+                        &bin_clone.to_string_lossy(),
+                        "*/bin/ffmpeg",
+                    ])
+                    .stdin(Stdio::null())
+                    .status()
+                    .map_err(|e| e.to_string())?;
+                let _ = std::fs::remove_file(&tar_clone);
+                if !status.success() {
+                    return Err("Failed to extract FFmpeg archive.".to_string());
                 }
-            }
-            let _ = std::fs::remove_file(&zip_clone);
-            Ok(())
-        })
+                make_executable(&dest_clone);
+                Ok(())
+            })
             .await
             .map_err(|e| e.to_string())??;
+        } else {
+            let zip_path = bin_dir.join("ffmpeg_temp.zip");
+            let ffmpeg_url = if cfg!(windows) {
+                "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+            } else {
+                "https://evermeet.cx/ffmpeg/getrelease/zip"
+            };
+
+            download_file_with_progress(&app, ffmpeg_url, &zip_path, "ffmpeg", "FFmpeg").await?;
+
+            let _ = app.emit(
+                "engine-progress",
+                EngineProgress {
+                    target: "ffmpeg".to_string(),
+                    state: "downloading".to_string(),
+                    text: "Extracting FFmpeg...".to_string(),
+                },
+            );
+
+            let zip_clone = zip_path.clone();
+            let dest_clone = ffmpeg_dest.clone();
+            let target_suffix = ffmpeg_bin_name.clone();
+
+            tokio::task::spawn_blocking(move || -> Result<(), String> {
+                let file = std::fs::File::open(&zip_clone).map_err(|e| e.to_string())?;
+                let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+
+                for i in 0..archive.len() {
+                    let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+                    let name = entry.name();
+                    if name.eq_ignore_ascii_case(&target_suffix)
+                        || name.ends_with(&format!("/{}", target_suffix))
+                        || name.ends_with(&format!("\\{}", target_suffix))
+                    {
+                        let mut out =
+                            std::fs::File::create(&dest_clone).map_err(|e| e.to_string())?;
+                        std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                        break;
+                    }
+                }
+                let _ = std::fs::remove_file(&zip_clone);
+                make_executable(&dest_clone);
+                Ok(())
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+        }
     }
 
     if !status.deno_ready {
@@ -714,9 +866,17 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
         );
 
         let zip_path = bin_dir.join("deno_temp.zip");
-        let deno_dest = bin_dir.join("deno.exe");
-        let deno_url =
-            "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
+        let deno_bin_name = platform_bin_name("deno");
+        let deno_dest = bin_dir.join(&deno_bin_name);
+        let deno_url = if cfg!(windows) {
+            "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+        } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            "https://github.com/denoland/deno/releases/latest/download/deno-aarch64-apple-darwin.zip"
+        } else if cfg!(target_os = "macos") {
+            "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-apple-darwin.zip"
+        } else {
+            "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip"
+        };
 
         if let Err(e) =
             download_file_with_progress(&app, deno_url, &zip_path, "deno", "Deno").await
@@ -743,6 +903,7 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
 
         let zip_clone = zip_path.clone();
         let dest_clone = deno_dest.clone();
+        let target_suffix = deno_bin_name.clone();
 
         tokio::task::spawn_blocking(move || -> Result<(), String> {
             let file = std::fs::File::open(&zip_clone).map_err(|e| e.to_string())?;
@@ -751,9 +912,9 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             for i in 0..archive.len() {
                 let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
                 let name = entry.name();
-                if name.eq_ignore_ascii_case("deno.exe")
-                    || name.ends_with("/deno.exe")
-                    || name.ends_with("\\deno.exe")
+                if name.eq_ignore_ascii_case(&target_suffix)
+                    || name.ends_with(&format!("/{}", target_suffix))
+                    || name.ends_with(&format!("\\{}", target_suffix))
                 {
                     let mut out = std::fs::File::create(&dest_clone).map_err(|e| e.to_string())?;
                     std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
@@ -761,10 +922,11 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
                 }
             }
             let _ = std::fs::remove_file(&zip_clone);
+            make_executable(&dest_clone);
             Ok(())
         })
-            .await
-            .map_err(|e| e.to_string())??;
+        .await
+        .map_err(|e| e.to_string())??;
     }
 
     check_engines(app).await
@@ -879,14 +1041,12 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
 
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let bin_dir = get_bin_dir(&app)?;
-    let cookies_browser = read_settings(&app).cookies_browser;
 
     tokio::task::spawn_blocking(move || -> Result<VideoInfo, String> {
         let mut cmd = Command::new(&ytdlp_bin);
         cmd.args(["--flat-playlist", "--dump-single-json", "--no-warnings"]);
         let mut args = Vec::new();
         append_js_runtime_args(&mut args, &bin_dir);
-        append_cookies_browser_args(&mut args, &cookies_browser);
         cmd.args(args)
             .arg(&trimmed)
             .env("PYTHONUTF8", "1")
@@ -1187,9 +1347,11 @@ async fn start_download(
         Some(folder) => base_downloads_dir.join(sanitize_folder_name(folder)),
         None => base_downloads_dir,
     };
-    let cookies_browser = settings.cookies_browser;
     let sponsorblock_enabled = settings.sponsorblock_enabled;
+    let rate_limit_enabled = settings.rate_limit_enabled;
     let rate_limit = settings.rate_limit;
+    let embed_metadata = settings.embed_metadata;
+    let filename_template = settings.filename_template;
     std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
     let pids_map = state.pids.clone();
 
@@ -1221,15 +1383,17 @@ async fn start_download(
             _ => String::new(),
         };
 
+        let title_tpl = ytdlp_title_template(&filename_template);
         let output_template = if is_trimmed {
             format!(
-                "{}%(title)s [{}-{}].%(ext)s",
+                "{}{} [{}-{}].%(ext)s",
                 index_prefix,
+                title_tpl,
                 format_filename_ts(start_sec.unwrap()),
                 format_filename_ts(end_sec.unwrap())
             )
         } else {
-            format!("{}%(title)s.%(ext)s", index_prefix)
+            format!("{}{}.%(ext)s", index_prefix, title_tpl)
         };
 
         let mut args: Vec<String> = vec![
@@ -1267,9 +1431,16 @@ async fn start_download(
             args.push("sponsor,selfpromo,intro,outro".to_string());
         }
 
-        if rate_limit != "unlimited" {
+        if rate_limit_enabled && !rate_limit.is_empty() && rate_limit != "unlimited" {
             args.push("--limit-rate".to_string());
             args.push(rate_limit);
+        }
+
+        if embed_metadata {
+            args.push("--embed-metadata".to_string());
+            if !format.eq_ignore_ascii_case("wav") {
+                args.push("--embed-thumbnail".to_string());
+            }
         }
 
         if mode == "audio" {
@@ -1296,7 +1467,6 @@ async fn start_download(
         }
 
         append_js_runtime_args(&mut args, &bin_dir);
-        append_cookies_browser_args(&mut args, &cookies_browser);
         args.push(url);
 
         let mut cmd = Command::new(&ytdlp_bin);
@@ -1359,6 +1529,7 @@ async fn start_download(
                                                 speed: String::new(),
                                                 eta: String::new(),
                                                 message: format!("{:.0}%", pct),
+                                                output_path: String::new(),
                                             },
                                         );
                                     }
@@ -1399,6 +1570,7 @@ async fn start_download(
                         speed,
                         eta,
                         message: parts.join(" · "),
+                        output_path: String::new(),
                     },
                 );
             } else if trimmed.starts_with("[youtube]") || trimmed.starts_with("[info]") {
@@ -1411,6 +1583,7 @@ async fn start_download(
                         speed: String::new(),
                         eta: String::new(),
                         message: "Resolving video streams...".to_string(),
+                        output_path: String::new(),
                     },
                 );
             } else if trimmed.starts_with("[Merger]") || trimmed.starts_with("[ExtractAudio]") {
@@ -1423,6 +1596,7 @@ async fn start_download(
                         speed: String::new(),
                         eta: String::new(),
                         message: "Merging & converting with FFmpeg...".to_string(),
+                        output_path: String::new(),
                     },
                 );
             }
@@ -1442,10 +1616,12 @@ async fn start_download(
                     speed: String::new(),
                     eta: String::new(),
                     message: "Cancelled".to_string(),
+                    output_path: String::new(),
                 },
             );
         } else if status.success() {
             let saved_path = read_logged_output_path(&filepath_log, &target_dir);
+            let saved_path_str = saved_path.to_string_lossy().to_string();
 
             let size_label = std::fs::metadata(&saved_path)
                 .ok()
@@ -1476,7 +1652,7 @@ async fn start_download(
                     kind: "download".to_string(),
                     title,
                     detail: badge,
-                    output_path: saved_path.to_string_lossy().to_string(),
+                    output_path: saved_path_str.clone(),
                     timestamp_ms: now_millis(),
                 },
             );
@@ -1490,6 +1666,7 @@ async fn start_download(
                     speed: String::new(),
                     eta: String::new(),
                     message: "Done · saved to folder".to_string(),
+                    output_path: saved_path_str,
                 },
             );
         } else {
@@ -1508,6 +1685,7 @@ async fn start_download(
                     } else {
                         last_err
                     },
+                    output_path: String::new(),
                 },
             );
         }
@@ -1774,6 +1952,26 @@ async fn start_conversion(
             "wav" => {
                 args.extend(["-vn".into(), "-c:a".into(), "pcm_s16le".into()]);
             }
+            "m4a" => {
+                args.extend([
+                    "-vn".into(),
+                    "-c:a".into(),
+                    "aac".into(),
+                    "-b:a".into(),
+                    "192k".into(),
+                ]);
+            }
+            "flac" => {
+                args.extend(["-vn".into(), "-c:a".into(), "flac".into()]);
+            }
+            "gif" => {
+                args.extend([
+                    "-vf".into(),
+                    "fps=15,scale='min(640,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse".into(),
+                    "-loop".into(),
+                    "0".into(),
+                ]);
+            }
             _ => {}
         }
 
@@ -1931,9 +2129,11 @@ fn kill_pid(pid: u32) {
         cmd.creation_flags(CREATE_NO_WINDOW);
         let _ = cmd.output();
     }
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     {
-        let _ = pid;
+        let _ = Command::new("kill")
+            .args(["-9", &pid.to_string()])
+            .output();
     }
 }
 
@@ -1969,16 +2169,30 @@ fn open_downloads_folder(app: AppHandle) -> Result<(), String> {
             .spawn()
             .map_err(|e| e.to_string())?;
     }
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&downloads_dir)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        Command::new("xdg-open")
+            .arg(&downloads_dir)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
 #[tauri::command]
 fn reveal_file(path: String) -> Result<(), String> {
+    let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let target = Path::new(clean_path);
+
     #[cfg(windows)]
     {
-        let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
-        let target = Path::new(clean_path);
-
         if target.is_file() {
             Command::new("explorer")
                 .raw_arg(format!("/select,\"{}\"", clean_path))
@@ -2002,7 +2216,328 @@ fn reveal_file(path: String) -> Result<(), String> {
             return Err("File or folder no longer exists.".to_string());
         }
     }
+    #[cfg(target_os = "macos")]
+    {
+        if target.is_file() {
+            Command::new("open")
+                .args(["-R", clean_path])
+                .spawn()
+                .map_err(|e| e.to_string())?;
+        } else if target.is_dir() {
+            Command::new("open")
+                .arg(clean_path)
+                .spawn()
+                .map_err(|e| e.to_string())?;
+        } else if let Some(parent) = target.parent().filter(|p| p.exists()) {
+            Command::new("open")
+                .arg(parent)
+                .spawn()
+                .map_err(|e| e.to_string())?;
+        } else {
+            return Err("File or folder no longer exists.".to_string());
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let open_target = if target.is_file() {
+            target.parent().unwrap_or(target)
+        } else if target.is_dir() {
+            target
+        } else if let Some(parent) = target.parent().filter(|p| p.exists()) {
+            parent
+        } else {
+            return Err("File or folder no longer exists.".to_string());
+        };
+        Command::new("xdg-open")
+            .arg(open_target)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
     Ok(())
+}
+
+#[tauri::command]
+fn open_file(app: AppHandle, path: String) -> Result<(), String> {
+    let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let target = Path::new(clean_path);
+    if !target.exists() {
+        return Err("File no longer exists.".to_string());
+    }
+    app.opener()
+        .open_path(clean_path, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_file_sizes(paths: Vec<String>) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for p in paths {
+        let clean = p.strip_prefix(r"\\?\").unwrap_or(&p);
+        if let Ok(meta) = std::fs::metadata(clean) {
+            if meta.is_file() && meta.len() > 0 {
+                map.insert(p, format_bytes(meta.len()));
+            }
+        }
+    }
+    map
+}
+
+#[derive(Serialize, Clone)]
+pub struct LibraryItem {
+    pub path: String,
+    pub name: String,
+    pub stem: String,
+    pub ext: String,
+    pub kind: String,
+    pub folder: String,
+    pub size_label: String,
+    pub modified_ms: u64,
+}
+
+fn classify_media_ext(ext_lower: &str) -> Option<&'static str> {
+    match ext_lower {
+        "mp4" | "mkv" | "webm" | "mov" | "avi" | "flv" | "wmv" | "m4v" => Some("video"),
+        "mp3" | "m4a" | "wav" | "flac" | "ogg" | "aac" | "opus" => Some("audio"),
+        _ => None,
+    }
+}
+
+fn build_library_item(path: &Path, root_dir: &Path) -> Option<LibraryItem> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let ext_raw = path.extension()?.to_str()?;
+    let ext_lower = ext_raw.to_ascii_lowercase();
+    let kind = classify_media_ext(&ext_lower)?;
+
+    let name = path.file_name()?.to_str()?.to_string();
+    let stem = path.file_stem()?.to_str()?.to_string();
+    let modified_ms = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+
+    let folder = path
+        .parent()
+        .and_then(|p| p.strip_prefix(root_dir).ok())
+        .map(|rel| rel.to_string_lossy().to_string())
+        .unwrap_or_default();
+
+    Some(LibraryItem {
+        path: path.to_string_lossy().to_string(),
+        name,
+        stem,
+        ext: ext_lower.to_ascii_uppercase(),
+        kind: kind.to_string(),
+        folder,
+        size_label: format_bytes(meta.len()),
+        modified_ms,
+    })
+}
+
+fn scan_library_dir(dir: &Path, root_dir: &Path, depth: u8, out: &mut Vec<LibraryItem>) {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_file() {
+            if let Some(item) = build_library_item(&path, root_dir) {
+                out.push(item);
+            }
+        } else if path.is_dir() && depth < 1 {
+            scan_library_dir(&path, root_dir, depth + 1, out);
+        }
+    }
+}
+
+#[tauri::command]
+async fn list_library_files(app: AppHandle) -> Result<Vec<LibraryItem>, String> {
+    let settings = read_settings(&app);
+    let root_dir = PathBuf::from(&settings.download_dir);
+
+    tokio::task::spawn_blocking(move || {
+        if !root_dir.exists() {
+            return Vec::new();
+        }
+        let mut items = Vec::new();
+        scan_library_dir(&root_dir, &root_dir, 0, &mut items);
+        items.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms));
+        items
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+fn encode_base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(((bytes.len() + 2) / 3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+
+        out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
+        if chunk.len() > 1 {
+            out.push(TABLE[((triple >> 6) & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(TABLE[(triple & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+    }
+    out
+}
+
+#[tauri::command]
+async fn get_library_thumbnail(app: AppHandle, path: String) -> Result<String, String> {
+    let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let thumbs_dir = get_data_dir(&app)?.join("thumbs");
+    std::fs::create_dir_all(&thumbs_dir).map_err(|e| e.to_string())?;
+
+    tokio::task::spawn_blocking(move || -> Result<String, String> {
+        let clean = path.strip_prefix(r"\\?\").unwrap_or(&path);
+        let target = Path::new(clean);
+        let meta = std::fs::metadata(target).map_err(|e| e.to_string())?;
+        let modified = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+
+        let mut hasher = DefaultHasher::new();
+        clean.hash(&mut hasher);
+        meta.len().hash(&mut hasher);
+        modified.hash(&mut hasher);
+        let cache_path = thumbs_dir.join(format!("{:016x}.jpg", hasher.finish()));
+
+        if !cache_path.exists() {
+            let mut cmd = Command::new(&ffmpeg_bin);
+            cmd.args([
+                "-y",
+                "-ss",
+                "00:00:02",
+                "-i",
+                clean,
+                "-frames:v",
+                "1",
+                "-vf",
+                "scale=360:-2",
+                "-q:v",
+                "6",
+            ])
+            .arg(&cache_path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+            #[cfg(windows)]
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            let _ = cmd.status();
+
+            if !cache_path.exists() || std::fs::metadata(&cache_path).map(|m| m.len()).unwrap_or(0) == 0 {
+                let mut fallback = Command::new(&ffmpeg_bin);
+                fallback
+                    .args([
+                        "-y",
+                        "-i",
+                        clean,
+                        "-frames:v",
+                        "1",
+                        "-vf",
+                        "scale=360:-2",
+                        "-q:v",
+                        "6",
+                    ])
+                    .arg(&cache_path)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null());
+                #[cfg(windows)]
+                fallback.creation_flags(CREATE_NO_WINDOW);
+                let _ = fallback.status();
+            }
+        }
+
+        let bytes = std::fs::read(&cache_path).map_err(|e| e.to_string())?;
+        if bytes.is_empty() {
+            return Err("Thumbnail could not be generated.".to_string());
+        }
+        Ok(format!("data:image/jpeg;base64,{}", encode_base64(&bytes)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn validate_new_stem(new_stem: &str) -> Result<String, String> {
+    let trimmed = new_stem.trim().trim_end_matches('.');
+    if trimmed.is_empty() {
+        return Err("Filename cannot be empty.".to_string());
+    }
+    if trimmed.contains("..")
+        || trimmed.chars().any(|c| {
+            matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') || c.is_control()
+        })
+    {
+        return Err("Filename contains invalid characters.".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+#[tauri::command]
+fn rename_library_file(app: AppHandle, path: String, new_stem: String) -> Result<LibraryItem, String> {
+    let clean_stem = validate_new_stem(&new_stem)?;
+    let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let old_path = PathBuf::from(clean_path);
+    if !old_path.is_file() {
+        return Err("File no longer exists.".to_string());
+    }
+
+    let parent = old_path.parent().ok_or("Invalid file path.")?;
+    let ext = old_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    let new_name = if ext.is_empty() {
+        clean_stem
+    } else {
+        format!("{}.{}", clean_stem, ext)
+    };
+    let new_path = parent.join(new_name);
+
+    if new_path == old_path {
+        let root_dir = PathBuf::from(read_settings(&app).download_dir);
+        return build_library_item(&old_path, &root_dir)
+            .ok_or_else(|| "Could not read file info.".to_string());
+    }
+
+    if new_path.exists() {
+        return Err("A file with that name already exists.".to_string());
+    }
+
+    std::fs::rename(&old_path, &new_path).map_err(|e| e.to_string())?;
+    let root_dir = PathBuf::from(read_settings(&app).download_dir);
+    build_library_item(&new_path, &root_dir).ok_or_else(|| "Could not read renamed file.".to_string())
+}
+
+#[tauri::command]
+fn delete_library_file(path: String) -> Result<(), String> {
+    let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let target = Path::new(clean_path);
+    if !target.is_file() {
+        return Err("File no longer exists.".to_string());
+    }
+    std::fs::remove_file(target).map_err(|e| e.to_string())
 }
 
 fn show_main_window(app: &tauri::AppHandle) {
@@ -2116,7 +2651,13 @@ pub fn run() {
             start_conversion,
             cancel_task,
             open_downloads_folder,
-            reveal_file
+            reveal_file,
+            open_file,
+            get_file_sizes,
+            list_library_files,
+            get_library_thumbnail,
+            rename_library_file,
+            delete_library_file
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
@@ -2131,8 +2672,7 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_cookies_browser_args, append_js_runtime_args, is_newer_version,
-        unique_output_path, AppSettings,
+        append_js_runtime_args, is_newer_version, unique_output_path, AppSettings,
     };
 
     #[test]
@@ -2165,7 +2705,7 @@ mod tests {
             std::process::id()
         ));
         let _ = std::fs::create_dir_all(&temp_dir);
-        let deno_path = temp_dir.join("deno.exe");
+        let deno_path = temp_dir.join(super::platform_bin_name("deno"));
 
         let mut args_without = Vec::new();
         let _ = std::fs::remove_file(&deno_path);
@@ -2197,29 +2737,35 @@ mod tests {
     }
 
     #[test]
-    fn browser_cookie_args_are_added_only_for_selected_browser() {
-        let mut args = Vec::new();
-        append_cookies_browser_args(&mut args, "none");
-        assert!(args.is_empty());
-
-        append_cookies_browser_args(&mut args, "edge");
-        assert_eq!(
-            args,
-            ["--cookies-from-browser".to_string(), "edge".to_string()]
-        );
+    fn validate_new_stem_rejects_invalid_characters() {
+        assert_eq!(super::validate_new_stem("My Video").unwrap(), "My Video");
+        assert!(super::validate_new_stem("   ").is_err());
+        assert!(super::validate_new_stem("bad/name").is_err());
+        assert!(super::validate_new_stem("bad:name").is_err());
     }
 
     #[test]
-    fn existing_settings_default_to_no_browser_cookies() {
+    fn existing_settings_deserialize_with_defaults() {
         let settings: AppSettings = serde_json::from_str(
-            r#"{"download_dir":"C:\\Downloads","convert_to_download_dir":false,"language":"en","theme":"dark"}"#,
+            r#"{"download_dir":"C:\\Downloads","convert_to_download_dir":false,"language":"en","theme":"dark","cookies_browser":"chrome"}"#,
         )
             .unwrap();
-        assert_eq!(settings.cookies_browser, "none");
         assert!(!settings.clipboard_monitor_enabled);
         assert!(settings.minimize_to_tray);
         assert!(!settings.sponsorblock_enabled);
         assert_eq!(settings.max_concurrent_downloads, 2);
-        assert_eq!(settings.rate_limit, "unlimited");
+        assert!(!settings.rate_limit_enabled);
+        assert_eq!(settings.rate_limit, "5M");
+        assert!(settings.embed_metadata);
+        assert_eq!(settings.filename_template, "title");
+    }
+
+    #[test]
+    fn normalize_rate_limit_accepts_custom_speeds() {
+        assert_eq!(super::normalize_rate_limit("5"), "5M");
+        assert_eq!(super::normalize_rate_limit("2.5"), "2.5M");
+        assert_eq!(super::normalize_rate_limit("12M"), "12M");
+        assert_eq!(super::normalize_rate_limit("500K"), "500K");
+        assert_eq!(super::normalize_rate_limit("invalid"), "5M");
     }
 }
