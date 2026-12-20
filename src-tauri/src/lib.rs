@@ -516,7 +516,7 @@ async fn check_ytdlp_update(app: AppHandle) -> Result<YtdlpUpdateInfo, String> {
     }
 
     let client = reqwest::Client::builder()
-        .user_agent("Vidra-App/0.3.0")
+        .user_agent("Vidra-App/0.4.0")
         .timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| e.to_string())?;

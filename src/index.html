@@ -35,11 +35,13 @@
       <nav class="nav-list">
         <button class="nav-item active" data-tab="download">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span data-i18n="nav_download">Download</span>
+          <span class="nav-label" data-i18n="nav_download">Download</span>
+          <span id="nav-badge-download" class="nav-badge" style="display: none;">0</span>
         </button>
         <button class="nav-item" data-tab="convert">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span data-i18n="nav_convert">Convert</span>
+          <span class="nav-label" data-i18n="nav_convert">Convert</span>
+          <span id="nav-badge-convert" class="nav-badge" style="display: none;">0</span>
         </button>
         <button class="nav-item" data-tab="history">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -92,11 +94,13 @@
 
         <!-- Video Önizleme Kartı -->
         <div class="preview-card">
+          <div id="preview-backdrop" class="preview-backdrop" aria-hidden="true"></div>
           <div class="thumb-box">
             <img id="preview-thumb" src="" alt="" style="display: none;" />
             <div class="play-circle">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             </div>
+            <span id="preview-duration-badge" class="thumb-duration-badge" style="display: none;"></span>
           </div>
           <div class="preview-info">
             <h2 id="preview-title" data-i18n="preview_placeholder_title">Video title appears here</h2>
@@ -174,7 +178,12 @@
             </div>
           </div>
           <div id="download-queue-list" class="queue-list">
-            <div class="empty-queue-box" data-i18n="empty_download_queue">No active downloads. Paste a link above and click Fetch.</div>
+            <div class="empty-queue-box">
+              <div class="empty-state-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <span data-i18n="empty_download_queue">No active downloads. Paste a link above and click Fetch.</span>
+            </div>
           </div>
         </div>
       </section>
@@ -227,7 +236,12 @@
             <button id="btn-clear-convert-finished" type="button" class="text-link-btn" data-i18n="clear_finished">Clear finished</button>
           </div>
           <div id="convert-queue-list" class="queue-list">
-            <div class="empty-queue-box" data-i18n="empty_convert_queue">No active conversions. Select files above, choose a format, and click Convert.</div>
+            <div class="empty-queue-box">
+              <div class="empty-state-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </div>
+              <span data-i18n="empty_convert_queue">No active conversions. Select files above, choose a format, and click Convert.</span>
+            </div>
           </div>
         </div>
       </section>
@@ -249,7 +263,12 @@
         </div>
 
         <div id="history-list" class="queue-list">
-          <div class="empty-queue-box" data-i18n="empty_history">No history records found for this view.</div>
+          <div class="empty-queue-box">
+            <div class="empty-state-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <span data-i18n="empty_history">No history records found for this view.</span>
+          </div>
         </div>
       </section>
 
@@ -260,177 +279,188 @@
           <p data-i18n="settings_sub">Configure folders, output behavior, and media engines.</p>
         </div>
 
-        <div class="settings-card">
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_lang_label">Language</div>
-              <div class="settings-desc" data-i18n="settings_lang_desc">Choose the interface language.</div>
-            </div>
-            <select id="select-language" class="dark-select">
-              <option value="en">English</option>
-              <option value="tr">Türkçe</option>
-              <option value="es">Español</option>
-              <option value="de">Deutsch</option>
-              <option value="fr">Français</option>
-            </select>
-          </div>
+        <div class="settings-groups">
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="settings_group_general">General & Appearance</div>
+            <div class="settings-card">
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_lang_label">Language</div>
+                  <div class="settings-desc" data-i18n="settings_lang_desc">Choose the interface language.</div>
+                </div>
+                <select id="select-language" class="dark-select">
+                  <option value="en">English</option>
+                  <option value="tr">Türkçe</option>
+                  <option value="es">Español</option>
+                  <option value="de">Deutsch</option>
+                  <option value="fr">Français</option>
+                </select>
+              </div>
 
-          <div class="settings-divider"></div>
+              <div class="settings-divider"></div>
 
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_theme_label">Theme</div>
-              <div class="settings-desc" data-i18n="settings_theme_desc">Choose the app appearance.</div>
-            </div>
-            <select id="select-theme" class="dark-select">
-              <option value="dark" data-i18n="theme_dark">Dark</option>
-              <option value="light" data-i18n="theme_light">Light</option>
-              <option value="system" data-i18n="theme_system">System default</option>
-            </select>
-          </div>
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_theme_label">Theme</div>
+                  <div class="settings-desc" data-i18n="settings_theme_desc">Choose the app appearance.</div>
+                </div>
+                <select id="select-theme" class="dark-select">
+                  <option value="dark" data-i18n="theme_dark">Dark</option>
+                  <option value="light" data-i18n="theme_light">Light</option>
+                  <option value="system" data-i18n="theme_system">System default</option>
+                </select>
+              </div>
 
-          <div class="settings-divider"></div>
+              <div class="settings-divider"></div>
 
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div id="settings-minimize-tray-label" class="settings-label" data-i18n="settings_minimize_tray_label">Minimize to system tray on close</div>
-              <div id="settings-minimize-tray-desc" class="settings-desc" data-i18n="settings_minimize_tray_desc">Keep Vidra running in the background when clicking the close button.</div>
-            </div>
-            <label class="settings-toggle">
-              <input
-                      id="toggle-minimize-tray"
-                      type="checkbox"
-                      role="switch"
-                      checked
-                      aria-labelledby="settings-minimize-tray-label"
-                      aria-describedby="settings-minimize-tray-desc"
-              />
-              <span class="settings-toggle-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="settings-divider"></div>
-
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_cookies_browser_label">Browser Cookies</div>
-              <div class="settings-desc" data-i18n="settings_cookies_browser_desc">Use cookies from a browser to access videos.</div>
-            </div>
-            <select id="select-cookies-browser" class="dark-select">
-              <option value="none" data-i18n="cookies_none">None</option>
-              <option value="chrome">Chrome</option>
-              <option value="edge">Edge</option>
-              <option value="firefox">Firefox</option>
-              <option value="brave">Brave</option>
-              <option value="opera">Opera</option>
-            </select>
-          </div>
-
-          <div class="settings-divider"></div>
-
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div id="settings-clipboard-monitor-label" class="settings-label" data-i18n="settings_clipboard_monitor_label">Clipboard link detection</div>
-              <div id="settings-clipboard-monitor-desc" class="settings-desc" data-i18n="settings_clipboard_monitor_desc">Fill the URL field when a video link is copied.</div>
-            </div>
-            <label class="settings-toggle">
-              <input
-                      id="toggle-clipboard-monitor"
-                      type="checkbox"
-                      role="switch"
-                      aria-labelledby="settings-clipboard-monitor-label"
-                      aria-describedby="settings-clipboard-monitor-desc"
-              />
-              <span class="settings-toggle-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="settings-divider"></div>
-
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div id="settings-sponsorblock-label" class="settings-label" data-i18n="settings_sponsorblock_label">Skip sponsors (SponsorBlock)</div>
-              <div id="settings-sponsorblock-desc" class="settings-desc" data-i18n="settings_sponsorblock_desc">Automatically cut sponsor segments, intros, and outros from YouTube videos.</div>
-            </div>
-            <label class="settings-toggle">
-              <input
-                      id="toggle-sponsorblock"
-                      type="checkbox"
-                      role="switch"
-                      aria-labelledby="settings-sponsorblock-label"
-                      aria-describedby="settings-sponsorblock-desc"
-              />
-              <span class="settings-toggle-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="settings-divider"></div>
-
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_concurrent_label">Concurrent Downloads</div>
-              <div class="settings-desc" data-i18n="settings_concurrent_desc">Maximum number of simultaneous video or playlist downloads.</div>
-            </div>
-            <select id="select-max-concurrent" class="dark-select">
-              <option value="1">1</option>
-              <option value="2" selected>2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-            </select>
-          </div>
-
-          <div class="settings-divider"></div>
-
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_rate_limit_label">Download Speed Limit</div>
-              <div class="settings-desc" data-i18n="settings_rate_limit_desc">Cap bandwidth per download so your connection stays responsive.</div>
-            </div>
-            <select id="select-rate-limit" class="dark-select">
-              <option value="unlimited" data-i18n="rate_limit_unlimited">Unlimited</option>
-              <option value="1M">1 MB/s</option>
-              <option value="2M">2 MB/s</option>
-              <option value="5M">5 MB/s</option>
-              <option value="10M">10 MB/s</option>
-              <option value="25M">25 MB/s</option>
-            </select>
-          </div>
-
-          <div class="settings-divider"></div>
-
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_dl_label">Download Folder</div>
-              <div id="settings-download-path" class="settings-desc">Loading...</div>
-            </div>
-            <div class="settings-btn-group">
-              <button id="btn-open-download-dir" type="button" class="btn-secondary" data-i18n="btn_open">Open</button>
-              <button id="btn-change-download-dir" type="button" class="btn-primary btn-icon-text" data-i18n="btn_change_folder">Change Folder</button>
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div id="settings-minimize-tray-label" class="settings-label" data-i18n="settings_minimize_tray_label">Minimize to system tray on close</div>
+                  <div id="settings-minimize-tray-desc" class="settings-desc" data-i18n="settings_minimize_tray_desc">Keep Vidra running in the background when clicking the close button.</div>
+                </div>
+                <label class="settings-toggle">
+                  <input
+                          id="toggle-minimize-tray"
+                          type="checkbox"
+                          role="switch"
+                          checked
+                          aria-labelledby="settings-minimize-tray-label"
+                          aria-describedby="settings-minimize-tray-desc"
+                  />
+                  <span class="settings-toggle-track" aria-hidden="true"></span>
+                </label>
+              </div>
             </div>
           </div>
 
-          <div class="settings-divider"></div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="settings_group_downloads">Downloads & Network</div>
+            <div class="settings-card">
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_cookies_browser_label">Browser Cookies</div>
+                  <div class="settings-desc" data-i18n="settings_cookies_browser_desc">Use cookies from a browser to access videos.</div>
+                </div>
+                <select id="select-cookies-browser" class="dark-select">
+                  <option value="none" data-i18n="cookies_none">None</option>
+                  <option value="chrome">Chrome</option>
+                  <option value="edge">Edge</option>
+                  <option value="firefox">Firefox</option>
+                  <option value="brave">Brave</option>
+                  <option value="opera">Opera</option>
+                </select>
+              </div>
 
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_conv_loc_label">Converted Files Location</div>
-              <div class="settings-desc" data-i18n="settings_conv_loc_desc">Choose where converted video and audio files are saved.</div>
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div id="settings-clipboard-monitor-label" class="settings-label" data-i18n="settings_clipboard_monitor_label">Clipboard link detection</div>
+                  <div id="settings-clipboard-monitor-desc" class="settings-desc" data-i18n="settings_clipboard_monitor_desc">Fill the URL field when a video link is copied.</div>
+                </div>
+                <label class="settings-toggle">
+                  <input
+                          id="toggle-clipboard-monitor"
+                          type="checkbox"
+                          role="switch"
+                          aria-labelledby="settings-clipboard-monitor-label"
+                          aria-describedby="settings-clipboard-monitor-desc"
+                  />
+                  <span class="settings-toggle-track" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div id="settings-sponsorblock-label" class="settings-label" data-i18n="settings_sponsorblock_label">Skip sponsors (SponsorBlock)</div>
+                  <div id="settings-sponsorblock-desc" class="settings-desc" data-i18n="settings_sponsorblock_desc">Automatically cut sponsor segments, intros, and outros from YouTube videos.</div>
+                </div>
+                <label class="settings-toggle">
+                  <input
+                          id="toggle-sponsorblock"
+                          type="checkbox"
+                          role="switch"
+                          aria-labelledby="settings-sponsorblock-label"
+                          aria-describedby="settings-sponsorblock-desc"
+                  />
+                  <span class="settings-toggle-track" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_concurrent_label">Concurrent Downloads</div>
+                  <div class="settings-desc" data-i18n="settings_concurrent_desc">Maximum number of simultaneous video or playlist downloads.</div>
+                </div>
+                <select id="select-max-concurrent" class="dark-select">
+                  <option value="1">1</option>
+                  <option value="2" selected>2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_rate_limit_label">Download Speed Limit</div>
+                  <div class="settings-desc" data-i18n="settings_rate_limit_desc">Cap bandwidth per download so your connection stays responsive.</div>
+                </div>
+                <select id="select-rate-limit" class="dark-select">
+                  <option value="unlimited" data-i18n="rate_limit_unlimited">Unlimited</option>
+                  <option value="1M">1 MB/s</option>
+                  <option value="2M">2 MB/s</option>
+                  <option value="5M">5 MB/s</option>
+                  <option value="10M">10 MB/s</option>
+                  <option value="25M">25 MB/s</option>
+                </select>
+              </div>
             </div>
-            <select id="select-convert-output-mode" class="dark-select">
-              <option value="same" data-i18n="conv_loc_same">Same folder as original</option>
-              <option value="downloads" data-i18n="conv_loc_downloads">Save to Download folder</option>
-            </select>
           </div>
 
-          <div class="settings-divider"></div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="settings_group_storage">Folders & Media Engines</div>
+            <div class="settings-card">
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_dl_label">Download Folder</div>
+                  <div id="settings-download-path" class="settings-desc">Loading...</div>
+                </div>
+                <div class="settings-btn-group">
+                  <button id="btn-open-download-dir" type="button" class="btn-secondary" data-i18n="btn_open">Open</button>
+                  <button id="btn-change-download-dir" type="button" class="btn-primary btn-icon-text" data-i18n="btn_change_folder">Change Folder</button>
+                </div>
+              </div>
 
-          <div class="settings-row">
-            <div class="settings-text-wrap">
-              <div class="settings-label" data-i18n="settings_engines_label">Media Engines (yt-dlp & FFmpeg)</div>
-              <div id="settings-engine-info" class="settings-desc">Checking engine status...</div>
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_conv_loc_label">Converted Files Location</div>
+                  <div class="settings-desc" data-i18n="settings_conv_loc_desc">Choose where converted video and audio files are saved.</div>
+                </div>
+                <select id="select-convert-output-mode" class="dark-select">
+                  <option value="same" data-i18n="conv_loc_same">Same folder as original</option>
+                  <option value="downloads" data-i18n="conv_loc_downloads">Save to Download folder</option>
+                </select>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_engines_label">Media Engines (yt-dlp & FFmpeg)</div>
+                  <div id="settings-engine-info" class="settings-desc">Checking engine status...</div>
+                </div>
+                <button id="btn-update-engines" type="button" class="btn-primary btn-icon-text" data-i18n="btn_update_engines">Update Engines</button>
+              </div>
             </div>
-            <button id="btn-update-engines" type="button" class="btn-primary btn-icon-text" data-i18n="btn_update_engines">Update Engines</button>
           </div>
         </div>
       </section>

@@ -10,11 +10,37 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  build-and-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            os_label: windows
+          - platform: macos-latest
+            os_label: macos
+          - platform: ubuntu-22.04
+            os_label: linux
+
+    runs-on: ${{ matrix.platform }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os_label == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev \
+            libssl-dev \
+            xvfb \
+            scrot
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -28,6 +54,54 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Vidra v__VERSION__"
-          releaseBody: "Vidra v__VERSION__ kurulum dosyası."
+          releaseBody: "Vidra v__VERSION__ kurulum dosyaları (Windows, macOS, Linux)."
           releaseDraft: false
           prerelease: false
+
+      - name: Capture UI screenshot (Linux)
+        if: matrix.os_label == 'linux'
+        continue-on-error: true
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" bash -c '
+            ./src-tauri/target/release/vidra &
+            APP_PID=$!
+            sleep 6
+            scrot screenshot-linux.png
+            kill $APP_PID || true
+          '
+
+      - name: Capture UI screenshot (macOS)
+        if: matrix.os_label == 'macos'
+        continue-on-error: true
+        run: |
+          open ./src-tauri/target/release/bundle/macos/Vidra.app
+          sleep 6
+          screencapture -x screenshot-macos.png || true
+          pkill -x vidra || pkill -x Vidra || true
+
+      - name: Capture UI screenshot (Windows)
+        if: matrix.os_label == 'windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath ".\src-tauri\target\release\vidra.exe" -PassThru
+          Start-Sleep -Seconds 6
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("screenshot-windows.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+
+      - name: Upload UI screenshot artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshot-${{ matrix.os_label }}
+          path: screenshot-${{ matrix.os_label }}.png
+          if-no-files-found: warn

@@ -70,6 +70,9 @@ const TRANSLATIONS = {
     badge_convert: "Convert",
     settings_heading: "Settings",
     settings_sub: "Configure folders, output behavior, and media engines.",
+    settings_group_general: "General & Appearance",
+    settings_group_downloads: "Downloads & Network",
+    settings_group_storage: "Folders & Media Engines",
     settings_lang_label: "Language",
     settings_lang_desc: "Choose the interface language.",
     settings_theme_label: "Theme",
@@ -191,6 +194,9 @@ const TRANSLATIONS = {
     badge_convert: "Dönüştürme",
     settings_heading: "Ayarlar",
     settings_sub: "Klasörleri, çıktı konumunu ve medya motorlarını yapılandırın.",
+    settings_group_general: "Genel ve Görünüm",
+    settings_group_downloads: "İndirme ve Ağ",
+    settings_group_storage: "Klasörler ve Medya Motorları",
     settings_lang_label: "Dil",
     settings_lang_desc: "Arayüz dilini seçin.",
     settings_theme_label: "Tema",
@@ -312,6 +318,9 @@ const TRANSLATIONS = {
     badge_convert: "Conversión",
     settings_heading: "Ajustes",
     settings_sub: "Configura carpetas, destino de salida y motores multimedia.",
+    settings_group_general: "General y apariencia",
+    settings_group_downloads: "Descargas y red",
+    settings_group_storage: "Carpetas y motores multimedia",
     settings_lang_label: "Idioma",
     settings_lang_desc: "Elige el idioma de la interfaz.",
     settings_theme_label: "Tema",
@@ -433,6 +442,9 @@ const TRANSLATIONS = {
     badge_convert: "Konvertierung",
     settings_heading: "Einstellungen",
     settings_sub: "Ordner, Speicherort und Medien-Engines konfigurieren.",
+    settings_group_general: "Allgemein & Erscheinungsbild",
+    settings_group_downloads: "Downloads & Netzwerk",
+    settings_group_storage: "Ordner & Medien-Engines",
     settings_lang_label: "Sprache",
     settings_lang_desc: "Sprache der Benutzeroberfläche auswählen.",
     settings_theme_label: "Design",
@@ -554,6 +566,9 @@ const TRANSLATIONS = {
     badge_convert: "Conversion",
     settings_heading: "Paramètres",
     settings_sub: "Configurez les dossiers, le répertoire de sortie et les moteurs.",
+    settings_group_general: "Général et apparence",
+    settings_group_downloads: "Téléchargements et réseau",
+    settings_group_storage: "Dossiers et moteurs multimédias",
     settings_lang_label: "Langue",
     settings_lang_desc: "Choisissez la langue de l'interface.",
     settings_theme_label: "Thème",
@@ -773,6 +788,16 @@ document.getElementById("btn-close").addEventListener("click", () => {
 // Sol Menü Sekme Geçişleri
 const navItems = document.querySelectorAll(".nav-item");
 const tabPanels = document.querySelectorAll(".tab-panel");
+const navBadgeDownload = document.getElementById("nav-badge-download");
+const navBadgeConvert = document.getElementById("nav-badge-convert");
+
+function renderEmptyBoxHtml(iconSvg, message) {
+  return `<div class="empty-queue-box"><div class="empty-state-icon">${iconSvg}</div><span>${escapeHtml(message)}</span></div>`;
+}
+
+const ICON_EMPTY_DOWNLOAD = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+const ICON_EMPTY_CONVERT = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
+const ICON_EMPTY_HISTORY = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
 
 function switchTab(tabName) {
   navItems.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
@@ -1406,7 +1431,7 @@ function renderHistory() {
   });
 
   if (filtered.length === 0) {
-    historyListEl.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_history"))}</div>`;
+    historyListEl.innerHTML = renderEmptyBoxHtml(ICON_EMPTY_HISTORY, t("empty_history"));
     return;
   }
 
@@ -1610,6 +1635,8 @@ const urlInput = document.getElementById("url-input");
 const btnFetch = document.getElementById("btn-fetch");
 const fetchError = document.getElementById("fetch-error");
 const previewThumb = document.getElementById("preview-thumb");
+const previewBackdrop = document.getElementById("preview-backdrop");
+const previewDurationBadge = document.getElementById("preview-duration-badge");
 const previewTitle = document.getElementById("preview-title");
 const previewMeta = document.getElementById("preview-meta");
 const btnStartDownload = document.getElementById("btn-start-download");
@@ -1702,8 +1729,25 @@ async function handleFetch() {
     if (info.thumbnail) {
       previewThumb.src = info.thumbnail;
       previewThumb.style.display = "block";
+      if (previewBackdrop) {
+        previewBackdrop.style.backgroundImage = `url("${info.thumbnail.replace(/"/g, '\\"')}")`;
+        previewBackdrop.classList.add("visible");
+      }
     } else {
       previewThumb.style.display = "none";
+      if (previewBackdrop) {
+        previewBackdrop.classList.remove("visible");
+        previewBackdrop.style.backgroundImage = "";
+      }
+    }
+
+    if (previewDurationBadge) {
+      if (info.duration) {
+        previewDurationBadge.textContent = info.duration;
+        previewDurationBadge.style.display = "inline-block";
+      } else {
+        previewDurationBadge.style.display = "none";
+      }
     }
 
     qualitySelect.innerHTML = info.qualities
@@ -2052,6 +2096,13 @@ function updateCancelAllVisibility() {
   if (!hasAnyActive) {
     isDownloadQueuePaused = false;
   }
+  if (navBadgeDownload) {
+    const activeTotal = cards.filter(
+        (c) => c.dataset.state === "running" || c.dataset.state === "queued" || c.dataset.state === "paused"
+    ).length;
+    navBadgeDownload.textContent = String(activeTotal);
+    navBadgeDownload.style.display = activeTotal > 0 ? "inline-flex" : "none";
+  }
   updateReorderButtonStates();
 }
 
@@ -2117,7 +2168,7 @@ function removeFromPendingQueue(card) {
 
 function ensureDownloadEmptyState() {
   if (queueList.children.length === 0) {
-    queueList.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_download_queue"))}</div>`;
+    queueList.innerHTML = renderEmptyBoxHtml(ICON_EMPTY_DOWNLOAD, t("empty_download_queue"));
   }
   updateCancelAllVisibility();
 }
@@ -2517,6 +2568,15 @@ const MAX_CONCURRENT_CONVERTS = 2;
 let activeConvertCount = 0;
 const pendingConvertRunners = [];
 
+function updateConvertNavBadge() {
+  if (!navBadgeConvert) return;
+  const activeTotal = Array.from(convertQueueList.querySelectorAll(".queue-card")).filter(
+      (c) => c.dataset.state === "running" || c.dataset.state === "queued"
+  ).length;
+  navBadgeConvert.textContent = String(activeTotal);
+  navBadgeConvert.style.display = activeTotal > 0 ? "inline-flex" : "none";
+}
+
 function pumpConvertQueue() {
   while (activeConvertCount < MAX_CONCURRENT_CONVERTS && pendingConvertRunners.length > 0) {
     const next = pendingConvertRunners.shift();
@@ -2525,6 +2585,7 @@ function pumpConvertQueue() {
       next.startNow();
     }
   }
+  updateConvertNavBadge();
 }
 
 function releaseConvertSlot(card) {
@@ -2533,6 +2594,7 @@ function releaseConvertSlot(card) {
     activeConvertCount = Math.max(0, activeConvertCount - 1);
     pumpConvertQueue();
   }
+  updateConvertNavBadge();
 }
 
 function removeFromPendingConvertQueue(card) {
@@ -2544,8 +2606,9 @@ function removeFromPendingConvertQueue(card) {
 
 function ensureConvertEmptyState() {
   if (convertQueueList.children.length === 0) {
-    convertQueueList.innerHTML = `<div class="empty-queue-box">${escapeHtml(t("empty_convert_queue"))}</div>`;
+    convertQueueList.innerHTML = renderEmptyBoxHtml(ICON_EMPTY_CONVERT, t("empty_convert_queue"));
   }
+  updateConvertNavBadge();
 }
 
 function createConvertCard(filePath, targetFormat, quality, insertAnchor = null) {
@@ -2629,6 +2692,7 @@ function createConvertCard(filePath, targetFormat, quality, insertAnchor = null)
     } else if (state === "queued") {
       removeFromPendingConvertQueue(card);
       setCardRetryState(card, t("cancelled"));
+      updateConvertNavBadge();
     } else {
       invoke("cancel_task", { id: card.dataset.taskId });
     }
@@ -2674,10 +2738,10 @@ listen("convert-progress", (event) => {
   const actionBtn = card.querySelector(".action-square-btn");
 
   if (status === "done") {
-    releaseConvertSlot(card);
     card.dataset.state = "done";
     card.dataset.outputPath = output_path;
     card.classList.add("finished");
+    releaseConvertSlot(card);
     fill.style.width = "100%";
     fill.classList.add("done");
     sub.classList.add("done-text");
@@ -2687,9 +2751,11 @@ listen("convert-progress", (event) => {
     actionBtn.title = t("show_in_folder_title");
     actionBtn.innerHTML = ICON_DONE;
   } else if (status === "cancelled") {
+    card.dataset.state = "retry";
     releaseConvertSlot(card);
     setCardRetryState(card, t("cancelled"));
   } else if (status === "error") {
+    card.dataset.state = "retry";
     releaseConvertSlot(card);
     setCardRetryState(card, message);
   } else {
