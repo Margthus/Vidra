@@ -3151,3 +3151,25 @@ html, body {
   border-color: rgba(220, 38, 38, 0.35);
   color: #b91c1c;
 }
+
+.settings-text-input {
+  width: 230px;
+  height: 36px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 0 12px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  user-select: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-text-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+}
+
+:root[data-color-scheme="light"] .settings-text-input {
+  background: #ffffff;
+}

@@ -166,6 +166,82 @@ fn default_cookies_source() -> String {
     "none".to_string()
 }
 
+fn default_concurrent_fragments() -> u8 {
+    4
+}
+
+fn default_preferred_codec() -> String {
+    "auto".to_string()
+}
+
+fn normalize_concurrent_fragments(val: u8) -> u8 {
+    val.clamp(1, 16)
+}
+
+fn normalize_preferred_codec(val: &str) -> String {
+    match val.trim().to_lowercase().as_str() {
+        "h264" => "h264".to_string(),
+        "vp9" => "vp9".to_string(),
+        "av1" => "av1".to_string(),
+        _ => default_preferred_codec(),
+    }
+}
+
+fn normalize_audio_bitrate(val: Option<&str>) -> String {
+    match val.map(str::trim).unwrap_or("") {
+        "320K" | "320k" => "320K".to_string(),
+        "256K" | "256k" => "256K".to_string(),
+        "192K" | "192k" => "192K".to_string(),
+        "128K" | "128k" => "128K".to_string(),
+        _ => "0".to_string(),
+    }
+}
+
+fn build_video_format_selector(quality: &str, preferred_codec: &str) -> String {
+    let codec_filter = match preferred_codec {
+        "h264" => Some("[vcodec^=avc]"),
+        "vp9" => Some("[vcodec^=vp9]"),
+        "av1" => Some("[vcodec^=av01]"),
+        _ => None,
+    };
+
+    if let Some(h_str) = quality.strip_suffix('p') {
+        if let Ok(h) = h_str.parse::<u32>() {
+            return match codec_filter {
+                Some("[vcodec^=avc]") => format!(
+                    "bestvideo[height<={}][vcodec^=avc]+bestaudio[acodec^=mp4a]/bestvideo[height<={}][vcodec^=avc]+bestaudio/bestvideo[height<={}]+bestaudio/best[height<={}]/best",
+                    h, h, h, h
+                ),
+                Some(cf) => format!(
+                    "bestvideo[height<={}]{}+bestaudio/bestvideo[height<={}]+bestaudio/best[height<={}]/best",
+                    h, cf, h, h
+                ),
+                None => format!(
+                    "bestvideo[height<={}]+bestaudio/best[height<={}]/best",
+                    h, h
+                ),
+            };
+        }
+    }
+
+    match codec_filter {
+        Some("[vcodec^=avc]") => {
+            "bestvideo[vcodec^=avc]+bestaudio[acodec^=mp4a]/bestvideo[vcodec^=avc]+bestaudio/bestvideo+bestaudio/best"
+                .to_string()
+        }
+        Some(cf) => format!("bestvideo{}+bestaudio/bestvideo+bestaudio/best", cf),
+        None => "bestvideo+bestaudio/best".to_string(),
+    }
+}
+
+fn append_proxy_args(args: &mut Vec<String>, settings: &AppSettings) {
+    let trimmed = settings.proxy_url.trim();
+    if !trimmed.is_empty() {
+        args.push("--proxy".to_string());
+        args.push(trimmed.to_string());
+    }
+}
+
 fn normalize_sponsorblock_mode(val: &str) -> String {
     match val.trim() {
         "mark" => "mark".to_string(),
@@ -381,6 +457,12 @@ pub struct AppSettings {
     pub cookies_source: String,
     #[serde(default)]
     pub cookies_file: String,
+    #[serde(default = "default_concurrent_fragments")]
+    pub concurrent_fragments: u8,
+    #[serde(default = "default_preferred_codec")]
+    pub preferred_codec: String,
+    #[serde(default)]
+    pub proxy_url: String,
     #[serde(default = "default_max_concurrent")]
     pub max_concurrent_downloads: u8,
     #[serde(default)]
@@ -451,6 +533,10 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                 parsed.sponsorblock_categories =
                     normalize_sponsorblock_categories(&parsed.sponsorblock_categories);
                 parsed.cookies_source = normalize_cookies_source(&parsed.cookies_source);
+                parsed.concurrent_fragments =
+                    normalize_concurrent_fragments(parsed.concurrent_fragments);
+                parsed.preferred_codec = normalize_preferred_codec(&parsed.preferred_codec);
+                parsed.proxy_url = parsed.proxy_url.trim().to_string();
                 return parsed;
             }
         }
@@ -468,6 +554,9 @@ fn read_settings(app: &AppHandle) -> AppSettings {
         sponsorblock_categories: default_sponsorblock_categories(),
         cookies_source: default_cookies_source(),
         cookies_file: String::new(),
+        concurrent_fragments: default_concurrent_fragments(),
+        preferred_codec: default_preferred_codec(),
+        proxy_url: String::new(),
         max_concurrent_downloads: default_max_concurrent(),
         rate_limit_enabled: false,
         rate_limit: default_rate_limit(),
@@ -537,6 +626,9 @@ fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<AppSetting
         normalize_sponsorblock_categories(&settings.sponsorblock_categories);
     settings.cookies_source = normalize_cookies_source(&settings.cookies_source);
     settings.cookies_file = settings.cookies_file.trim().to_string();
+    settings.concurrent_fragments = normalize_concurrent_fragments(settings.concurrent_fragments);
+    settings.preferred_codec = normalize_preferred_codec(&settings.preferred_codec);
+    settings.proxy_url = settings.proxy_url.trim().to_string();
 
     write_settings(&app, &settings)?;
 
@@ -1323,6 +1415,7 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
         cmd.args(["--flat-playlist", "--dump-single-json", "--no-warnings"]);
         let mut args = Vec::new();
         append_cookies_args(&mut args, &settings);
+        append_proxy_args(&mut args, &settings);
         append_js_runtime_args(&mut args, &bin_dir);
         cmd.args(args)
             .arg(&trimmed)
@@ -1615,6 +1708,7 @@ async fn start_download(
     end_sec: Option<u64>,
     subtitle_lang: Option<String>,
     subtitle_auto: Option<bool>,
+    audio_bitrate: Option<String>,
     playlist_folder: Option<String>,
     playlist_index: Option<usize>,
 ) -> Result<(), String> {
@@ -1743,6 +1837,12 @@ async fn start_download(
         }
 
         append_cookies_args(&mut args, &settings);
+        append_proxy_args(&mut args, &settings);
+
+        if settings.concurrent_fragments > 1 {
+            args.push("--concurrent-fragments".to_string());
+            args.push(settings.concurrent_fragments.to_string());
+        }
 
         if rate_limit_enabled && !rate_limit.is_empty() && rate_limit != "unlimited" {
             args.push("--limit-rate".to_string());
@@ -1761,18 +1861,9 @@ async fn start_download(
             args.push("--audio-format".to_string());
             args.push(format.to_lowercase());
             args.push("--audio-quality".to_string());
-            args.push("0".to_string());
+            args.push(normalize_audio_bitrate(audio_bitrate.as_deref()));
         } else {
-            let fmt_selector = if let Some(h_str) = quality.strip_suffix('p') {
-                if let Ok(h) = h_str.parse::<u32>() {
-                    format!("bestvideo[height<={}]+bestaudio/best[height<={}]/best", h, h)
-                } else {
-                    "bestvideo+bestaudio/best".to_string()
-                }
-            } else {
-                "bestvideo+bestaudio/best".to_string()
-            };
-
+            let fmt_selector = build_video_format_selector(&quality, &settings.preferred_codec);
             args.push("-f".to_string());
             args.push(fmt_selector);
             args.push("--merge-output-format".to_string());
@@ -3486,5 +3577,23 @@ mod tests {
         assert!(other_sub.exists());
 
         let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn video_format_selector_respects_codec_and_height() {
+        let h264 = super::build_video_format_selector("1080p", "h264");
+        assert!(h264.contains("height<=1080") && h264.contains("vcodec^=avc"));
+
+        let av1 = super::build_video_format_selector("720p", "av1");
+        assert!(av1.contains("height<=720") && av1.contains("vcodec^=av01"));
+
+        let auto = super::build_video_format_selector("Best", "auto");
+        assert_eq!(auto, "bestvideo+bestaudio/best");
+
+        assert_eq!(super::normalize_audio_bitrate(Some("320K")), "320K");
+        assert_eq!(super::normalize_audio_bitrate(Some("128k")), "128K");
+        assert_eq!(super::normalize_audio_bitrate(None), "0");
+        assert_eq!(super::normalize_concurrent_fragments(0), 1);
+        assert_eq!(super::normalize_concurrent_fragments(99), 16);
     }
 }

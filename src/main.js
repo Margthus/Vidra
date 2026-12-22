@@ -97,6 +97,17 @@ const TRANSLATIONS = {
     cookies_no_file: "No file selected",
     btn_choose_file: "Choose File",
     clear_preview_title: "Clear preview",
+    bitrate_best: "Best (320k)",
+    settings_codec_label: "Preferred Video Codec",
+    settings_codec_desc: "Choose H.264 for maximum compatibility or AV1 for smaller files.",
+    codec_auto: "Auto (Best)",
+    codec_h264: "H.264 (Compatible)",
+    codec_av1: "AV1 (Smallest)",
+    settings_fragments_label: "Parallel Fragments (Speed Boost)",
+    settings_fragments_desc: "Download video chunks simultaneously for faster speeds.",
+    fragments_off: "1 (Off)",
+    settings_proxy_label: "Proxy Server",
+    settings_proxy_desc: "Optional HTTP or SOCKS5 proxy for region-locked or restricted videos.",
     move_up_title: "Move up",
     move_down_title: "Move down",
     drag_reorder_title: "Hold and drag to reorder",
@@ -276,6 +287,17 @@ const TRANSLATIONS = {
     cookies_no_file: "Dosya seçilmedi",
     btn_choose_file: "Dosya Seç",
     clear_preview_title: "Önizlemeyi kapat",
+    bitrate_best: "En İyi (320k)",
+    settings_codec_label: "Tercih Edilen Video Codec",
+    settings_codec_desc: "Maksimum uyumluluk için H.264 veya daha küçük boyut için AV1 seçin.",
+    codec_auto: "Otomatik (En iyi)",
+    codec_h264: "H.264 (En uyumlu)",
+    codec_av1: "AV1 (En küçük)",
+    settings_fragments_label: "Paralel Parça İndirme (Hızlandırma)",
+    settings_fragments_desc: "Daha yüksek indirme hızı için video parçalarını aynı anda indirir.",
+    fragments_off: "1 (Kapalı)",
+    settings_proxy_label: "Proxy Sunucusu",
+    settings_proxy_desc: "Bölge kısıtlı veya engelli videolar için isteğe bağlı HTTP / SOCKS5 proxy.",
     move_up_title: "Yukarı taşı",
     move_down_title: "Aşağı taşı",
     drag_reorder_title: "Sıralamak için basılı tutup sürükleyin",
@@ -455,6 +477,17 @@ const TRANSLATIONS = {
     cookies_no_file: "Ningún archivo",
     btn_choose_file: "Elegir archivo",
     clear_preview_title: "Cerrar vista previa",
+    bitrate_best: "Mejor (320k)",
+    settings_codec_label: "Códec de video preferido",
+    settings_codec_desc: "Elige H.264 para máxima compatibilidad o AV1 para archivos más pequeños.",
+    codec_auto: "Automático (Mejor)",
+    codec_h264: "H.264 (Compatible)",
+    codec_av1: "AV1 (Más pequeño)",
+    settings_fragments_label: "Fragmentos paralelos (Velocidad)",
+    settings_fragments_desc: "Descarga fragmentos de video simultáneamente para mayor velocidad.",
+    fragments_off: "1 (Desactivado)",
+    settings_proxy_label: "Servidor proxy",
+    settings_proxy_desc: "Proxy HTTP o SOCKS5 opcional para videos con restricción regional.",
     move_up_title: "Subir",
     move_down_title: "Bajar",
     drag_reorder_title: "Mantén pulsado y arrastra para reordenar",
@@ -634,6 +667,17 @@ const TRANSLATIONS = {
     cookies_no_file: "Keine Datei gewählt",
     btn_choose_file: "Datei wählen",
     clear_preview_title: "Vorschau schließen",
+    bitrate_best: "Beste (320k)",
+    settings_codec_label: "Bevorzugter Video-Codec",
+    settings_codec_desc: "Wähle H.264 für maximale Kompatibilität oder AV1 für kleinere Dateien.",
+    codec_auto: "Auto (Beste)",
+    codec_h264: "H.264 (Kompatibel)",
+    codec_av1: "AV1 (Kleinste)",
+    settings_fragments_label: "Parallele Fragmente (Tempo)",
+    settings_fragments_desc: "Lädt Video-Teile gleichzeitig für höhere Geschwindigkeit.",
+    fragments_off: "1 (Aus)",
+    settings_proxy_label: "Proxy-Server",
+    settings_proxy_desc: "Optionaler HTTP- oder SOCKS5-Proxy für regional gesperrte Videos.",
     move_up_title: "Nach oben",
     move_down_title: "Nach unten",
     drag_reorder_title: "Gedrückt halten und ziehen zum Sortieren",
@@ -813,6 +857,17 @@ const TRANSLATIONS = {
     cookies_no_file: "Aucun fichier sélectionné",
     btn_choose_file: "Choisir un fichier",
     clear_preview_title: "Fermer l'aperçu",
+    bitrate_best: "Meilleur (320k)",
+    settings_codec_label: "Codec vidéo préféré",
+    settings_codec_desc: "Choisissez H.264 pour la compatibilité ou AV1 pour des fichiers plus légers.",
+    codec_auto: "Auto (Meilleur)",
+    codec_h264: "H.264 (Compatible)",
+    codec_av1: "AV1 (Plus léger)",
+    settings_fragments_label: "Fragments parallèles (Vitesse)",
+    settings_fragments_desc: "Télécharge plusieurs segments en parallèle pour plus de vitesse.",
+    fragments_off: "1 (Désactivé)",
+    settings_proxy_label: "Serveur proxy",
+    settings_proxy_desc: "Proxy HTTP ou SOCKS5 optionnel pour les vidéos restreintes.",
     move_up_title: "Monter",
     move_down_title: "Descendre",
     drag_reorder_title: "Maintenir et glisser pour réorganiser",
@@ -1151,8 +1206,15 @@ navItems.forEach((btn) => {
 const segBtns = document.querySelectorAll(".seg-btn");
 const formatSelect = document.getElementById("select-format");
 const qualitySelect = document.getElementById("select-quality");
+const audioBitrateSelect = document.getElementById("select-audio-bitrate");
 const subtitleSelect = document.getElementById("select-subtitle");
 let currentMode = "video";
+
+function updateAudioBitrateVisibility() {
+  if (!audioBitrateSelect) return;
+  const isLossless = formatSelect && (formatSelect.value === "WAV" || formatSelect.value === "FLAC");
+  audioBitrateSelect.style.display = currentMode === "audio" && !isLossless ? "inline-flex" : "none";
+}
 
 function updateSubtitleSelectVisibility() {
   if (!subtitleSelect) return;
@@ -1162,6 +1224,10 @@ function updateSubtitleSelectVisibility() {
       Array.isArray(currentVideoInfo.subtitles) &&
       currentVideoInfo.subtitles.length > 0;
   subtitleSelect.style.display = currentMode === "video" && hasSubs ? "inline-flex" : "none";
+}
+
+if (formatSelect) {
+  formatSelect.addEventListener("change", updateAudioBitrateVisibility);
 }
 
 segBtns.forEach((btn) => {
@@ -1175,6 +1241,7 @@ segBtns.forEach((btn) => {
       formatSelect.innerHTML = `
         <option value="MP3">MP3</option>
         <option value="M4A">M4A</option>
+        <option value="Opus">Opus</option>
         <option value="WAV">WAV</option>
         <option value="FLAC">FLAC</option>
       `;
@@ -1186,6 +1253,7 @@ segBtns.forEach((btn) => {
         <option value="WebM">WebM</option>
       `;
     }
+    updateAudioBitrateVisibility();
     updateSubtitleSelectVisibility();
   });
 });
@@ -1501,6 +1569,9 @@ const selectCookiesSource = document.getElementById("select-cookies-source");
 const cookiesFileRow = document.getElementById("cookies-file-row");
 const cookiesFilePathEl = document.getElementById("cookies-file-path");
 const btnChooseCookiesFile = document.getElementById("btn-choose-cookies-file");
+const selectPreferredCodec = document.getElementById("select-preferred-codec");
+const selectConcurrentFragments = document.getElementById("select-concurrent-fragments");
+const inputProxyUrl = document.getElementById("input-proxy-url");
 
 function syncDownloadQuickChips() {
   const sbOn = currentSettings.sponsorblock_enabled === true;
@@ -1553,6 +1624,9 @@ let currentSettings = {
   sponsorblock_categories: "sponsor,selfpromo,intro,outro",
   cookies_source: "none",
   cookies_file: "",
+  concurrent_fragments: 4,
+  preferred_codec: "auto",
+  proxy_url: "",
   embed_metadata: true,
   filename_template: "title",
   max_concurrent_downloads: 2,
@@ -1674,6 +1748,16 @@ async function loadSettings() {
         ? currentSettings.cookies_source
         : "none";
     currentSettings.cookies_file = currentSettings.cookies_file || "";
+    currentSettings.concurrent_fragments = Math.min(
+        16,
+        Math.max(1, Number(currentSettings.concurrent_fragments) || 4)
+    );
+    currentSettings.preferred_codec = ["auto", "h264", "vp9", "av1"].includes(
+        currentSettings.preferred_codec
+    )
+        ? currentSettings.preferred_codec
+        : "auto";
+    currentSettings.proxy_url = currentSettings.proxy_url || "";
     currentSettings.embed_metadata = currentSettings.embed_metadata !== false;
     currentSettings.filename_template = ["title", "channel_title", "date_title"].includes(
         currentSettings.filename_template
@@ -1695,6 +1779,11 @@ async function loadSettings() {
     syncDownloadQuickChips();
     if (embedMetadataToggle) embedMetadataToggle.checked = currentSettings.embed_metadata;
     if (selectFilenameTemplate) selectFilenameTemplate.value = currentSettings.filename_template;
+    if (selectPreferredCodec) selectPreferredCodec.value = currentSettings.preferred_codec;
+    if (selectConcurrentFragments) {
+      selectConcurrentFragments.value = String(currentSettings.concurrent_fragments);
+    }
+    if (inputProxyUrl) inputProxyUrl.value = currentSettings.proxy_url;
     selectMaxConcurrent.value = String(currentSettings.max_concurrent_downloads);
     syncRateLimitUI();
 
@@ -1797,6 +1886,35 @@ if (btnChooseCookiesFile) {
     } catch (err) {
       console.error("Choose cookies file error:", err);
     }
+  });
+}
+
+if (selectPreferredCodec) {
+  selectPreferredCodec.addEventListener("change", async () => {
+    currentSettings.preferred_codec = selectPreferredCodec.value;
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+  });
+}
+
+if (selectConcurrentFragments) {
+  selectConcurrentFragments.addEventListener("change", async () => {
+    currentSettings.concurrent_fragments = Math.min(
+        16,
+        Math.max(1, Number(selectConcurrentFragments.value) || 4)
+    );
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+  });
+}
+
+if (inputProxyUrl) {
+  const commitProxy = async () => {
+    currentSettings.proxy_url = inputProxyUrl.value.trim();
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+    inputProxyUrl.value = currentSettings.proxy_url || "";
+  };
+  inputProxyUrl.addEventListener("change", commitProxy);
+  inputProxyUrl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") inputProxyUrl.blur();
   });
 }
 
@@ -3338,6 +3456,7 @@ function createDownloadCard(info, jobParams, insertAnchor = null, startPaused = 
       endSec: jobParams.endSec,
       subtitleLang: jobParams.subtitleLang || null,
       subtitleAuto: jobParams.subtitleAuto === true,
+      audioBitrate: jobParams.audioBitrate || null,
       playlistFolder: jobParams.playlistFolder || null,
       playlistIndex: jobParams.playlistIndex || null,
     }).catch((err) => {
@@ -3478,6 +3597,7 @@ btnStartDownload.addEventListener("click", () => {
             mode: currentMode,
             quality: qualitySelect.value,
             format: formatSelect.value,
+            audioBitrate: currentMode === "audio" && audioBitrateSelect ? audioBitrateSelect.value : null,
             startSec: null,
             endSec: null,
             playlistFolder: currentVideoInfo.title,
@@ -3500,6 +3620,7 @@ btnStartDownload.addEventListener("click", () => {
     mode: currentMode,
     quality: qualitySelect.value,
     format: formatSelect.value,
+    audioBitrate: currentMode === "audio" && audioBitrateSelect ? audioBitrateSelect.value : null,
     startSec: isTrimmed ? trimStartSec : null,
     endSec: isTrimmed ? trimEndSec : null,
     subtitleLang: selectedSubOpt ? selectedSubOpt.value : null,

@@ -159,6 +159,12 @@
                 <option value="720p">720p</option>
                 <option value="480p">480p</option>
               </select>
+              <select id="select-audio-bitrate" class="dark-select" style="display: none;" title="Audio Bitrate">
+                <option value="0" data-i18n="bitrate_best">Best (320k)</option>
+                <option value="256K">256 kbps</option>
+                <option value="192K">192 kbps</option>
+                <option value="128K">128 kbps</option>
+              </select>
               <select id="select-format" class="dark-select">
                 <option value="MP4">MP4</option>
                 <option value="MKV">MKV</option>
@@ -559,6 +565,54 @@
                   <option value="channel_title" data-i18n="tpl_channel_title">Channel - Title</option>
                   <option value="date_title" data-i18n="tpl_date_title">Date - Title</option>
                 </select>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_codec_label">Preferred Video Codec</div>
+                  <div class="settings-desc" data-i18n="settings_codec_desc">Choose H.264 for maximum compatibility or AV1 for smaller files.</div>
+                </div>
+                <select id="select-preferred-codec" class="dark-select">
+                  <option value="auto" data-i18n="codec_auto">Auto (Best)</option>
+                  <option value="h264" data-i18n="codec_h264">H.264 (Compatible)</option>
+                  <option value="vp9">VP9</option>
+                  <option value="av1" data-i18n="codec_av1">AV1 (Smallest)</option>
+                </select>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_fragments_label">Parallel Fragments (Speed Boost)</div>
+                  <div class="settings-desc" data-i18n="settings_fragments_desc">Download video chunks simultaneously for faster speeds.</div>
+                </div>
+                <select id="select-concurrent-fragments" class="dark-select">
+                  <option value="1" data-i18n="fragments_off">1 (Off)</option>
+                  <option value="2">2x</option>
+                  <option value="4" selected>4x</option>
+                  <option value="8">8x</option>
+                  <option value="16">16x</option>
+                </select>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-row">
+                <div class="settings-text-wrap">
+                  <div class="settings-label" data-i18n="settings_proxy_label">Proxy Server</div>
+                  <div class="settings-desc" data-i18n="settings_proxy_desc">Optional HTTP or SOCKS5 proxy for region-locked or restricted videos.</div>
+                </div>
+                <input
+                        id="input-proxy-url"
+                        class="settings-text-input"
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        placeholder="http://127.0.0.1:8080"
+                />
               </div>
 
               <div class="settings-divider"></div>
