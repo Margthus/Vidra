@@ -11,6 +11,7 @@ const ICON_FOLDER = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
 const ICON_PLAY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
 const ICON_PAUSE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
 const ICON_EDIT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+const ICON_SCISSORS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`;
 const ICON_TRASH = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
 const ICON_VIDEO_PLACEHOLDER = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>`;
 const ICON_AUDIO_PLACEHOLDER = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
@@ -113,6 +114,79 @@ const TRANSLATIONS = {
     player_format_error: "This format or codec cannot be played inside the app.",
     player_speed: "Speed",
     rename_before_download_title: "Click to rename before downloading",
+    nav_editor: "Editor",
+    editor_heading: "Video Editor",
+    editor_sub: "Trim, crop, rotate, adjust speed or audio, and export quickly.",
+    editor_change_video: "Change Video",
+    editor_reset: "Reset",
+    editor_close: "Close",
+    editor_drop_title: "Open a video to edit",
+    editor_drop_sub: 'Drop a video here, <span class="accent-link">browse your computer</span>, or click Edit on any Library video',
+    editor_set_in: "Set In [",
+    editor_set_out: "Set Out ]",
+    editor_transform_label: "CROP & TRANSFORM",
+    editor_aspect_label: "Aspect Ratio",
+    editor_aspect_orig: "Original",
+    editor_rotate_label: "Rotate & Flip",
+    editor_flip_h: "Flip H",
+    editor_flip_v: "Flip V",
+    editor_speed_audio_label: "SPEED & AUDIO",
+    editor_volume_label: "Volume",
+    editor_mute: "Mute",
+    editor_fast_copy: "Fast lossless cut",
+    editor_btn_export: "Export Video",
+    editor_edit_title: "Edit in Studio",
+    editor_overlay_label: "IMAGE / GIF OVERLAY",
+    editor_no_overlay: "No image or GIF selected",
+    editor_pick_overlay: "Add Image / GIF",
+    editor_position_label: "Position",
+    editor_size_label: "Size & Opacity",
+    editor_time_window_label: "Show between",
+    editor_subtitle_label: "SUBTITLES (.SRT / .VTT)",
+    editor_no_subtitle: "No subtitle file selected",
+    editor_pick_sub: "Add Subtitle",
+    editor_sub_soft: "Soft embed",
+    editor_sub_burn: "Burn into video",
+    editor_snapshot: "Snapshot",
+    editor_snapshot_title: "Save current frame as PNG",
+    editor_snapshot_saved: "Frame saved!",
+    etab_cut: "Cut",
+    etab_look: "Look",
+    etab_layers: "Layers",
+    etab_audio: "Audio",
+    etab_clips: "Clips",
+    editor_fade_label: "Fade In / Out",
+    editor_fade_in_0: "Fade In: Off",
+    editor_fade_out_0: "Fade Out: Off",
+    editor_reverse_label: "Reverse video & audio",
+    editor_off: "Off",
+    editor_on: "On",
+    editor_preset_label: "Color Filter",
+    editor_preset_none: "Normal",
+    editor_preset_bw: "B&W",
+    editor_preset_vivid: "Vivid",
+    editor_preset_warm: "Warm",
+    editor_brightness: "Brightness",
+    editor_contrast: "Contrast",
+    editor_saturation: "Saturation",
+    editor_blur: "Blur",
+    editor_stabilize: "Stabilize shaky video",
+    editor_text_label: "Text Overlay",
+    editor_text_placeholder: "Type title or watermark...",
+    editor_pos_top: "Top",
+    editor_pos_center: "Center",
+    editor_pos_bottom: "Bottom",
+    editor_text_size: "Size",
+    editor_normalize: "Normalize loudness",
+    editor_music_label: "Background Music / Audio",
+    editor_pick_music: "Add Audio",
+    editor_no_music: "No audio track selected",
+    editor_music_mix: "Mix",
+    editor_music_replace: "Replace",
+    editor_music_vol: "Music Volume",
+    editor_merge_label: "Append Extra Clips",
+    editor_add_clip: "+ Add Clip",
+    editor_merge_desc: "Extra videos will be appended right after the current video on export.",
     move_up_title: "Move up",
     move_down_title: "Move down",
     drag_reorder_title: "Hold and drag to reorder",
@@ -308,6 +382,79 @@ const TRANSLATIONS = {
     player_format_error: "Bu format veya codec uygulama içinde oynatılamıyor.",
     player_speed: "Hız",
     rename_before_download_title: "İndirmeden önce adını değiştirmek için tıklayın",
+    nav_editor: "Editör",
+    editor_heading: "Video Editörü",
+    editor_sub: "Videoları hızla kırpın, kadrajlayın, döndürün, hız/ses ayarlayıp dışa aktarın.",
+    editor_change_video: "Video Değiştir",
+    editor_reset: "Sıfırla",
+    editor_close: "Kapat",
+    editor_drop_title: "Düzenlemek için video açın",
+    editor_drop_sub: 'Videoyu buraya bırakın, <span class="accent-link">bilgisayarınıza göz atın</span> veya Kütüphaneden Düzenle\'ye basın',
+    editor_set_in: "Başlangıç [",
+    editor_set_out: "Bitiş ]",
+    editor_transform_label: "KADRAJ & DÖNÜŞTÜRME",
+    editor_aspect_label: "En-Boy Oranı",
+    editor_aspect_orig: "Orijinal",
+    editor_rotate_label: "Döndür & Aynala",
+    editor_flip_h: "Yatay",
+    editor_flip_v: "Dikey",
+    editor_speed_audio_label: "HIZ & SES",
+    editor_volume_label: "Ses Seviyesi",
+    editor_mute: "Sessiz",
+    editor_fast_copy: "Hızlı kayıpsız kesim",
+    editor_btn_export: "Dışa Aktar",
+    editor_edit_title: "Editörde düzenle",
+    editor_overlay_label: "RESİM / GIF KATMANI",
+    editor_no_overlay: "Resim veya GIF seçilmedi",
+    editor_pick_overlay: "Resim / GIF Ekle",
+    editor_position_label: "Konum",
+    editor_size_label: "Boyut & Opaklık",
+    editor_time_window_label: "Görünme aralığı",
+    editor_subtitle_label: "ALTYAZI (.SRT / .VTT)",
+    editor_no_subtitle: "Altyazı dosyası seçilmedi",
+    editor_pick_sub: "Altyazı Ekle",
+    editor_sub_soft: "Göm (Aç/Kapa)",
+    editor_sub_burn: "Videoya Yak",
+    editor_snapshot: "Kare Al",
+    editor_snapshot_title: "Mevcut kareyi PNG olarak kaydet",
+    editor_snapshot_saved: "Kare kaydedildi!",
+    etab_cut: "Kes",
+    etab_look: "Renk",
+    etab_layers: "Katman",
+    etab_audio: "Ses",
+    etab_clips: "Klipler",
+    editor_fade_label: "Giriş / Çıkış Karartma",
+    editor_fade_in_0: "Giriş: Kapalı",
+    editor_fade_out_0: "Çıkış: Kapalı",
+    editor_reverse_label: "Tersine çevir (Reverse)",
+    editor_off: "Kapalı",
+    editor_on: "Açık",
+    editor_preset_label: "Renk Filtresi",
+    editor_preset_none: "Normal",
+    editor_preset_bw: "Siyah-Beyaz",
+    editor_preset_vivid: "Canlı",
+    editor_preset_warm: "Sıcak",
+    editor_brightness: "Parlaklık",
+    editor_contrast: "Kontrast",
+    editor_saturation: "Doygunluk",
+    editor_blur: "Bulanıklık",
+    editor_stabilize: "Titreme sabitleme",
+    editor_text_label: "Metin / Başlık",
+    editor_text_placeholder: "Başlık veya filigran yazın...",
+    editor_pos_top: "Üst",
+    editor_pos_center: "Orta",
+    editor_pos_bottom: "Alt",
+    editor_text_size: "Boyut",
+    editor_normalize: "Ses normalleştirme",
+    editor_music_label: "Arka Plan Müziği / Ses",
+    editor_pick_music: "Ses Ekle",
+    editor_no_music: "Ses dosyası seçilmedi",
+    editor_music_mix: "Miksle",
+    editor_music_replace: "Değiştir",
+    editor_music_vol: "Müzik Sesi",
+    editor_merge_label: "Video Birleştirme",
+    editor_add_clip: "+ Klip Ekle",
+    editor_merge_desc: "Eklenen videolar dışa aktarımda mevcut videonun arkasına birleştirilir.",
     move_up_title: "Yukarı taşı",
     move_down_title: "Aşağı taşı",
     drag_reorder_title: "Sıralamak için basılı tutup sürükleyin",
@@ -503,6 +650,79 @@ const TRANSLATIONS = {
     player_format_error: "Este formato o códec no se puede reproducir dentro de la app.",
     player_speed: "Velocidad",
     rename_before_download_title: "Haz clic para renombrar antes de descargar",
+    nav_editor: "Editor",
+    editor_heading: "Editor de video",
+    editor_sub: "Recorta, ajusta proporción, rota, cambia velocidad o audio y exporta rápido.",
+    editor_change_video: "Cambiar video",
+    editor_reset: "Restablecer",
+    editor_close: "Cerrar",
+    editor_drop_title: "Abre un video para editar",
+    editor_drop_sub: 'Arrastra un video aquí, <span class="accent-link">explora tu equipo</span> o pulsa Editar en Biblioteca',
+    editor_set_in: "Inicio [",
+    editor_set_out: "Fin ]",
+    editor_transform_label: "RECORTE Y TRANSFORMACIÓN",
+    editor_aspect_label: "Proporción",
+    editor_aspect_orig: "Original",
+    editor_rotate_label: "Rotar y voltear",
+    editor_flip_h: "Voltear H",
+    editor_flip_v: "Voltear V",
+    editor_speed_audio_label: "VELOCIDAD Y AUDIO",
+    editor_volume_label: "Volumen",
+    editor_mute: "Silenciar",
+    editor_fast_copy: "Corte rápido sin pérdida",
+    editor_btn_export: "Exportar video",
+    editor_edit_title: "Editar video",
+    editor_overlay_label: "IMAGEN / GIF SUPERPUESTO",
+    editor_no_overlay: "Sin imagen o GIF",
+    editor_pick_overlay: "Añadir Imagen / GIF",
+    editor_position_label: "Posición",
+    editor_size_label: "Tamaño y opacidad",
+    editor_time_window_label: "Mostrar entre",
+    editor_subtitle_label: "SUBTÍTULOS (.SRT / .VTT)",
+    editor_no_subtitle: "Sin archivo de subtítulos",
+    editor_pick_sub: "Añadir subtítulo",
+    editor_sub_soft: "Incrustar suave",
+    editor_sub_burn: "Quemar en video",
+    editor_snapshot: "Captura",
+    editor_snapshot_title: "Guardar fotograma actual como PNG",
+    editor_snapshot_saved: "¡Captura guardada!",
+    etab_cut: "Corte",
+    etab_look: "Color",
+    etab_layers: "Capas",
+    etab_audio: "Audio",
+    etab_clips: "Clips",
+    editor_fade_label: "Fundido",
+    editor_fade_in_0: "Entrada: No",
+    editor_fade_out_0: "Salida: No",
+    editor_reverse_label: "Invertir video y audio",
+    editor_off: "No",
+    editor_on: "Sí",
+    editor_preset_label: "Filtro de color",
+    editor_preset_none: "Normal",
+    editor_preset_bw: "B/N",
+    editor_preset_vivid: "Vivo",
+    editor_preset_warm: "Cálido",
+    editor_brightness: "Brillo",
+    editor_contrast: "Contraste",
+    editor_saturation: "Saturación",
+    editor_blur: "Desenfoque",
+    editor_stabilize: "Estabilizar video",
+    editor_text_label: "Texto superpuesto",
+    editor_text_placeholder: "Escribe título o marca...",
+    editor_pos_top: "Arriba",
+    editor_pos_center: "Centro",
+    editor_pos_bottom: "Abajo",
+    editor_text_size: "Tamaño",
+    editor_normalize: "Normalizar volumen",
+    editor_music_label: "Música de fondo / Audio",
+    editor_pick_music: "Añadir audio",
+    editor_no_music: "Sin pista de audio",
+    editor_music_mix: "Mezclar",
+    editor_music_replace: "Reemplazar",
+    editor_music_vol: "Volumen música",
+    editor_merge_label: "Unir clips extra",
+    editor_add_clip: "+ Añadir clip",
+    editor_merge_desc: "Los videos extra se añadirán después del video actual al exportar.",
     move_up_title: "Subir",
     move_down_title: "Bajar",
     drag_reorder_title: "Mantén pulsado y arrastra para reordenar",
@@ -698,6 +918,79 @@ const TRANSLATIONS = {
     player_format_error: "Dieses Format oder dieser Codec kann nicht intern abgespielt werden.",
     player_speed: "Tempo",
     rename_before_download_title: "Zum Umbenennen vor dem Download klicken",
+    nav_editor: "Editor",
+    editor_heading: "Video-Editor",
+    editor_sub: "Schneiden, zuschneiden, drehen, Tempo oder Ton anpassen und schnell exportieren.",
+    editor_change_video: "Video wechseln",
+    editor_reset: "Zurücksetzen",
+    editor_close: "Schließen",
+    editor_drop_title: "Video zum Bearbeiten öffnen",
+    editor_drop_sub: 'Video hier ablegen, <span class="accent-link">Computer durchsuchen</span> oder in der Bibliothek Bearbeiten wählen',
+    editor_set_in: "Start [",
+    editor_set_out: "Ende ]",
+    editor_transform_label: "ZUSCHNITT & TRANSFORMATION",
+    editor_aspect_label: "Seitenverhältnis",
+    editor_aspect_orig: "Original",
+    editor_rotate_label: "Drehen & Spiegeln",
+    editor_flip_h: "Horizontal",
+    editor_flip_v: "Vertikal",
+    editor_speed_audio_label: "TEMPO & AUDIO",
+    editor_volume_label: "Lautstärke",
+    editor_mute: "Stumm",
+    editor_fast_copy: "Schneller verlustfreier Schnitt",
+    editor_btn_export: "Video exportieren",
+    editor_edit_title: "Im Editor bearbeiten",
+    editor_overlay_label: "BILD / GIF OVERLAY",
+    editor_no_overlay: "Kein Bild oder GIF gewählt",
+    editor_pick_overlay: "Bild / GIF hinzufügen",
+    editor_position_label: "Position",
+    editor_size_label: "Größe & Deckkraft",
+    editor_time_window_label: "Anzeigen von–bis",
+    editor_subtitle_label: "UNTERTITEL (.SRT / .VTT)",
+    editor_no_subtitle: "Keine Untertiteldatei gewählt",
+    editor_pick_sub: "Untertitel wählen",
+    editor_sub_soft: "Einbetten",
+    editor_sub_burn: "Einbrennen",
+    editor_snapshot: "Snapshot",
+    editor_snapshot_title: "Aktuelles Bild als PNG speichern",
+    editor_snapshot_saved: "Bild gespeichert!",
+    etab_cut: "Schnitt",
+    etab_look: "Look",
+    etab_layers: "Ebenen",
+    etab_audio: "Audio",
+    etab_clips: "Clips",
+    editor_fade_label: "Ein-/Ausblenden",
+    editor_fade_in_0: "Einblenden: Aus",
+    editor_fade_out_0: "Ausblenden: Aus",
+    editor_reverse_label: "Rückwärts abspielen",
+    editor_off: "Aus",
+    editor_on: "Ein",
+    editor_preset_label: "Farbfilter",
+    editor_preset_none: "Normal",
+    editor_preset_bw: "S/W",
+    editor_preset_vivid: "Lebendig",
+    editor_preset_warm: "Warm",
+    editor_brightness: "Helligkeit",
+    editor_contrast: "Kontrast",
+    editor_saturation: "Sättigung",
+    editor_blur: "Weichzeichnen",
+    editor_stabilize: "Video stabilisieren",
+    editor_text_label: "Text-Overlay",
+    editor_text_placeholder: "Titel oder Wasserzeichen...",
+    editor_pos_top: "Oben",
+    editor_pos_center: "Mitte",
+    editor_pos_bottom: "Unten",
+    editor_text_size: "Größe",
+    editor_normalize: "Lautstärke normalisieren",
+    editor_music_label: "Hintergrundmusik / Audio",
+    editor_pick_music: "Audio wählen",
+    editor_no_music: "Keine Audiospur gewählt",
+    editor_music_mix: "Mischen",
+    editor_music_replace: "Ersetzen",
+    editor_music_vol: "Musiklautstärke",
+    editor_merge_label: "Weitere Clips anhängen",
+    editor_add_clip: "+ Clip hinzufügen",
+    editor_merge_desc: "Zusätzliche Videos werden beim Export direkt angehängt.",
     move_up_title: "Nach oben",
     move_down_title: "Nach unten",
     drag_reorder_title: "Gedrückt halten und ziehen zum Sortieren",
@@ -893,6 +1186,79 @@ const TRANSLATIONS = {
     player_format_error: "Ce format ou codec ne peut pas être lu dans l'application.",
     player_speed: "Vitesse",
     rename_before_download_title: "Cliquez pour renommer avant le téléchargement",
+    nav_editor: "Éditeur",
+    editor_heading: "Éditeur vidéo",
+    editor_sub: "Coupez, recadrez, pivotez, ajustez la vitesse ou l'audio et exportez rapidement.",
+    editor_change_video: "Changer de vidéo",
+    editor_reset: "Réinitialiser",
+    editor_close: "Fermer",
+    editor_drop_title: "Ouvrir une vidéo à éditer",
+    editor_drop_sub: 'Déposez une vidéo ici, <span class="accent-link">parcourez votre ordinateur</span> ou cliquez sur Éditer dans la Bibliothèque',
+    editor_set_in: "Début [",
+    editor_set_out: "Fin ]",
+    editor_transform_label: "RECADRAGE & TRANSFORMATION",
+    editor_aspect_label: "Format",
+    editor_aspect_orig: "Original",
+    editor_rotate_label: "Pivoter & Retourner",
+    editor_flip_h: "Miroir H",
+    editor_flip_v: "Miroir V",
+    editor_speed_audio_label: "VITESSE & AUDIO",
+    editor_volume_label: "Volume",
+    editor_mute: "Muet",
+    editor_fast_copy: "Coupe rapide sans perte",
+    editor_btn_export: "Exporter la vidéo",
+    editor_edit_title: "Ouvrir dans l'éditeur",
+    editor_overlay_label: "IMAGE / GIF SUPERPOSÉ",
+    editor_no_overlay: "Aucune image ou GIF",
+    editor_pick_overlay: "Ajouter Image / GIF",
+    editor_position_label: "Position",
+    editor_size_label: "Taille & Opacité",
+    editor_time_window_label: "Afficher entre",
+    editor_subtitle_label: "SOUS-TITRES (.SRT / .VTT)",
+    editor_no_subtitle: "Aucun fichier de sous-titres",
+    editor_pick_sub: "Ajouter sous-titre",
+    editor_sub_soft: "Intégrer",
+    editor_sub_burn: "Incruster (Burn-in)",
+    editor_snapshot: "Capture",
+    editor_snapshot_title: "Enregistrer l'image actuelle en PNG",
+    editor_snapshot_saved: "Image enregistrée !",
+    etab_cut: "Coupe",
+    etab_look: "Style",
+    etab_layers: "Calques",
+    etab_audio: "Audio",
+    etab_clips: "Clips",
+    editor_fade_label: "Fondu",
+    editor_fade_in_0: "Entrée : Non",
+    editor_fade_out_0: "Sortie : Non",
+    editor_reverse_label: "Inverser vidéo & audio",
+    editor_off: "Non",
+    editor_on: "Oui",
+    editor_preset_label: "Filtre couleur",
+    editor_preset_none: "Normal",
+    editor_preset_bw: "N&B",
+    editor_preset_vivid: "Vif",
+    editor_preset_warm: "Chaud",
+    editor_brightness: "Luminosité",
+    editor_contrast: "Contraste",
+    editor_saturation: "Saturation",
+    editor_blur: "Flou",
+    editor_stabilize: "Stabiliser la vidéo",
+    editor_text_label: "Texte superposé",
+    editor_text_placeholder: "Titre ou filigrane...",
+    editor_pos_top: "Haut",
+    editor_pos_center: "Centre",
+    editor_pos_bottom: "Bas",
+    editor_text_size: "Taille",
+    editor_normalize: "Normaliser le volume",
+    editor_music_label: "Musique de fond / Audio",
+    editor_pick_music: "Ajouter audio",
+    editor_no_music: "Aucune piste audio",
+    editor_music_mix: "Mixer",
+    editor_music_replace: "Remplacer",
+    editor_music_vol: "Volume musique",
+    editor_merge_label: "Fusionner des clips",
+    editor_add_clip: "+ Ajouter clip",
+    editor_merge_desc: "Les vidéos ajoutées seront collées après la vidéo actuelle à l'export.",
     move_up_title: "Monter",
     move_down_title: "Descendre",
     drag_reorder_title: "Maintenir et glisser pour réorganiser",
@@ -2346,6 +2712,7 @@ function renderLibrary() {
             <div class="library-card-meta">${escapeHtml(item.size_label)}${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}</div>
             <div class="library-card-actions">
               <button type="button" class="lib-icon-btn play-btn" data-action="play" title="${escapeHtml(t("play_file_title"))}">${ICON_PLAY}</button>
+              ${item.kind === "video" ? `<button type="button" class="lib-icon-btn" data-action="edit" title="${escapeHtml(t("editor_edit_title"))}">${ICON_SCISSORS}</button>` : ""}
               <button type="button" class="lib-icon-btn" data-action="rename" title="${escapeHtml(t("rename_title"))}">${ICON_EDIT}</button>
               <button type="button" class="lib-icon-btn" data-action="folder" title="${escapeHtml(t("show_in_folder_title"))}">${ICON_FOLDER}</button>
               <button type="button" class="lib-icon-btn delete-btn" data-action="delete" title="${escapeHtml(t("delete_title"))}">${ICON_TRASH}</button>
@@ -2374,6 +2741,13 @@ function renderLibrary() {
         openMediaPlayer(item.path, item.stem, `${item.ext.toUpperCase()} · ${item.size_label}`);
       });
     });
+
+    const editBtn = card.querySelector('[data-action="edit"]');
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        openVideoInEditor(item.path);
+      });
+    }
 
     const renameBtn = card.querySelector('[data-action="rename"]');
     if (renameBtn) {
@@ -3280,7 +3654,7 @@ document.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
   const activeTag = document.activeElement ? document.activeElement.tagName : "";
   if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
-  const tabMap = { "1": "download", "2": "convert", "3": "library", "4": "history", "5": "settings" };
+  const tabMap = { "1": "download", "2": "convert", "3": "editor", "4": "library", "5": "history", "6": "settings" };
   if (tabMap[e.key]) {
     e.preventDefault();
     switchTab(tabMap[e.key]);
@@ -4757,11 +5131,18 @@ let lastDropTime = 0;
 appWindow.onDragDropEvent((event) => {
   const type = event.payload.type;
   if (type === "over" || type === "enter") {
-    convertDropzone.classList.add("drag-over");
+    const editorTab = document.getElementById("tab-editor");
+    if (editorTab && editorTab.classList.contains("active") && editorDropzone) {
+      editorDropzone.classList.add("drag-over");
+    } else {
+      convertDropzone.classList.add("drag-over");
+    }
   } else if (type === "leave" || type === "cancel") {
     convertDropzone.classList.remove("drag-over");
+    if (editorDropzone) editorDropzone.classList.remove("drag-over");
   } else if (type === "drop") {
     convertDropzone.classList.remove("drag-over");
+    if (editorDropzone) editorDropzone.classList.remove("drag-over");
     const paths = event.payload.paths || [];
     const key = paths.join("|");
     const now = Date.now();
@@ -4769,11 +5150,1230 @@ appWindow.onDragDropEvent((event) => {
     lastDropKey = key;
     lastDropTime = now;
 
-    addFilesToStage(paths);
+    const editorTab = document.getElementById("tab-editor");
+    if (editorTab && editorTab.classList.contains("active") && paths.length > 0) {
+      openVideoInEditor(paths[0]);
+    } else {
+      addFilesToStage(paths);
+    }
   }
 });
 
 btnClearConvertFinished.addEventListener("click", () => {
   convertQueueList.querySelectorAll(".queue-card.finished").forEach((c) => c.remove());
   ensureConvertEmptyState();
+});
+
+// ==========================================
+// HAFİF KLASİK VİDEO EDİTÖRÜ (EDITOR SEKMESİ)
+// ==========================================
+const editorDropzone = document.getElementById("editor-dropzone");
+const editorWorkspace = document.getElementById("editor-workspace");
+const editorTopActions = document.getElementById("editor-top-actions");
+const editorFileNameEl = document.getElementById("editor-file-name");
+const editorClipBadge = document.getElementById("editor-clip-badge");
+const editorVideo = document.getElementById("editor-video");
+const editorCropOverlay = document.getElementById("editor-crop-overlay");
+const editorCropLabel = document.getElementById("editor-crop-label");
+const btnEditorPlay = document.getElementById("btn-editor-play");
+const btnEditorPreviewMute = document.getElementById("btn-editor-preview-mute");
+const editorPreviewVolumeSlider = document.getElementById("editor-preview-volume");
+const editorTimeLabel = document.getElementById("editor-time-label");
+const btnEditorSetIn = document.getElementById("btn-editor-set-in");
+const btnEditorSetOut = document.getElementById("btn-editor-set-out");
+const editorTrimFill = document.getElementById("editor-trim-fill");
+const editorRangeStart = document.getElementById("editor-range-start");
+const editorRangeEnd = document.getElementById("editor-range-end");
+const inputEditorStart = document.getElementById("input-editor-start");
+const inputEditorEnd = document.getElementById("input-editor-end");
+const editorTrimSummary = document.getElementById("editor-trim-summary");
+const editorAspectPills = document.querySelectorAll("#editor-aspect-pills .sb-cat-pill");
+const btnEditorRotLeft = document.getElementById("btn-editor-rot-left");
+const btnEditorRotRight = document.getElementById("btn-editor-rot-right");
+const btnEditorFlipH = document.getElementById("btn-editor-flip-h");
+const btnEditorFlipV = document.getElementById("btn-editor-flip-v");
+const editorSpeedPills = document.querySelectorAll("#editor-speed-pills .sb-cat-pill");
+const editorVolumeSlider = document.getElementById("editor-volume-slider");
+const editorVolumeVal = document.getElementById("editor-volume-val");
+const btnEditorMute = document.getElementById("btn-editor-mute");
+const editorExportFormat = document.getElementById("editor-export-format");
+const editorExportQuality = document.getElementById("editor-export-quality");
+const toggleEditorFastCopy = document.getElementById("toggle-editor-fast-copy");
+const editorFastCopyWrap = document.getElementById("editor-fast-copy-wrap");
+const btnEditorExport = document.getElementById("btn-editor-export");
+const editorExportProgress = document.getElementById("editor-export-progress");
+const editorProgressFill = document.getElementById("editor-progress-fill");
+const editorProgressText = document.getElementById("editor-progress-text");
+const btnEditorCancelExport = document.getElementById("btn-editor-cancel-export");
+const btnEditorOpenOutput = document.getElementById("btn-editor-open-output");
+const btnEditorRevealOutput = document.getElementById("btn-editor-reveal-output");
+const btnEditorOpenOther = document.getElementById("btn-editor-open-other");
+const btnEditorReset = document.getElementById("btn-editor-reset");
+const btnEditorClose = document.getElementById("btn-editor-close");
+const editorOverlayPreview = document.getElementById("editor-overlay-preview");
+const editorOverlayName = document.getElementById("editor-overlay-name");
+const btnEditorPickOverlay = document.getElementById("btn-editor-pick-overlay");
+const btnEditorClearOverlay = document.getElementById("btn-editor-clear-overlay");
+const editorOverlayControls = document.getElementById("editor-overlay-controls");
+const editorPosPills = document.querySelectorAll("#editor-pos-pills .sb-cat-pill");
+const editorOverlayScale = document.getElementById("editor-overlay-scale");
+const editorOverlayScaleVal = document.getElementById("editor-overlay-scale-val");
+const editorOverlayOpacity = document.getElementById("editor-overlay-opacity");
+const editorOverlayOpacityVal = document.getElementById("editor-overlay-opacity-val");
+const inputEditorOvStart = document.getElementById("input-editor-ov-start");
+const inputEditorOvEnd = document.getElementById("input-editor-ov-end");
+const editorSubName = document.getElementById("editor-sub-name");
+const btnEditorPickSub = document.getElementById("btn-editor-pick-sub");
+const btnEditorClearSub = document.getElementById("btn-editor-clear-sub");
+const editorSubModeRow = document.getElementById("editor-sub-mode-row");
+const editorSubModePills = document.querySelectorAll("#editor-sub-mode-pills .sb-cat-pill");
+const editorInspectorTabs = document.querySelectorAll(".editor-itab");
+const editorInspectorPanels = document.querySelectorAll(".editor-ipanel");
+const btnEditorSnapshot = document.getElementById("btn-editor-snapshot");
+const editorSnapshotToast = document.getElementById("editor-snapshot-toast");
+const editorTextPreview = document.getElementById("editor-text-preview");
+const editorFadeInSelect = document.getElementById("editor-fade-in");
+const editorFadeOutSelect = document.getElementById("editor-fade-out");
+const btnEditorReverse = document.getElementById("btn-editor-reverse");
+const editorPresetPills = document.querySelectorAll("#editor-preset-pills .sb-cat-pill");
+const editorBrightnessSlider = document.getElementById("editor-brightness");
+const editorBrVal = document.getElementById("editor-br-val");
+const editorContrastSlider = document.getElementById("editor-contrast");
+const editorCtVal = document.getElementById("editor-ct-val");
+const editorSaturationSlider = document.getElementById("editor-saturation");
+const editorSatVal = document.getElementById("editor-sat-val");
+const editorBlurSlider = document.getElementById("editor-blur");
+const editorBlurVal = document.getElementById("editor-blur-val");
+const btnEditorStabilize = document.getElementById("btn-editor-stabilize");
+const inputEditorText = document.getElementById("input-editor-text");
+const editorTextPosPills = document.querySelectorAll("#editor-text-pos-pills .sb-cat-pill");
+const editorTextColorDots = document.querySelectorAll("#editor-text-colors .editor-color-dot");
+const editorTextSizeSlider = document.getElementById("editor-text-size");
+const editorTextSizeVal = document.getElementById("editor-text-size-val");
+const btnEditorNormalize = document.getElementById("btn-editor-normalize");
+const btnEditorPickMusic = document.getElementById("btn-editor-pick-music");
+const btnEditorClearMusic = document.getElementById("btn-editor-clear-music");
+const editorMusicName = document.getElementById("editor-music-name");
+const editorMusicControls = document.getElementById("editor-music-controls");
+const editorMusicModePills = document.querySelectorAll("#editor-music-mode-pills .sb-cat-pill");
+const editorMusicVolSlider = document.getElementById("editor-music-vol");
+const editorMusicVolVal = document.getElementById("editor-music-vol-val");
+const btnEditorAddClip = document.getElementById("btn-editor-add-clip");
+const editorClipsList = document.getElementById("editor-clips-list");
+
+let editorFilePath = null;
+let editorDuration = 0;
+let editorStartSec = 0;
+let editorEndSec = 0;
+let editorAspect = "original";
+let editorRotateDeg = 0;
+let editorFlipH = false;
+let editorFlipV = false;
+let editorSpeed = 1;
+let editorVolume = 100;
+let editorMute = false;
+let editorPreviewVolume = 0.6;
+let editorPreviewMuted = false;
+try {
+  const savedVol = parseFloat(localStorage.getItem("vidra_editor_preview_vol") || "");
+  if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) {
+    editorPreviewVolume = savedVol;
+  }
+} catch {
+  // ignore
+}
+let activeEditorTaskId = null;
+let lastEditorOutputPath = null;
+let editorOverlayPath = null;
+let editorOverlayStreamUrl = null;
+let editorOverlayPosition = "bottom-right";
+let editorOverlayCustomX = null;
+let editorOverlayCustomY = null;
+let editorOverlayScalePct = 25;
+let editorOverlayOpacityPct = 100;
+let editorSubPath = null;
+let editorSubBurn = false;
+let editorReverse = false;
+let editorFadeIn = 0;
+let editorFadeOut = 0;
+let editorColorPreset = "none";
+let editorBrightness = 0;
+let editorContrast = 100;
+let editorSaturation = 100;
+let editorBlur = 0;
+let editorStabilize = false;
+let editorTextContent = "";
+let editorTextPosition = "bottom";
+let editorTextCustomX = null;
+let editorTextCustomY = null;
+let editorTextColor = "white";
+let editorTextSize = 38;
+let editorNormalize = false;
+let editorMusicPath = null;
+let editorMusicReplace = false;
+let editorMusicVol = 35;
+let editorExtraClips = [];
+
+function editorNeedsReencode() {
+  const fmt = editorExportFormat ? editorExportFormat.value.toLowerCase() : "mp4";
+  const inExt = editorFilePath ? (editorFilePath.split(".").pop() || "").toLowerCase() : "";
+  return (
+      editorAspect !== "original" ||
+      editorRotateDeg !== 0 ||
+      editorFlipH ||
+      editorFlipV ||
+      Math.abs(editorSpeed - 1) >= 0.01 ||
+      editorMute ||
+      editorVolume !== 100 ||
+      editorReverse ||
+      editorFadeIn > 0 ||
+      editorFadeOut > 0 ||
+      editorColorPreset !== "none" ||
+      editorBrightness !== 0 ||
+      editorContrast !== 100 ||
+      editorSaturation !== 100 ||
+      editorBlur > 0 ||
+      editorStabilize ||
+      editorTextContent.trim().length > 0 ||
+      editorNormalize ||
+      Boolean(editorMusicPath) ||
+      editorExtraClips.length > 0 ||
+      Boolean(editorOverlayPath) ||
+      (Boolean(editorSubPath) && editorSubBurn) ||
+      fmt === "gif" ||
+      fmt !== inExt
+  );
+}
+
+function syncEditorFastCopyUI() {
+  if (!toggleEditorFastCopy || !editorFastCopyWrap) return;
+  const mustReencode = editorNeedsReencode();
+  toggleEditorFastCopy.disabled = mustReencode;
+  editorFastCopyWrap.classList.toggle("disabled", mustReencode);
+  if (mustReencode) {
+    toggleEditorFastCopy.checked = false;
+  }
+  if (editorExportQuality && editorExportFormat) {
+    editorExportQuality.style.display = editorExportFormat.value === "GIF" ? "none" : "inline-flex";
+  }
+}
+
+function updateEditorVisualPreview() {
+  if (!editorVideo) return;
+  const sx = editorFlipH ? -1 : 1;
+  const sy = editorFlipV ? -1 : 1;
+  editorVideo.style.transform = `rotate(${editorRotateDeg}deg) scale(${sx}, ${sy})`;
+  const cssFilters = [];
+  if (editorColorPreset === "bw") cssFilters.push("grayscale(1)");
+  else if (editorColorPreset === "sepia") cssFilters.push("sepia(0.9)");
+  else if (editorColorPreset === "vivid") cssFilters.push("contrast(1.12) saturate(1.35)");
+  else if (editorColorPreset === "warm") cssFilters.push("sepia(0.22) saturate(1.15)");
+  if (editorBrightness !== 0) cssFilters.push(`brightness(${(1 + editorBrightness / 100).toFixed(2)})`);
+  if (editorContrast !== 100) cssFilters.push(`contrast(${(editorContrast / 100).toFixed(2)})`);
+  if (editorSaturation !== 100) cssFilters.push(`saturate(${(editorSaturation / 100).toFixed(2)})`);
+  if (editorBlur > 0) cssFilters.push(`blur(${editorBlur}px)`);
+  editorVideo.style.filter = cssFilters.join(" ");
+  editorVideo.playbackRate = editorSpeed;
+  const effectiveMuted = editorMute || editorPreviewMuted || editorPreviewVolume === 0;
+  editorVideo.muted = effectiveMuted;
+  editorVideo.volume = Math.min(1, Math.max(0, editorPreviewVolume * Math.min(1, editorVolume / 100)));
+
+  if (btnEditorPreviewMute) {
+    btnEditorPreviewMute.innerHTML = effectiveMuted ? ICON_VP_MUTE : ICON_VP_VOL;
+  }
+  if (editorPreviewVolumeSlider) {
+    editorPreviewVolumeSlider.value = editorPreviewMuted ? "0" : String(editorPreviewVolume);
+  }
+
+  if (btnEditorFlipH) btnEditorFlipH.classList.toggle("active", editorFlipH);
+  if (btnEditorFlipV) btnEditorFlipV.classList.toggle("active", editorFlipV);
+  if (btnEditorMute) btnEditorMute.classList.toggle("active", editorMute);
+  if (editorVolumeVal) editorVolumeVal.textContent = editorMute ? "0%" : `${editorVolume}%`;
+
+  editorAspectPills.forEach((p) => p.classList.toggle("active", p.dataset.aspect === editorAspect));
+  editorSpeedPills.forEach((p) => p.classList.toggle("active", Number(p.dataset.speed) === editorSpeed));
+
+  if (editorCropOverlay && editorCropLabel) {
+    if (editorAspect === "original") {
+      editorCropOverlay.style.display = "none";
+    } else {
+      const rect = editorVideo.getBoundingClientRect();
+      const vw = rect.width || 480;
+      const vh = rect.height || 270;
+      const ratioMap = { "9:16": 9 / 16, "1:1": 1, "16:9": 16 / 9, "4:3": 4 / 3 };
+      const targetRatio = ratioMap[editorAspect] || vw / vh;
+      let cw = vw;
+      let ch = vw / targetRatio;
+      if (ch > vh) {
+        ch = vh;
+        cw = vh * targetRatio;
+      }
+      editorCropOverlay.style.width = `${Math.round(cw)}px`;
+      editorCropOverlay.style.height = `${Math.round(ch)}px`;
+      editorCropLabel.textContent = editorAspect;
+      editorCropOverlay.style.display = "flex";
+    }
+  }
+
+  if (editorOverlayPreview) {
+    if (editorOverlayPath && editorOverlayStreamUrl) {
+      const rect = editorVideo.getBoundingClientRect();
+      const stageRect = editorVideo.parentElement ? editorVideo.parentElement.getBoundingClientRect() : rect;
+      const vw = rect.width || 480;
+      const vh = rect.height || 270;
+      const offLeft = Math.max(0, rect.left - stageRect.left);
+      const offTop = Math.max(0, rect.top - stageRect.top);
+      const pad = 12;
+
+      editorOverlayPreview.style.display = "block";
+      editorOverlayPreview.style.width = `${Math.round((vw * editorOverlayScalePct) / 100)}px`;
+      editorOverlayPreview.style.opacity = String(editorOverlayOpacityPct / 100);
+      editorOverlayPreview.style.top = "";
+      editorOverlayPreview.style.bottom = "";
+      editorOverlayPreview.style.left = "";
+      editorOverlayPreview.style.right = "";
+      editorOverlayPreview.style.transform = "";
+
+      if (editorOverlayCustomX !== null && editorOverlayCustomY !== null) {
+        editorOverlayPreview.style.left = `${Math.round(offLeft + vw * editorOverlayCustomX)}px`;
+        editorOverlayPreview.style.top = `${Math.round(offTop + vh * editorOverlayCustomY)}px`;
+        editorOverlayPreview.style.transform = "translate(-50%, -50%)";
+      } else if (editorOverlayPosition === "top-left") {
+        editorOverlayPreview.style.top = `${Math.round(offTop + pad)}px`;
+        editorOverlayPreview.style.left = `${Math.round(offLeft + pad)}px`;
+      } else if (editorOverlayPosition === "top-right") {
+        editorOverlayPreview.style.top = `${Math.round(offTop + pad)}px`;
+        editorOverlayPreview.style.right = `${Math.round(offLeft + pad)}px`;
+      } else if (editorOverlayPosition === "bottom-left") {
+        editorOverlayPreview.style.bottom = `${Math.round(offTop + pad)}px`;
+        editorOverlayPreview.style.left = `${Math.round(offLeft + pad)}px`;
+      } else if (editorOverlayPosition === "center") {
+        editorOverlayPreview.style.top = `${Math.round(offTop + vh / 2)}px`;
+        editorOverlayPreview.style.left = `${Math.round(offLeft + vw / 2)}px`;
+        editorOverlayPreview.style.transform = "translate(-50%, -50%)";
+      } else {
+        editorOverlayPreview.style.bottom = `${Math.round(offTop + pad)}px`;
+        editorOverlayPreview.style.right = `${Math.round(offLeft + pad)}px`;
+      }
+    } else {
+      editorOverlayPreview.style.display = "none";
+    }
+  }
+
+  if (editorOverlayName) {
+    editorOverlayName.textContent = editorOverlayPath
+        ? editorOverlayPath.split(/[\\/]/).pop()
+        : t("editor_no_overlay");
+  }
+  if (btnEditorClearOverlay) btnEditorClearOverlay.style.display = editorOverlayPath ? "inline-flex" : "none";
+  if (editorOverlayControls) editorOverlayControls.style.display = editorOverlayPath ? "flex" : "none";
+  if (editorOverlayScaleVal) editorOverlayScaleVal.textContent = `${editorOverlayScalePct}%`;
+  if (editorOverlayOpacityVal) editorOverlayOpacityVal.textContent = `${editorOverlayOpacityPct}%`;
+  const hasCustomOv = editorOverlayCustomX !== null && editorOverlayCustomY !== null;
+  editorPosPills.forEach((p) => p.classList.toggle("active", !hasCustomOv && p.dataset.pos === editorOverlayPosition));
+
+  if (editorSubName) {
+    editorSubName.textContent = editorSubPath ? editorSubPath.split(/[\\/]/).pop() : t("editor_no_subtitle");
+  }
+  if (btnEditorClearSub) btnEditorClearSub.style.display = editorSubPath ? "inline-flex" : "none";
+  if (editorSubModeRow) editorSubModeRow.style.display = editorSubPath ? "flex" : "none";
+  editorSubModePills.forEach((p) => p.classList.toggle("active", (p.dataset.burn === "1") === editorSubBurn));
+
+  if (btnEditorReverse) {
+    btnEditorReverse.classList.toggle("active", editorReverse);
+    btnEditorReverse.textContent = editorReverse ? t("editor_on") : t("editor_off");
+  }
+  if (btnEditorStabilize) {
+    btnEditorStabilize.classList.toggle("active", editorStabilize);
+    btnEditorStabilize.textContent = editorStabilize ? t("editor_on") : t("editor_off");
+  }
+  if (btnEditorNormalize) {
+    btnEditorNormalize.classList.toggle("active", editorNormalize);
+    btnEditorNormalize.textContent = editorNormalize ? t("editor_on") : t("editor_off");
+  }
+  editorPresetPills.forEach((p) => p.classList.toggle("active", p.dataset.preset === editorColorPreset));
+  if (editorBrVal) editorBrVal.textContent = editorBrightness > 0 ? `+${editorBrightness}` : String(editorBrightness);
+  if (editorCtVal) editorCtVal.textContent = `${editorContrast}%`;
+  if (editorSatVal) editorSatVal.textContent = `${editorSaturation}%`;
+  if (editorBlurVal) editorBlurVal.textContent = String(editorBlur);
+
+  if (editorTextPreview) {
+    const txt = editorTextContent.trim();
+    if (txt) {
+      const rect = editorVideo.getBoundingClientRect();
+      const stageRect = editorVideo.parentElement ? editorVideo.parentElement.getBoundingClientRect() : rect;
+      const vw = rect.width || 480;
+      const vh = rect.height || 270;
+      const offLeft = Math.max(0, rect.left - stageRect.left);
+      const offTop = Math.max(0, rect.top - stageRect.top);
+      const colorMap = { white: "#ffffff", yellow: "#facc15", red: "#ef4444", cyan: "#22d3ee", black: "#0f172a" };
+      editorTextPreview.textContent = txt;
+      editorTextPreview.style.display = "block";
+      editorTextPreview.style.color = colorMap[editorTextColor] || "#ffffff";
+      editorTextPreview.style.fontSize = `${Math.max(13, Math.round(editorTextSize * 0.58))}px`;
+      editorTextPreview.style.top = "";
+      editorTextPreview.style.bottom = "";
+      editorTextPreview.style.left = "";
+      editorTextPreview.style.transform = "";
+
+      if (editorTextCustomX !== null && editorTextCustomY !== null) {
+        editorTextPreview.style.left = `${Math.round(offLeft + vw * editorTextCustomX)}px`;
+        editorTextPreview.style.top = `${Math.round(offTop + vh * editorTextCustomY)}px`;
+        editorTextPreview.style.transform = "translate(-50%, -50%)";
+      } else {
+        editorTextPreview.style.left = "50%";
+        editorTextPreview.style.top = editorTextPosition === "top" ? `${Math.round(offTop + 16)}px` : editorTextPosition === "center" ? `${Math.round(offTop + vh / 2)}px` : "";
+        editorTextPreview.style.bottom = editorTextPosition === "bottom" ? `${Math.round(offTop + 18)}px` : "";
+        editorTextPreview.style.transform = editorTextPosition === "center" ? "translate(-50%, -50%)" : "translateX(-50%)";
+      }
+    } else {
+      editorTextPreview.style.display = "none";
+    }
+  }
+  if (editorTextSizeVal) editorTextSizeVal.textContent = `${editorTextSize}px`;
+  const hasCustomTxt = editorTextCustomX !== null && editorTextCustomY !== null;
+  editorTextPosPills.forEach((p) => p.classList.toggle("active", !hasCustomTxt && p.dataset.tpos === editorTextPosition));
+  editorTextColorDots.forEach((d) => d.classList.toggle("active", d.dataset.tcol === editorTextColor));
+
+  if (editorMusicName) {
+    editorMusicName.textContent = editorMusicPath ? editorMusicPath.split(/[\\/]/).pop() : t("editor_no_music");
+  }
+  if (btnEditorClearMusic) btnEditorClearMusic.style.display = editorMusicPath ? "inline-flex" : "none";
+  if (editorMusicControls) editorMusicControls.style.display = editorMusicPath ? "flex" : "none";
+  if (editorMusicVolVal) editorMusicVolVal.textContent = `${editorMusicVol}%`;
+  editorMusicModePills.forEach((p) => p.classList.toggle("active", (p.dataset.replace === "1") === editorMusicReplace));
+
+  syncEditorFastCopyUI();
+}
+
+function updateEditorTrimUI() {
+  if (editorDuration <= 0) return;
+  editorRangeStart.value = String(editorStartSec);
+  editorRangeEnd.value = String(editorEndSec);
+  inputEditorStart.value = formatSecs(editorStartSec);
+  inputEditorEnd.value = formatSecs(editorEndSec);
+
+  const leftPct = (editorStartSec / editorDuration) * 100;
+  const widthPct = ((editorEndSec - editorStartSec) / editorDuration) * 100;
+  editorTrimFill.style.left = `${leftPct}%`;
+  editorTrimFill.style.width = `${Math.max(0, widthPct)}%`;
+
+  if (editorStartSec > editorDuration * 0.5) {
+    editorRangeStart.style.zIndex = "3";
+    editorRangeEnd.style.zIndex = "2";
+  } else {
+    editorRangeStart.style.zIndex = "2";
+    editorRangeEnd.style.zIndex = "3";
+  }
+
+  const isTrimmed = editorStartSec > 0.2 || editorEndSec < editorDuration - 0.2;
+  const clipLen = Math.max(0.5, (editorEndSec - editorStartSec) / editorSpeed);
+  if (editorClipBadge) editorClipBadge.textContent = formatSecs(clipLen);
+  if (editorTrimSummary) {
+    editorTrimSummary.textContent = isTrimmed ? formatSecs(clipLen) : t("trim_full_video");
+    editorTrimSummary.classList.toggle("active-trim", isTrimmed);
+  }
+}
+
+function resetEditorSettings() {
+  editorStartSec = 0;
+  editorEndSec = editorDuration;
+  editorAspect = "original";
+  editorRotateDeg = 0;
+  editorFlipH = false;
+  editorFlipV = false;
+  editorSpeed = 1;
+  editorVolume = 100;
+  editorMute = false;
+  editorOverlayPath = null;
+  editorOverlayStreamUrl = null;
+  editorOverlayPosition = "bottom-right";
+  editorOverlayCustomX = null;
+  editorOverlayCustomY = null;
+  editorOverlayScalePct = 25;
+  editorOverlayOpacityPct = 100;
+  editorSubPath = null;
+  editorSubBurn = false;
+  editorReverse = false;
+  editorFadeIn = 0;
+  editorFadeOut = 0;
+  editorColorPreset = "none";
+  editorBrightness = 0;
+  editorContrast = 100;
+  editorSaturation = 100;
+  editorBlur = 0;
+  editorStabilize = false;
+  editorTextContent = "";
+  editorTextPosition = "bottom";
+  editorTextCustomX = null;
+  editorTextCustomY = null;
+  editorTextColor = "white";
+  editorTextSize = 38;
+  editorNormalize = false;
+  editorMusicPath = null;
+  editorMusicReplace = false;
+  editorMusicVol = 35;
+  editorExtraClips = [];
+  if (editorFadeInSelect) editorFadeInSelect.value = "0";
+  if (editorFadeOutSelect) editorFadeOutSelect.value = "0";
+  if (editorBrightnessSlider) editorBrightnessSlider.value = "0";
+  if (editorContrastSlider) editorContrastSlider.value = "100";
+  if (editorSaturationSlider) editorSaturationSlider.value = "100";
+  if (editorBlurSlider) editorBlurSlider.value = "0";
+  if (inputEditorText) inputEditorText.value = "";
+  if (editorTextSizeSlider) editorTextSizeSlider.value = "38";
+  if (editorMusicVolSlider) editorMusicVolSlider.value = "35";
+  renderEditorExtraClips();
+  if (editorOverlayPreview) editorOverlayPreview.src = "";
+  if (editorOverlayScale) editorOverlayScale.value = "25";
+  if (editorOverlayOpacity) editorOverlayOpacity.value = "100";
+  if (inputEditorOvStart) inputEditorOvStart.value = "";
+  if (inputEditorOvEnd) inputEditorOvEnd.value = "";
+  if (editorVolumeSlider) editorVolumeSlider.value = "100";
+  if (toggleEditorFastCopy) toggleEditorFastCopy.checked = true;
+  updateEditorTrimUI();
+  updateEditorVisualPreview();
+}
+
+function closeEditorWorkspace() {
+  if (activeEditorTaskId) {
+    invoke("cancel_task", { id: activeEditorTaskId }).catch(() => {});
+    activeEditorTaskId = null;
+  }
+  if (editorVideo) {
+    editorVideo.pause();
+    editorVideo.removeAttribute("src");
+    editorVideo.load();
+  }
+  editorFilePath = null;
+  editorDuration = 0;
+  if (editorWorkspace) editorWorkspace.style.display = "none";
+  if (editorTopActions) editorTopActions.style.display = "none";
+  if (editorDropzone) editorDropzone.style.display = "flex";
+  if (editorExportProgress) editorExportProgress.style.display = "none";
+}
+
+async function openVideoInEditor(filePath) {
+  try {
+    closeMediaPlayer();
+    switchTab("editor");
+    const info = await invoke("get_media_stream_info", { path: filePath });
+    if (!info || !info.url) {
+      alert("Unsupported video file.");
+      return;
+    }
+    editorFilePath = filePath;
+    if (editorFileNameEl) editorFileNameEl.textContent = filePath.split(/[\\/]/).pop();
+    if (editorDropzone) editorDropzone.style.display = "none";
+    if (editorWorkspace) editorWorkspace.style.display = "flex";
+    if (editorTopActions) editorTopActions.style.display = "flex";
+    if (editorExportProgress) editorExportProgress.style.display = "none";
+
+    const extUpper = (filePath.split(".").pop() || "MP4").toUpperCase();
+    if (editorExportFormat && ["MP4", "MKV", "WEBM"].includes(extUpper)) {
+      editorExportFormat.value = extUpper === "WEBM" ? "WebM" : extUpper;
+    }
+
+    editorVideo.src = info.url;
+    editorVideo.load();
+  } catch (err) {
+    alert(String(err));
+  }
+}
+
+async function pickEditorVideoFile() {
+  const selected = await open({
+    multiple: false,
+    filters: [{ name: "Video Files", extensions: ["mp4", "mkv", "mov", "avi", "webm", "m4v"] }],
+  });
+  if (selected && typeof selected === "string") {
+    openVideoInEditor(selected);
+  }
+}
+
+if (editorDropzone) editorDropzone.addEventListener("click", pickEditorVideoFile);
+if (btnEditorOpenOther) btnEditorOpenOther.addEventListener("click", pickEditorVideoFile);
+if (btnEditorReset) btnEditorReset.addEventListener("click", resetEditorSettings);
+if (btnEditorClose) btnEditorClose.addEventListener("click", closeEditorWorkspace);
+
+if (editorVideo) {
+  const syncEditorPlayIcon = () => {
+    const playing = !editorVideo.paused && !editorVideo.ended;
+    if (btnEditorPlay) btnEditorPlay.innerHTML = playing ? ICON_VP_PAUSE : ICON_VP_PLAY;
+  };
+  editorVideo.addEventListener("loadedmetadata", () => {
+    editorDuration = Number.isFinite(editorVideo.duration) ? editorVideo.duration : 0;
+    editorRangeStart.min = "0";
+    editorRangeStart.max = String(editorDuration);
+    editorRangeEnd.min = "0";
+    editorRangeEnd.max = String(editorDuration);
+    resetEditorSettings();
+    if (editorTimeLabel) editorTimeLabel.textContent = `00:00 / ${formatSecs(editorDuration)}`;
+  });
+  editorVideo.addEventListener("timeupdate", () => {
+    if (editorTimeLabel) {
+      editorTimeLabel.textContent = `${formatSecs(editorVideo.currentTime)} / ${formatSecs(editorDuration)}`;
+    }
+    if (editorEndSec > 0 && editorVideo.currentTime >= editorEndSec && !editorVideo.paused) {
+      editorVideo.pause();
+      editorVideo.currentTime = editorStartSec;
+    }
+  });
+  editorVideo.addEventListener("play", syncEditorPlayIcon);
+  editorVideo.addEventListener("pause", syncEditorPlayIcon);
+  editorVideo.addEventListener("ended", syncEditorPlayIcon);
+  editorVideo.addEventListener("click", () => {
+    if (editorVideo.paused) {
+      if (editorVideo.currentTime < editorStartSec || editorVideo.currentTime >= editorEndSec) {
+        editorVideo.currentTime = editorStartSec;
+      }
+      editorVideo.play().catch(() => {});
+    } else {
+      editorVideo.pause();
+    }
+  });
+}
+
+if (btnEditorPlay) {
+  btnEditorPlay.addEventListener("click", () => {
+    if (!editorVideo) return;
+    if (editorVideo.paused) {
+      if (editorVideo.currentTime < editorStartSec || editorVideo.currentTime >= editorEndSec) {
+        editorVideo.currentTime = editorStartSec;
+      }
+      editorVideo.play().catch(() => {});
+    } else {
+      editorVideo.pause();
+    }
+  });
+}
+
+if (btnEditorPreviewMute) {
+  btnEditorPreviewMute.addEventListener("click", () => {
+    editorPreviewMuted = !editorPreviewMuted;
+    if (!editorPreviewMuted && editorPreviewVolume === 0) {
+      editorPreviewVolume = 0.6;
+    }
+    updateEditorVisualPreview();
+  });
+}
+
+if (editorPreviewVolumeSlider) {
+  editorPreviewVolumeSlider.value = String(editorPreviewVolume);
+  editorPreviewVolumeSlider.addEventListener("input", () => {
+    editorPreviewVolume = Math.min(1, Math.max(0, parseFloat(editorPreviewVolumeSlider.value) || 0));
+    editorPreviewMuted = editorPreviewVolume === 0;
+    try {
+      localStorage.setItem("vidra_editor_preview_vol", String(editorPreviewVolume));
+    } catch {
+      // ignore
+    }
+    updateEditorVisualPreview();
+  });
+}
+
+if (btnEditorSetIn) {
+  btnEditorSetIn.addEventListener("click", () => {
+    if (!editorVideo || editorDuration <= 0) return;
+    editorStartSec = Math.min(editorVideo.currentTime, Math.max(0, editorEndSec - 0.5));
+    updateEditorTrimUI();
+  });
+}
+if (btnEditorSetOut) {
+  btnEditorSetOut.addEventListener("click", () => {
+    if (!editorVideo || editorDuration <= 0) return;
+    editorEndSec = Math.max(editorVideo.currentTime, Math.min(editorDuration, editorStartSec + 0.5));
+    updateEditorTrimUI();
+  });
+}
+
+if (editorRangeStart) {
+  editorRangeStart.addEventListener("input", () => {
+    let val = parseFloat(editorRangeStart.value) || 0;
+    if (val >= editorEndSec - 0.5) val = Math.max(0, editorEndSec - 0.5);
+    editorStartSec = val;
+    if (editorVideo) editorVideo.currentTime = val;
+    updateEditorTrimUI();
+  });
+}
+if (editorRangeEnd) {
+  editorRangeEnd.addEventListener("input", () => {
+    let val = parseFloat(editorRangeEnd.value) || editorDuration;
+    if (val <= editorStartSec + 0.5) val = Math.min(editorDuration, editorStartSec + 0.5);
+    editorEndSec = val;
+    if (editorVideo) editorVideo.currentTime = val;
+    updateEditorTrimUI();
+  });
+}
+
+if (inputEditorStart) {
+  const commitEdStart = () => {
+    const parsed = parseTimeString(inputEditorStart.value);
+    if (parsed !== null && editorDuration > 0) {
+      editorStartSec = Math.min(Math.max(0, parsed), Math.max(0, editorEndSec - 0.5));
+      if (editorVideo) editorVideo.currentTime = editorStartSec;
+    }
+    updateEditorTrimUI();
+  };
+  inputEditorStart.addEventListener("blur", commitEdStart);
+  inputEditorStart.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      commitEdStart();
+      inputEditorStart.blur();
+    }
+  });
+}
+if (inputEditorEnd) {
+  const commitEdEnd = () => {
+    const parsed = parseTimeString(inputEditorEnd.value);
+    if (parsed !== null && editorDuration > 0) {
+      editorEndSec = Math.max(Math.min(editorDuration, parsed), Math.min(editorDuration, editorStartSec + 0.5));
+      if (editorVideo) editorVideo.currentTime = editorEndSec;
+    }
+    updateEditorTrimUI();
+  };
+  inputEditorEnd.addEventListener("blur", commitEdEnd);
+  inputEditorEnd.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      commitEdEnd();
+      inputEditorEnd.blur();
+    }
+  });
+}
+
+editorAspectPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorAspect = pill.dataset.aspect || "original";
+    updateEditorVisualPreview();
+  });
+});
+
+if (btnEditorRotLeft) {
+  btnEditorRotLeft.addEventListener("click", () => {
+    editorRotateDeg = (editorRotateDeg + 270) % 360;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorRotRight) {
+  btnEditorRotRight.addEventListener("click", () => {
+    editorRotateDeg = (editorRotateDeg + 90) % 360;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorFlipH) {
+  btnEditorFlipH.addEventListener("click", () => {
+    editorFlipH = !editorFlipH;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorFlipV) {
+  btnEditorFlipV.addEventListener("click", () => {
+    editorFlipV = !editorFlipV;
+    updateEditorVisualPreview();
+  });
+}
+
+editorSpeedPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorSpeed = Number(pill.dataset.speed) || 1;
+    updateEditorVisualPreview();
+    updateEditorTrimUI();
+  });
+});
+
+if (editorVolumeSlider) {
+  editorVolumeSlider.addEventListener("input", () => {
+    editorVolume = Number(editorVolumeSlider.value) || 0;
+    editorMute = editorVolume === 0;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorMute) {
+  btnEditorMute.addEventListener("click", () => {
+    editorMute = !editorMute;
+    updateEditorVisualPreview();
+  });
+}
+if (editorExportFormat) {
+  editorExportFormat.addEventListener("change", syncEditorFastCopyUI);
+}
+
+if (btnEditorPickOverlay) {
+  btnEditorPickOverlay.addEventListener("click", async () => {
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: "Images & GIF", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
+    });
+    if (selected && typeof selected === "string") {
+      try {
+        const info = await invoke("get_media_stream_info", { path: selected });
+        editorOverlayPath = selected;
+        editorOverlayStreamUrl = info ? info.url : null;
+        if (editorOverlayPreview && editorOverlayStreamUrl) {
+          editorOverlayPreview.src = editorOverlayStreamUrl;
+        }
+        updateEditorVisualPreview();
+      } catch (err) {
+        alert(String(err));
+      }
+    }
+  });
+}
+
+if (btnEditorClearOverlay) {
+  btnEditorClearOverlay.addEventListener("click", () => {
+    editorOverlayPath = null;
+    editorOverlayStreamUrl = null;
+    if (editorOverlayPreview) editorOverlayPreview.src = "";
+    updateEditorVisualPreview();
+  });
+}
+
+editorPosPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorOverlayPosition = pill.dataset.pos || "bottom-right";
+    editorOverlayCustomX = null;
+    editorOverlayCustomY = null;
+    updateEditorVisualPreview();
+  });
+});
+
+function attachEditorLayerDrag(el, onCoords) {
+  if (!el) return;
+  let dragging = false;
+  let activePointerId = null;
+
+  const updateFromClient = (clientX, clientY) => {
+    if (!editorVideo) return;
+    const rect = editorVideo.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.min(0.98, Math.max(0.02, (clientX - rect.left) / rect.width));
+    const ny = Math.min(0.98, Math.max(0.02, (clientY - rect.top) / rect.height));
+    onCoords(nx, ny);
+    updateEditorVisualPreview();
+  };
+
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragging = true;
+    activePointerId = e.pointerId;
+    el.classList.add("dragging");
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    updateFromClient(e.clientX, e.clientY);
+  });
+
+  el.addEventListener("pointermove", (e) => {
+    if (!dragging || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    updateFromClient(e.clientX, e.clientY);
+  });
+
+  const endDrag = (e) => {
+    if (!dragging || (e && e.pointerId !== activePointerId)) return;
+    dragging = false;
+    el.classList.remove("dragging");
+    try {
+      el.releasePointerCapture(activePointerId);
+    } catch {
+      // ignore
+    }
+    activePointerId = null;
+  };
+
+  el.addEventListener("pointerup", endDrag);
+  el.addEventListener("pointercancel", endDrag);
+}
+
+attachEditorLayerDrag(editorOverlayPreview, (nx, ny) => {
+  editorOverlayCustomX = nx;
+  editorOverlayCustomY = ny;
+});
+
+attachEditorLayerDrag(editorTextPreview, (nx, ny) => {
+  editorTextCustomX = nx;
+  editorTextCustomY = ny;
+});
+
+window.addEventListener("resize", () => {
+  if (editorFilePath) updateEditorVisualPreview();
+});
+
+if (editorOverlayScale) {
+  editorOverlayScale.addEventListener("input", () => {
+    editorOverlayScalePct = Number(editorOverlayScale.value) || 25;
+    updateEditorVisualPreview();
+  });
+}
+
+if (editorOverlayOpacity) {
+  editorOverlayOpacity.addEventListener("input", () => {
+    editorOverlayOpacityPct = Number(editorOverlayOpacity.value) || 100;
+    updateEditorVisualPreview();
+  });
+}
+
+if (btnEditorPickSub) {
+  btnEditorPickSub.addEventListener("click", async () => {
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: "Subtitles", extensions: ["srt", "vtt", "ass"] }],
+    });
+    if (selected && typeof selected === "string") {
+      editorSubPath = selected;
+      updateEditorVisualPreview();
+    }
+  });
+}
+
+if (btnEditorClearSub) {
+  btnEditorClearSub.addEventListener("click", () => {
+    editorSubPath = null;
+    updateEditorVisualPreview();
+  });
+}
+
+editorSubModePills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorSubBurn = pill.dataset.burn === "1";
+    updateEditorVisualPreview();
+  });
+});
+
+editorInspectorTabs.forEach((tabBtn) => {
+  tabBtn.addEventListener("click", () => {
+    const target = tabBtn.dataset.etab;
+    editorInspectorTabs.forEach((b) => b.classList.toggle("active", b === tabBtn));
+    editorInspectorPanels.forEach((p) => p.classList.toggle("active", p.dataset.epanel === target));
+  });
+});
+
+if (btnEditorSnapshot) {
+  btnEditorSnapshot.addEventListener("click", async () => {
+    if (!editorFilePath || !editorVideo) return;
+    btnEditorSnapshot.disabled = true;
+    try {
+      await invoke("capture_video_snapshot", {
+        inputPath: editorFilePath,
+        timestampSec: editorVideo.currentTime || 0,
+      });
+      if (editorSnapshotToast) {
+        editorSnapshotToast.textContent = t("editor_snapshot_saved");
+        editorSnapshotToast.style.display = "inline";
+        setTimeout(() => {
+          if (editorSnapshotToast) editorSnapshotToast.style.display = "none";
+        }, 2200);
+      }
+    } catch (err) {
+      alert(String(err));
+    } finally {
+      btnEditorSnapshot.disabled = false;
+    }
+  });
+}
+
+if (editorFadeInSelect) {
+  editorFadeInSelect.addEventListener("change", () => {
+    editorFadeIn = Number(editorFadeInSelect.value) || 0;
+    updateEditorVisualPreview();
+  });
+}
+if (editorFadeOutSelect) {
+  editorFadeOutSelect.addEventListener("change", () => {
+    editorFadeOut = Number(editorFadeOutSelect.value) || 0;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorReverse) {
+  btnEditorReverse.addEventListener("click", () => {
+    editorReverse = !editorReverse;
+    updateEditorVisualPreview();
+  });
+}
+editorPresetPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorColorPreset = pill.dataset.preset || "none";
+    updateEditorVisualPreview();
+  });
+});
+if (editorBrightnessSlider) {
+  editorBrightnessSlider.addEventListener("input", () => {
+    editorBrightness = Number(editorBrightnessSlider.value) || 0;
+    updateEditorVisualPreview();
+  });
+}
+if (editorContrastSlider) {
+  editorContrastSlider.addEventListener("input", () => {
+    editorContrast = Number(editorContrastSlider.value) || 100;
+    updateEditorVisualPreview();
+  });
+}
+if (editorSaturationSlider) {
+  editorSaturationSlider.addEventListener("input", () => {
+    editorSaturation = Number(editorSaturationSlider.value) || 100;
+    updateEditorVisualPreview();
+  });
+}
+if (editorBlurSlider) {
+  editorBlurSlider.addEventListener("input", () => {
+    editorBlur = parseFloat(editorBlurSlider.value) || 0;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorStabilize) {
+  btnEditorStabilize.addEventListener("click", () => {
+    editorStabilize = !editorStabilize;
+    updateEditorVisualPreview();
+  });
+}
+if (inputEditorText) {
+  inputEditorText.addEventListener("input", () => {
+    editorTextContent = inputEditorText.value;
+    updateEditorVisualPreview();
+  });
+}
+editorTextPosPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorTextPosition = pill.dataset.tpos || "bottom";
+    editorTextCustomX = null;
+    editorTextCustomY = null;
+    updateEditorVisualPreview();
+  });
+});
+editorTextColorDots.forEach((dot) => {
+  dot.addEventListener("click", () => {
+    editorTextColor = dot.dataset.tcol || "white";
+    updateEditorVisualPreview();
+  });
+});
+if (editorTextSizeSlider) {
+  editorTextSizeSlider.addEventListener("input", () => {
+    editorTextSize = Number(editorTextSizeSlider.value) || 38;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorNormalize) {
+  btnEditorNormalize.addEventListener("click", () => {
+    editorNormalize = !editorNormalize;
+    updateEditorVisualPreview();
+  });
+}
+if (btnEditorPickMusic) {
+  btnEditorPickMusic.addEventListener("click", async () => {
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: "Audio Files", extensions: ["mp3", "wav", "m4a", "flac", "ogg", "opus", "aac"] }],
+    });
+    if (selected && typeof selected === "string") {
+      editorMusicPath = selected;
+      updateEditorVisualPreview();
+    }
+  });
+}
+if (btnEditorClearMusic) {
+  btnEditorClearMusic.addEventListener("click", () => {
+    editorMusicPath = null;
+    updateEditorVisualPreview();
+  });
+}
+editorMusicModePills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    editorMusicReplace = pill.dataset.replace === "1";
+    updateEditorVisualPreview();
+  });
+});
+if (editorMusicVolSlider) {
+  editorMusicVolSlider.addEventListener("input", () => {
+    editorMusicVol = Number(editorMusicVolSlider.value) || 35;
+    updateEditorVisualPreview();
+  });
+}
+
+function renderEditorExtraClips() {
+  if (!editorClipsList) return;
+  if (editorExtraClips.length === 0) {
+    editorClipsList.innerHTML = "";
+    syncEditorFastCopyUI();
+    return;
+  }
+  editorClipsList.innerHTML = editorExtraClips
+      .map(
+          (p, idx) => `
+      <div class="editor-clip-row">
+        <span class="editor-clip-row-name" title="${escapeHtml(p)}">${idx + 2}. ${escapeHtml(p.split(/[\\/]/).pop())}</span>
+        <button type="button" class="staged-remove-btn editor-clip-del" data-idx="${idx}" title="${escapeHtml(t("remove_file_title"))}">${ICON_CANCEL}</button>
+      </div>
+    `
+      )
+      .join("");
+  editorClipsList.querySelectorAll(".editor-clip-del").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      editorExtraClips.splice(Number(btn.dataset.idx), 1);
+      renderEditorExtraClips();
+    });
+  });
+  syncEditorFastCopyUI();
+}
+
+if (btnEditorAddClip) {
+  btnEditorAddClip.addEventListener("click", async () => {
+    const selected = await open({
+      multiple: true,
+      filters: [{ name: "Video Files", extensions: ["mp4", "mkv", "mov", "avi", "webm", "m4v"] }],
+    });
+    if (selected) {
+      const paths = Array.isArray(selected) ? selected : [selected];
+      paths.forEach((p) => {
+        if (typeof p === "string") editorExtraClips.push(p);
+      });
+      renderEditorExtraClips();
+    }
+  });
+}
+
+if (btnEditorExport) {
+  btnEditorExport.addEventListener("click", () => {
+    if (!editorFilePath || activeEditorTaskId) return;
+    if (editorVideo) editorVideo.pause();
+
+    const taskId = `ed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    activeEditorTaskId = taskId;
+    lastEditorOutputPath = null;
+    btnEditorExport.disabled = true;
+
+    if (editorExportProgress) editorExportProgress.style.display = "block";
+    if (editorProgressFill) {
+      editorProgressFill.classList.remove("done");
+      editorProgressFill.style.background = "";
+      editorProgressFill.style.width = "4%";
+    }
+    if (editorProgressText) {
+      editorProgressText.classList.remove("done-text");
+      editorProgressText.style.color = "";
+      editorProgressText.textContent = t("starting_ffmpeg");
+    }
+    if (btnEditorCancelExport) btnEditorCancelExport.style.display = "inline-flex";
+    if (btnEditorOpenOutput) btnEditorOpenOutput.style.display = "none";
+    if (btnEditorRevealOutput) btnEditorRevealOutput.style.display = "none";
+
+    const isTrimmed = editorDuration > 0 && (editorStartSec > 0.2 || editorEndSec < editorDuration - 0.2);
+
+    invoke("export_edited_video", {
+      req: {
+        id: taskId,
+        input_path: editorFilePath,
+        output_format: editorExportFormat ? editorExportFormat.value : "MP4",
+        quality: editorExportQuality ? editorExportQuality.value : "Same quality",
+        start_sec: isTrimmed ? editorStartSec : null,
+        end_sec: isTrimmed ? editorEndSec : null,
+        aspect_ratio: editorAspect,
+        rotate_deg: editorRotateDeg,
+        flip_h: editorFlipH,
+        flip_v: editorFlipV,
+        speed: editorSpeed,
+        volume: editorVolume / 100,
+        mute: editorMute,
+        fast_copy: toggleEditorFastCopy ? toggleEditorFastCopy.checked : false,
+        reverse: editorReverse,
+        fade_in_sec: editorFadeIn,
+        fade_out_sec: editorFadeOut,
+        brightness: editorBrightness / 100,
+        contrast: editorContrast / 100,
+        saturation: editorSaturation / 100,
+        color_preset: editorColorPreset,
+        blur: editorBlur,
+        stabilize: editorStabilize,
+        text_content: editorTextContent,
+        text_size: editorTextSize,
+        text_color: editorTextColor,
+        text_position: editorTextPosition,
+        text_x: editorTextCustomX,
+        text_y: editorTextCustomY,
+        normalize_audio: editorNormalize,
+        bg_music_path: editorMusicPath || null,
+        bg_music_volume: editorMusicVol / 100,
+        bg_music_replace: editorMusicReplace,
+        extra_clips: [...editorExtraClips],
+        subtitle_path: editorSubPath || null,
+        subtitle_burn: editorSubBurn,
+        overlay_path: editorOverlayPath || null,
+        overlay_position: editorOverlayPosition,
+        overlay_x: editorOverlayCustomX,
+        overlay_y: editorOverlayCustomY,
+        overlay_scale_pct: editorOverlayScalePct,
+        overlay_opacity: editorOverlayOpacityPct / 100,
+        overlay_start_sec: inputEditorOvStart ? parseTimeString(inputEditorOvStart.value) : null,
+        overlay_end_sec: inputEditorOvEnd ? parseTimeString(inputEditorOvEnd.value) : null,
+      },
+    }).catch((err) => {
+      activeEditorTaskId = null;
+      btnEditorExport.disabled = false;
+      if (btnEditorCancelExport) btnEditorCancelExport.style.display = "none";
+      if (editorProgressFill) editorProgressFill.style.background = "#ef4444";
+      if (editorProgressText) {
+        editorProgressText.style.color = "#fca5a5";
+        editorProgressText.textContent = String(err);
+      }
+    });
+  });
+}
+
+if (btnEditorCancelExport) {
+  btnEditorCancelExport.addEventListener("click", () => {
+    if (activeEditorTaskId) {
+      invoke("cancel_task", { id: activeEditorTaskId }).catch(() => {});
+    }
+  });
+}
+if (btnEditorOpenOutput) {
+  btnEditorOpenOutput.addEventListener("click", () => {
+    if (lastEditorOutputPath) openMediaPlayer(lastEditorOutputPath);
+  });
+}
+if (btnEditorRevealOutput) {
+  btnEditorRevealOutput.addEventListener("click", () => {
+    if (lastEditorOutputPath) invoke("reveal_file", { path: lastEditorOutputPath });
+  });
+}
+
+listen("editor-progress", (event) => {
+  const { id, status, percent, message, output_path } = event.payload;
+  if (id !== activeEditorTaskId) return;
+
+  if (status === "done") {
+    activeEditorTaskId = null;
+    lastEditorOutputPath = output_path || null;
+    btnEditorExport.disabled = false;
+    if (editorProgressFill) {
+      editorProgressFill.style.width = "100%";
+      editorProgressFill.classList.add("done");
+    }
+    if (editorProgressText) {
+      editorProgressText.classList.add("done-text");
+      editorProgressText.textContent = message.replace(/^Done/, t("done"));
+    }
+    if (btnEditorCancelExport) btnEditorCancelExport.style.display = "none";
+    if (btnEditorOpenOutput && output_path) btnEditorOpenOutput.style.display = "inline-flex";
+    if (btnEditorRevealOutput && output_path) btnEditorRevealOutput.style.display = "inline-flex";
+  } else if (status === "cancelled" || status === "error") {
+    activeEditorTaskId = null;
+    btnEditorExport.disabled = false;
+    if (btnEditorCancelExport) btnEditorCancelExport.style.display = "none";
+    if (editorProgressFill) {
+      editorProgressFill.style.width = "0%";
+      editorProgressFill.style.background = "#ef4444";
+    }
+    if (editorProgressText) {
+      editorProgressText.style.color = "#fca5a5";
+      editorProgressText.textContent = status === "cancelled" ? t("cancelled") : message;
+    }
+  } else {
+    if (editorProgressFill) editorProgressFill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+    if (editorProgressText) editorProgressText.textContent = message;
+  }
 });

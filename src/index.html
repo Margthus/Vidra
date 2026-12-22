@@ -43,6 +43,10 @@
           <span class="nav-label" data-i18n="nav_convert">Convert</span>
           <span id="nav-badge-convert" class="nav-badge" style="display: none;">0</span>
         </button>
+        <button class="nav-item" data-tab="editor">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          <span class="nav-label" data-i18n="nav_editor">Editor</span>
+        </button>
         <button class="nav-item" data-tab="library">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           <span class="nav-label" data-i18n="nav_library">Library</span>
@@ -51,11 +55,12 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <span class="nav-label" data-i18n="nav_history">History</span>
         </button>
-        <button class="nav-item" data-tab="settings">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-          <span class="nav-label" data-i18n="nav_settings">Settings</span>
-        </button>
       </nav>
+
+      <button class="nav-item sidebar-settings-item" data-tab="settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span class="nav-label" data-i18n="nav_settings">Settings</span>
+      </button>
 
       <div class="sidebar-footer">
         <button id="btn-toggle-sidebar" type="button" class="sidebar-collapse-btn" title="Collapse sidebar">
@@ -334,7 +339,395 @@
         </div>
       </section>
 
-      <!-- 3. LIBRARY SEKMESİ -->
+      <!-- 3. EDITOR SEKMESİ -->
+      <section id="tab-editor" class="tab-panel editor-tab-panel">
+        <div class="history-top-bar">
+          <div class="section-heading" style="margin-bottom: 0;">
+            <h1 data-i18n="editor_heading">Video Editor</h1>
+            <p data-i18n="editor_sub">Trim, crop, rotate, adjust speed or audio, and export quickly.</p>
+          </div>
+          <div id="editor-top-actions" class="library-top-actions" style="display: none;">
+            <button id="btn-editor-snapshot" type="button" class="queue-action-btn clear-btn" style="height: 36px;" data-i18n-title="editor_snapshot_title" title="Save current frame as PNG">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span data-i18n="editor_snapshot">Snapshot</span>
+            </button>
+            <button id="btn-editor-open-other" type="button" class="btn-secondary" data-i18n="editor_change_video">Change Video</button>
+            <button id="btn-editor-reset" type="button" class="btn-secondary" data-i18n="editor_reset">Reset</button>
+            <button id="btn-editor-close" type="button" class="queue-action-btn cancel-btn" style="height: 36px;" data-i18n="editor_close">Close</button>
+          </div>
+        </div>
+
+        <div id="editor-dropzone" class="dropzone">
+          <div class="drop-icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          </div>
+          <div class="drop-title" data-i18n="editor_drop_title">Open a video to edit</div>
+          <div class="drop-sub" data-i18n-html="editor_drop_sub">Drop a video here, <span class="accent-link">browse your computer</span>, or click Edit on any Library video</div>
+        </div>
+
+        <div id="editor-workspace" class="editor-workspace" style="display: none;">
+          <div class="editor-file-bar">
+            <span id="editor-file-name" class="editor-file-name"></span>
+            <div class="editor-file-bar-right">
+              <span id="editor-snapshot-toast" class="editor-snapshot-toast" style="display: none;"></span>
+              <span id="editor-clip-badge" class="queue-format-badge">00:00</span>
+            </div>
+          </div>
+
+          <div class="editor-studio-grid">
+            <!-- SOL: Canlı Önizleme + Timeline -->
+            <div class="editor-preview-card">
+              <div class="editor-video-stage">
+                <video id="editor-video" class="editor-video" playsinline preload="metadata"></video>
+                <img id="editor-overlay-preview" class="editor-overlay-preview" src="" alt="" style="display: none;" />
+                <div id="editor-text-preview" class="editor-text-preview" style="display: none;"></div>
+                <div id="editor-crop-overlay" class="editor-crop-overlay" style="display: none;">
+                  <span id="editor-crop-label" class="editor-crop-label">9:16</span>
+                </div>
+              </div>
+
+              <div class="editor-timeline-bar">
+                <div class="editor-transport-row">
+                  <div class="editor-transport-left">
+                    <button id="btn-editor-play" type="button" class="vp-play-btn" title="Play / Pause">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    </button>
+                    <div class="vp-volume-group">
+                      <button id="btn-editor-preview-mute" type="button" class="vp-icon-btn" title="Preview Mute">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                      </button>
+                      <input id="editor-preview-volume" class="vp-volume-slider" type="range" min="0" max="1" step="0.02" value="0.6" />
+                    </div>
+                    <span id="editor-time-label" class="vp-time-display">00:00 / 00:00</span>
+                  </div>
+                  <div class="editor-transport-right">
+                    <button id="btn-editor-set-in" type="button" class="queue-action-btn clear-btn" data-i18n="editor_set_in">Set In [</button>
+                    <button id="btn-editor-set-out" type="button" class="queue-action-btn clear-btn" data-i18n="editor_set_out">Set Out ]</button>
+                  </div>
+                </div>
+
+                <div class="trim-slider-wrap" style="margin-top: 4px;">
+                  <div class="trim-track-bg"></div>
+                  <div id="editor-trim-fill" class="trim-track-fill" style="left: 0%; width: 100%;"></div>
+                  <input id="editor-range-start" class="trim-range-input" type="range" min="0" max="100" value="0" step="0.1" />
+                  <input id="editor-range-end" class="trim-range-input" type="range" min="0" max="100" value="100" step="0.1" />
+                </div>
+
+                <div class="trim-footer">
+                  <input id="input-editor-start" class="trim-time-input" type="text" autocomplete="off" spellcheck="false" value="00:00" />
+                  <span id="editor-trim-summary" class="trim-duration-badge" data-i18n="trim_full_video">Full video</span>
+                  <input id="input-editor-end" class="trim-time-input" type="text" autocomplete="off" spellcheck="false" value="00:00" />
+                </div>
+              </div>
+            </div>
+
+            <!-- SAĞ: CapCut Tarzı Sekmeli Inspector Paneli -->
+            <div class="editor-inspector-card">
+              <div class="editor-inspector-tabs">
+                <button type="button" class="editor-itab active" data-etab="cut" data-i18n="etab_cut">Cut</button>
+                <button type="button" class="editor-itab" data-etab="look" data-i18n="etab_look">Look</button>
+                <button type="button" class="editor-itab" data-etab="layers" data-i18n="etab_layers">Layers</button>
+                <button type="button" class="editor-itab" data-etab="audio" data-i18n="etab_audio">Audio</button>
+                <button type="button" class="editor-itab" data-etab="clips" data-i18n="etab_clips">Clips</button>
+              </div>
+
+              <div class="editor-inspector-body">
+                <!-- 1. CUT TAB -->
+                <div class="editor-ipanel active" data-epanel="cut">
+                  <div class="editor-field-group">
+                    <span class="editor-field-label" data-i18n="editor_aspect_label">Aspect Ratio</span>
+                    <div id="editor-aspect-pills" class="sb-cat-pills">
+                      <button type="button" class="sb-cat-pill active" data-aspect="original" data-i18n="editor_aspect_orig">Original</button>
+                      <button type="button" class="sb-cat-pill" data-aspect="9:16">9:16</button>
+                      <button type="button" class="sb-cat-pill" data-aspect="1:1">1:1</button>
+                      <button type="button" class="sb-cat-pill" data-aspect="16:9">16:9</button>
+                      <button type="button" class="sb-cat-pill" data-aspect="4:3">4:3</button>
+                    </div>
+                  </div>
+                  <div class="editor-field-group">
+                    <span class="editor-field-label" data-i18n="editor_rotate_label">Rotate &amp; Flip</span>
+                    <div class="sb-cat-pills">
+                      <button id="btn-editor-rot-left" type="button" class="sb-cat-pill">-90°</button>
+                      <button id="btn-editor-rot-right" type="button" class="sb-cat-pill">+90°</button>
+                      <button id="btn-editor-flip-h" type="button" class="sb-cat-pill" data-i18n="editor_flip_h">Flip H</button>
+                      <button id="btn-editor-flip-v" type="button" class="sb-cat-pill" data-i18n="editor_flip_v">Flip V</button>
+                    </div>
+                  </div>
+                  <div class="editor-field-group">
+                    <span class="editor-field-label" data-i18n="player_speed">Speed</span>
+                    <div id="editor-speed-pills" class="sb-cat-pills">
+                      <button type="button" class="sb-cat-pill" data-speed="0.5">0.5x</button>
+                      <button type="button" class="sb-cat-pill" data-speed="0.75">0.75x</button>
+                      <button type="button" class="sb-cat-pill active" data-speed="1">1x</button>
+                      <button type="button" class="sb-cat-pill" data-speed="1.25">1.25x</button>
+                      <button type="button" class="sb-cat-pill" data-speed="1.5">1.5x</button>
+                      <button type="button" class="sb-cat-pill" data-speed="2">2x</button>
+                    </div>
+                  </div>
+                  <div class="editor-field-group">
+                    <span class="editor-field-label" data-i18n="editor_fade_label">Fade In / Out</span>
+                    <div class="editor-inline-pair">
+                      <select id="editor-fade-in" class="dark-select queue-post-select" style="flex: 1;">
+                        <option value="0" data-i18n="editor_fade_in_0">Fade In: Off</option>
+                        <option value="1">Fade In: 1s</option>
+                        <option value="2">Fade In: 2s</option>
+                        <option value="3">Fade In: 3s</option>
+                      </select>
+                      <select id="editor-fade-out" class="dark-select queue-post-select" style="flex: 1;">
+                        <option value="0" data-i18n="editor_fade_out_0">Fade Out: Off</option>
+                        <option value="1">Fade Out: 1s</option>
+                        <option value="2">Fade Out: 2s</option>
+                        <option value="3">Fade Out: 3s</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="editor-field-group">
+                    <div class="editor-toggle-row">
+                      <span class="editor-field-label" style="margin: 0;" data-i18n="editor_reverse_label">Reverse video &amp; audio</span>
+                      <button id="btn-editor-reverse" type="button" class="sb-cat-pill" data-i18n="editor_off">Off</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. LOOK TAB (Color, Blur, Stabilize) -->
+                <div class="editor-ipanel" data-epanel="look">
+                  <div class="editor-field-group">
+                    <span class="editor-field-label" data-i18n="editor_preset_label">Color Filter</span>
+                    <div id="editor-preset-pills" class="sb-cat-pills">
+                      <button type="button" class="sb-cat-pill active" data-preset="none" data-i18n="editor_preset_none">Normal</button>
+                      <button type="button" class="sb-cat-pill" data-preset="bw" data-i18n="editor_preset_bw">B&amp;W</button>
+                      <button type="button" class="sb-cat-pill" data-preset="sepia">Sepia</button>
+                      <button type="button" class="sb-cat-pill" data-preset="vivid" data-i18n="editor_preset_vivid">Vivid</button>
+                      <button type="button" class="sb-cat-pill" data-preset="warm" data-i18n="editor_preset_warm">Warm</button>
+                    </div>
+                  </div>
+                  <div class="editor-slider-field">
+                    <div class="editor-slider-head">
+                      <span class="editor-field-label" data-i18n="editor_brightness">Brightness</span>
+                      <span id="editor-br-val" class="editor-vol-val">0</span>
+                    </div>
+                    <input id="editor-brightness" class="vp-volume-slider" style="width: 100%;" type="range" min="-50" max="50" step="2" value="0" />
+                  </div>
+                  <div class="editor-slider-field">
+                    <div class="editor-slider-head">
+                      <span class="editor-field-label" data-i18n="editor_contrast">Contrast</span>
+                      <span id="editor-ct-val" class="editor-vol-val">100%</span>
+                    </div>
+                    <input id="editor-contrast" class="vp-volume-slider" style="width: 100%;" type="range" min="50" max="180" step="5" value="100" />
+                  </div>
+                  <div class="editor-slider-field">
+                    <div class="editor-slider-head">
+                      <span class="editor-field-label" data-i18n="editor_saturation">Saturation</span>
+                      <span id="editor-sat-val" class="editor-vol-val">100%</span>
+                    </div>
+                    <input id="editor-saturation" class="vp-volume-slider" style="width: 100%;" type="range" min="0" max="200" step="5" value="100" />
+                  </div>
+                  <div class="editor-slider-field">
+                    <div class="editor-slider-head">
+                      <span class="editor-field-label" data-i18n="editor_blur">Blur</span>
+                      <span id="editor-blur-val" class="editor-vol-val">0</span>
+                    </div>
+                    <input id="editor-blur" class="vp-volume-slider" style="width: 100%;" type="range" min="0" max="10" step="0.5" value="0" />
+                  </div>
+                  <div class="editor-field-group">
+                    <div class="editor-toggle-row">
+                      <span class="editor-field-label" style="margin: 0;" data-i18n="editor_stabilize">Stabilize shaky video</span>
+                      <button id="btn-editor-stabilize" type="button" class="sb-cat-pill" data-i18n="editor_off">Off</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. LAYERS TAB (Text, Image/GIF, Subtitles) -->
+                <div class="editor-ipanel" data-epanel="layers">
+                  <div class="editor-sub-box">
+                    <span class="editor-field-label" data-i18n="editor_text_label">Text Overlay</span>
+                    <input id="input-editor-text" class="settings-text-input" style="width: 100%; height: 32px;" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="editor_text_placeholder" placeholder="Type title or watermark..." />
+                    <div class="editor-tool-row">
+                      <div id="editor-text-pos-pills" class="sb-cat-pills">
+                        <button type="button" class="sb-cat-pill" data-tpos="top" data-i18n="editor_pos_top">Top</button>
+                        <button type="button" class="sb-cat-pill" data-tpos="center" data-i18n="editor_pos_center">Center</button>
+                        <button type="button" class="sb-cat-pill active" data-tpos="bottom" data-i18n="editor_pos_bottom">Bottom</button>
+                      </div>
+                      <div id="editor-text-colors" class="editor-color-dots">
+                        <button type="button" class="editor-color-dot active" data-tcol="white" style="background: #ffffff;"></button>
+                        <button type="button" class="editor-color-dot" data-tcol="yellow" style="background: #facc15;"></button>
+                        <button type="button" class="editor-color-dot" data-tcol="red" style="background: #ef4444;"></button>
+                        <button type="button" class="editor-color-dot" data-tcol="cyan" style="background: #22d3ee;"></button>
+                        <button type="button" class="editor-color-dot" data-tcol="black" style="background: #0f172a;"></button>
+                      </div>
+                    </div>
+                    <div class="editor-slider-head">
+                      <span class="settings-sub-label" data-i18n="editor_text_size">Size</span>
+                      <div class="editor-volume-controls">
+                        <input id="editor-text-size" class="vp-volume-slider" style="width: 96px;" type="range" min="18" max="76" step="2" value="38" />
+                        <span id="editor-text-size-val" class="editor-vol-val">38px</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="editor-sub-box">
+                    <div class="editor-tool-row">
+                      <span class="editor-field-label" style="margin: 0;" data-i18n="editor_overlay_label">IMAGE / GIF OVERLAY</span>
+                      <div class="sb-cat-pills">
+                        <button id="btn-editor-pick-overlay" type="button" class="sb-cat-pill active" data-i18n="editor_pick_overlay">Add</button>
+                        <button id="btn-editor-clear-overlay" type="button" class="sb-cat-pill" style="display: none;">×</button>
+                      </div>
+                    </div>
+                    <span id="editor-overlay-name" class="cookies-file-path" data-i18n="editor_no_overlay">No image or GIF selected</span>
+                    <div id="editor-overlay-controls" class="editor-sub-controls" style="display: none;">
+                      <div class="editor-tool-row">
+                        <span class="settings-sub-label" data-i18n="editor_position_label">Position</span>
+                        <div id="editor-pos-pills" class="sb-cat-pills">
+                          <button type="button" class="sb-cat-pill" data-pos="top-left">↖</button>
+                          <button type="button" class="sb-cat-pill" data-pos="top-right">↗</button>
+                          <button type="button" class="sb-cat-pill" data-pos="center">◎</button>
+                          <button type="button" class="sb-cat-pill" data-pos="bottom-left">↙</button>
+                          <button type="button" class="sb-cat-pill active" data-pos="bottom-right">↘</button>
+                        </div>
+                      </div>
+                      <div class="editor-tool-row">
+                        <span class="settings-sub-label" data-i18n="editor_size_label">Size &amp; Opacity</span>
+                        <div class="editor-volume-controls">
+                          <input id="editor-overlay-scale" class="vp-volume-slider" style="width: 64px;" type="range" min="8" max="65" step="1" value="25" />
+                          <span id="editor-overlay-scale-val" class="editor-vol-val" style="min-width: 28px;">25%</span>
+                          <input id="editor-overlay-opacity" class="vp-volume-slider" style="width: 60px;" type="range" min="20" max="100" step="5" value="100" />
+                          <span id="editor-overlay-opacity-val" class="editor-vol-val" style="min-width: 32px;">100%</span>
+                        </div>
+                      </div>
+                      <div class="editor-tool-row">
+                        <span class="settings-sub-label" data-i18n="editor_time_window_label">Show between</span>
+                        <div class="editor-volume-controls">
+                          <input id="input-editor-ov-start" class="trim-time-input" style="width: 56px;" type="text" autocomplete="off" spellcheck="false" placeholder="00:00" />
+                          <span class="arrow-muted">–</span>
+                          <input id="input-editor-ov-end" class="trim-time-input" style="width: 56px;" type="text" autocomplete="off" spellcheck="false" placeholder="End" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="editor-sub-box">
+                    <div class="editor-tool-row">
+                      <span class="editor-field-label" style="margin: 0;" data-i18n="editor_subtitle_label">SUBTITLES (.SRT / .VTT)</span>
+                      <div class="sb-cat-pills">
+                        <button id="btn-editor-pick-sub" type="button" class="sb-cat-pill active" data-i18n="editor_pick_sub">Add</button>
+                        <button id="btn-editor-clear-sub" type="button" class="sb-cat-pill" style="display: none;">×</button>
+                      </div>
+                    </div>
+                    <span id="editor-sub-name" class="cookies-file-path" data-i18n="editor_no_subtitle">No subtitle file selected</span>
+                    <div id="editor-sub-mode-row" class="editor-tool-row" style="display: none;">
+                      <span class="settings-sub-label" data-i18n="sb_mode_label">Action</span>
+                      <div id="editor-sub-mode-pills" class="sb-cat-pills">
+                        <button type="button" class="sb-cat-pill active" data-burn="0" data-i18n="editor_sub_soft">Soft embed</button>
+                        <button type="button" class="sb-cat-pill" data-burn="1" data-i18n="editor_sub_burn">Burn into video</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. AUDIO TAB (Volume, Normalize, Background Music) -->
+                <div class="editor-ipanel" data-epanel="audio">
+                  <div class="editor-slider-field">
+                    <div class="editor-slider-head">
+                      <span class="editor-field-label" data-i18n="editor_volume_label">Export Volume</span>
+                      <div class="editor-volume-controls">
+                        <span id="editor-volume-val" class="editor-vol-val">100%</span>
+                        <button id="btn-editor-mute" type="button" class="sb-cat-pill" data-i18n="editor_mute">Mute</button>
+                      </div>
+                    </div>
+                    <input id="editor-volume-slider" class="vp-volume-slider" style="width: 100%;" type="range" min="0" max="200" step="5" value="100" />
+                  </div>
+                  <div class="editor-field-group">
+                    <div class="editor-toggle-row">
+                      <span class="editor-field-label" style="margin: 0;" data-i18n="editor_normalize">Normalize loudness (loudnorm)</span>
+                      <button id="btn-editor-normalize" type="button" class="sb-cat-pill" data-i18n="editor_off">Off</button>
+                    </div>
+                  </div>
+                  <div class="editor-sub-box">
+                    <div class="editor-tool-row">
+                      <span class="editor-field-label" style="margin: 0;" data-i18n="editor_music_label">Background Music / Audio</span>
+                      <div class="sb-cat-pills">
+                        <button id="btn-editor-pick-music" type="button" class="sb-cat-pill active" data-i18n="editor_pick_music">Add Audio</button>
+                        <button id="btn-editor-clear-music" type="button" class="sb-cat-pill" style="display: none;">×</button>
+                      </div>
+                    </div>
+                    <span id="editor-music-name" class="cookies-file-path" data-i18n="editor_no_music">No audio track selected</span>
+                    <div id="editor-music-controls" class="editor-sub-controls" style="display: none;">
+                      <div class="editor-tool-row">
+                        <span class="settings-sub-label" data-i18n="sb_mode_label">Mode</span>
+                        <div id="editor-music-mode-pills" class="sb-cat-pills">
+                          <button type="button" class="sb-cat-pill active" data-replace="0" data-i18n="editor_music_mix">Mix</button>
+                          <button type="button" class="sb-cat-pill" data-replace="1" data-i18n="editor_music_replace">Replace</button>
+                        </div>
+                      </div>
+                      <div class="editor-slider-head">
+                        <span class="settings-sub-label" data-i18n="editor_music_vol">Music Volume</span>
+                        <div class="editor-volume-controls">
+                          <input id="editor-music-vol" class="vp-volume-slider" style="width: 96px;" type="range" min="10" max="150" step="5" value="35" />
+                          <span id="editor-music-vol-val" class="editor-vol-val">35%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 5. CLIPS TAB (Merge / Concat) -->
+                <div class="editor-ipanel" data-epanel="clips">
+                  <div class="editor-tool-row">
+                    <span class="editor-field-label" style="margin: 0;" data-i18n="editor_merge_label">Append Extra Clips</span>
+                    <button id="btn-editor-add-clip" type="button" class="sb-cat-pill active" data-i18n="editor_add_clip">+ Add Clip</button>
+                  </div>
+                  <p class="settings-desc" style="font-size: 11.5px;" data-i18n="editor_merge_desc">Extra videos will be appended right after the current video on export.</p>
+                  <div id="editor-clips-list" class="editor-clips-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="convert-options-card editor-export-card">
+            <div class="editor-export-row">
+              <div class="editor-export-left">
+                <select id="editor-export-format" class="dark-select">
+                  <option value="MP4">MP4</option>
+                  <option value="MKV">MKV</option>
+                  <option value="WebM">WebM</option>
+                  <option value="GIF">GIF</option>
+                </select>
+                <select id="editor-export-quality" class="dark-select">
+                  <option value="Same quality" data-i18n="quality_same">Same quality</option>
+                  <option value="High (1080p)" data-i18n="quality_high">High (1080p)</option>
+                  <option value="Medium (720p)" data-i18n="quality_medium">Medium (720p)</option>
+                  <option value="Compressed (Small)" data-i18n="quality_compressed">Compressed (Small)</option>
+                  <option value="Discord / WhatsApp (< 25 MB)" data-i18n="quality_discord_25mb">Discord / WhatsApp (&lt; 25 MB)</option>
+                </select>
+                <label id="editor-fast-copy-wrap" class="editor-fast-copy-label">
+                  <input id="toggle-editor-fast-copy" type="checkbox" checked />
+                  <span data-i18n="editor_fast_copy">Fast lossless cut</span>
+                </label>
+              </div>
+              <button id="btn-editor-export" type="button" class="btn-primary btn-icon-text">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span data-i18n="editor_btn_export">Export Video</span>
+              </button>
+            </div>
+
+            <div id="editor-export-progress" class="editor-export-progress" style="display: none;">
+              <div class="progress-track" style="margin-bottom: 6px;">
+                <div id="editor-progress-fill" class="progress-fill" style="width: 0%;"></div>
+              </div>
+              <div class="editor-export-status-row">
+                <span id="editor-progress-text" class="queue-sub"></span>
+                <div class="editor-export-result-actions">
+                  <button id="btn-editor-cancel-export" type="button" class="queue-action-btn cancel-btn" style="display: none;" data-i18n="cancel_title">Cancel</button>
+                  <button id="btn-editor-open-output" type="button" class="queue-action-btn resume-btn" style="display: none;" data-i18n="play_file_title">Open / Play</button>
+                  <button id="btn-editor-reveal-output" type="button" class="queue-action-btn clear-btn" style="display: none;" data-i18n="show_in_folder_title">Show in folder</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LIBRARY SEKMESİ -->
       <section id="tab-library" class="tab-panel">
         <div class="history-top-bar">
           <div class="section-heading" style="margin-bottom: 0;">

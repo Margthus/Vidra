@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
@@ -25,6 +25,10 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 struct ProcessState {
     pids: Arc<Mutex<HashMap<String, u32>>>,
+}
+
+struct AllowedMediaState {
+    paths: Arc<Mutex<HashSet<PathBuf>>>,
 }
 
 struct WindowBehaviorState {
@@ -843,7 +847,7 @@ async fn check_ytdlp_update(app: AppHandle) -> Result<YtdlpUpdateInfo, String> {
     }
 
     let client = reqwest::Client::builder()
-        .user_agent("Vidra-App/0.5.0")
+        .user_agent("Vidra-App/0.6.0")
         .timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| e.to_string())?;
@@ -3300,6 +3304,10 @@ fn media_mime_type(path: &Path) -> &'static str {
         Some("ogg") | Some("opus") => "audio/ogg",
         Some("vtt") => "text/vtt; charset=utf-8",
         Some("srt") => "text/plain; charset=utf-8",
+        Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("gif") => "image/gif",
         _ => "application/octet-stream",
     }
 }
@@ -3376,13 +3384,17 @@ fn handle_vidramedia_request(
     };
 
     let settings = read_settings(app);
-    let Ok(root_canon) = std::fs::canonicalize(Path::new(&settings.download_dir)) else {
-        return empty_resp(403);
-    };
     let Ok(file_canon) = std::fs::canonicalize(Path::new(&decoded_path)) else {
         return empty_resp(404);
     };
-    if !file_canon.starts_with(&root_canon) || !file_canon.is_file() {
+    let in_download_dir = std::fs::canonicalize(Path::new(&settings.download_dir))
+        .map(|root| file_canon.starts_with(&root))
+        .unwrap_or(false);
+    let in_allowed = app
+        .try_state::<AllowedMediaState>()
+        .map(|st| st.paths.lock().unwrap().contains(&file_canon))
+        .unwrap_or(false);
+    if (!in_download_dir && !in_allowed) || !file_canon.is_file() {
         return empty_resp(403);
     }
 
@@ -3441,29 +3453,39 @@ fn handle_vidramedia_request(
 }
 
 #[tauri::command]
-fn get_media_stream_info(app: AppHandle, path: String) -> Result<Option<MediaStreamInfo>, String> {
+fn get_media_stream_info(
+    _app: AppHandle,
+    allowed_media: State<'_, AllowedMediaState>,
+    path: String,
+) -> Result<Option<MediaStreamInfo>, String> {
     let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
     let target = Path::new(clean_path);
     if !target.is_file() {
         return Err("File no longer exists.".to_string());
     }
 
-    let settings = read_settings(&app);
-    let Ok(root_canon) = std::fs::canonicalize(Path::new(&settings.download_dir)) else {
-        return Ok(None);
-    };
     let Ok(file_canon) = std::fs::canonicalize(target) else {
         return Ok(None);
     };
-    if !file_canon.starts_with(&root_canon) {
-        return Ok(None);
-    }
 
     let ext = file_canon
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
+    let is_supported_media = matches!(
+        ext.as_str(),
+        "mp4" | "m4v" | "webm" | "mkv" | "mov" | "avi" | "flv" | "wmv" | "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus" | "aac" | "png" | "jpg" | "jpeg" | "webp" | "gif"
+    );
+    if !is_supported_media {
+        return Ok(None);
+    }
+
+    {
+        let mut set = allowed_media.paths.lock().unwrap();
+        set.insert(file_canon.clone());
+    }
+
     let kind = if matches!(ext.as_str(), "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus" | "aac") {
         "audio".to_string()
     } else {
@@ -3478,13 +3500,16 @@ fn get_media_stream_info(app: AppHandle, path: String) -> Result<Option<MediaStr
             .map(|e| e.eq_ignore_ascii_case("vtt"))
             .unwrap_or(false)
         {
-            let label = sub
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .and_then(|s| s.rsplit('.').next())
-                .unwrap_or("Subtitle")
-                .to_string();
-            subtitle_urls.push((label, make_vidramedia_url(&sub)));
+            if let Ok(sub_canon) = std::fs::canonicalize(&sub) {
+                allowed_media.paths.lock().unwrap().insert(sub_canon.clone());
+                let label = sub_canon
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .and_then(|s| s.rsplit('.').next())
+                    .unwrap_or("Subtitle")
+                    .to_string();
+                subtitle_urls.push((label, make_vidramedia_url(&sub_canon)));
+            }
         }
     }
 
@@ -3493,6 +3518,978 @@ fn get_media_stream_info(app: AppHandle, path: String) -> Result<Option<MediaStr
         kind,
         subtitle_urls,
     }))
+}
+
+fn default_overlay_scale() -> u32 {
+    25
+}
+
+fn default_overlay_opacity() -> f64 {
+    1.0
+}
+
+fn default_one_f64() -> f64 {
+    1.0
+}
+
+fn default_text_size() -> u32 {
+    38
+}
+
+fn default_text_color() -> String {
+    "white".to_string()
+}
+
+fn default_music_volume() -> f64 {
+    0.35
+}
+
+fn escape_ffmpeg_filter_path(path: &str) -> String {
+    path.replace('\\', "/")
+        .replace(':', r"\:")
+        .replace('\'', r"\'")
+        .replace('[', r"\[")
+        .replace(']', r"\]")
+}
+
+fn escape_ffmpeg_drawtext(text: &str) -> String {
+    text.replace('\\', r"\\")
+        .replace(':', r"\:")
+        .replace('\'', r"\'")
+        .replace('%', r"\%")
+}
+
+fn overlay_xy_expr(position: &str) -> &'static str {
+    match position {
+        "top-left" => "20:20",
+        "top-right" => "W-w-20:20",
+        "bottom-left" => "20:H-h-20",
+        "center" => "(W-w)/2:(H-h)/2",
+        _ => "W-w-20:H-h-20",
+    }
+}
+
+fn text_xy_expr(position: &str) -> &'static str {
+    match position {
+        "top" => "x=(w-text_w)/2:y=36",
+        "center" => "x=(w-text_w)/2:y=(h-text_h)/2",
+        _ => "x=(w-text_w)/2:y=h-text_h-44",
+    }
+}
+
+fn sanitize_drawtext_color(color: &str) -> &'static str {
+    match color.trim().to_lowercase().as_str() {
+        "yellow" | "#facc15" => "#facc15",
+        "red" | "#ef4444" => "#ef4444",
+        "cyan" | "#22d3ee" => "#22d3ee",
+        "black" | "#000000" => "#000000",
+        _ => "#ffffff",
+    }
+}
+
+#[derive(Deserialize)]
+pub struct EditorExportRequest {
+    pub id: String,
+    pub input_path: String,
+    pub output_format: String,
+    pub quality: String,
+    pub start_sec: Option<f64>,
+    pub end_sec: Option<f64>,
+    pub aspect_ratio: String,
+    pub rotate_deg: u16,
+    pub flip_h: bool,
+    pub flip_v: bool,
+    pub speed: f64,
+    pub volume: f64,
+    pub mute: bool,
+    pub fast_copy: bool,
+    #[serde(default)]
+    pub reverse: bool,
+    #[serde(default)]
+    pub fade_in_sec: f64,
+    #[serde(default)]
+    pub fade_out_sec: f64,
+    #[serde(default)]
+    pub brightness: f64,
+    #[serde(default = "default_one_f64")]
+    pub contrast: f64,
+    #[serde(default = "default_one_f64")]
+    pub saturation: f64,
+    #[serde(default)]
+    pub color_preset: String,
+    #[serde(default)]
+    pub blur: f64,
+    #[serde(default)]
+    pub stabilize: bool,
+    #[serde(default)]
+    pub text_content: String,
+    #[serde(default = "default_text_size")]
+    pub text_size: u32,
+    #[serde(default = "default_text_color")]
+    pub text_color: String,
+    #[serde(default)]
+    pub text_position: String,
+    #[serde(default)]
+    pub text_x: Option<f64>,
+    #[serde(default)]
+    pub text_y: Option<f64>,
+    #[serde(default)]
+    pub normalize_audio: bool,
+    #[serde(default)]
+    pub bg_music_path: Option<String>,
+    #[serde(default = "default_music_volume")]
+    pub bg_music_volume: f64,
+    #[serde(default)]
+    pub bg_music_replace: bool,
+    #[serde(default)]
+    pub extra_clips: Vec<String>,
+    #[serde(default)]
+    pub subtitle_path: Option<String>,
+    #[serde(default)]
+    pub subtitle_burn: bool,
+    #[serde(default)]
+    pub overlay_path: Option<String>,
+    #[serde(default)]
+    pub overlay_position: String,
+    #[serde(default)]
+    pub overlay_x: Option<f64>,
+    #[serde(default)]
+    pub overlay_y: Option<f64>,
+    #[serde(default = "default_overlay_scale")]
+    pub overlay_scale_pct: u32,
+    #[serde(default = "default_overlay_opacity")]
+    pub overlay_opacity: f64,
+    #[serde(default)]
+    pub overlay_start_sec: Option<f64>,
+    #[serde(default)]
+    pub overlay_end_sec: Option<f64>,
+}
+
+fn build_editor_filters(
+    req: &EditorExportRequest,
+    expected_out_dur: Option<f64>,
+) -> (Vec<String>, Vec<String>, bool) {
+    let mut vf = Vec::new();
+    let mut af = Vec::new();
+
+    match req.aspect_ratio.as_str() {
+        "9:16" => vf.push("crop='min(iw,ih*9/16)':'min(ih,iw*16/9)'".to_string()),
+        "16:9" => vf.push("crop='min(iw,ih*16/9)':'min(ih,iw*9/16)'".to_string()),
+        "1:1" => vf.push("crop='min(iw,ih)':'min(iw,ih)'".to_string()),
+        "4:3" => vf.push("crop='min(iw,ih*4/3)':'min(ih,iw*3/4)'".to_string()),
+        _ => {}
+    }
+
+    match req.rotate_deg % 360 {
+        90 => vf.push("transpose=1".to_string()),
+        180 => vf.push("transpose=1,transpose=1".to_string()),
+        270 => vf.push("transpose=2".to_string()),
+        _ => {}
+    }
+
+    if req.flip_h {
+        vf.push("hflip".to_string());
+    }
+    if req.flip_v {
+        vf.push("vflip".to_string());
+    }
+
+    if req.stabilize {
+        vf.push("deshake".to_string());
+    }
+
+    match req.color_preset.as_str() {
+        "bw" => vf.push("hue=s=0".to_string()),
+        "sepia" => vf.push("colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131".to_string()),
+        "vivid" => vf.push("eq=contrast=1.12:saturation=1.35".to_string()),
+        "warm" => vf.push("colorbalance=rs=0.08:gs=0.02:bs=-0.08".to_string()),
+        _ => {}
+    }
+
+    let br = req.brightness.clamp(-0.5, 0.5);
+    let ct = req.contrast.clamp(0.5, 1.8);
+    let sat = req.saturation.clamp(0.0, 2.0);
+    if br.abs() >= 0.01 || (ct - 1.0).abs() >= 0.01 || (sat - 1.0).abs() >= 0.01 {
+        vf.push(format!("eq=brightness={:.2}:contrast={:.2}:saturation={:.2}", br, ct, sat));
+    }
+
+    let blur = req.blur.clamp(0.0, 12.0);
+    if blur >= 0.5 {
+        vf.push(format!("gblur=sigma={:.1}", blur));
+    }
+
+    let trimmed_text = req.text_content.trim();
+    if !trimmed_text.is_empty() {
+        let size = req.text_size.clamp(16, 96);
+        let color = sanitize_drawtext_color(&req.text_color);
+        let pos = match (req.text_x, req.text_y) {
+            (Some(nx), Some(ny)) => format!(
+                "x=max(0\\,min(w-text_w\\,w*{:.4}-text_w/2)):y=max(0\\,min(h-text_h\\,h*{:.4}-text_h/2))",
+                nx.clamp(0.0, 1.0),
+                ny.clamp(0.0, 1.0)
+            ),
+            _ => text_xy_expr(&req.text_position).to_string(),
+        };
+        vf.push(format!(
+            "drawtext=text='{}':fontsize={}:fontcolor={}:borderw=2:bordercolor=black@0.75:{}",
+            escape_ffmpeg_drawtext(trimmed_text),
+            size,
+            color,
+            pos
+        ));
+    }
+
+    let speed = req.speed.clamp(0.5, 2.0);
+    let speed_changed = (speed - 1.0).abs() >= 0.01;
+    if speed_changed {
+        vf.push(format!("setpts={:.4}*PTS", 1.0 / speed));
+        af.push(format!("atempo={:.2}", speed));
+    }
+
+    if req.reverse {
+        vf.push("reverse".to_string());
+        af.push("areverse".to_string());
+    }
+
+    let fade_in = req.fade_in_sec.clamp(0.0, 5.0);
+    if fade_in >= 0.1 {
+        vf.push(format!("fade=t=in:st=0:d={:.2}", fade_in));
+        af.push(format!("afade=t=in:st=0:d={:.2}", fade_in));
+    }
+
+    let fade_out = req.fade_out_sec.clamp(0.0, 5.0);
+    if fade_out >= 0.1 {
+        if let Some(dur) = expected_out_dur {
+            let st = (dur - fade_out).max(0.0);
+            vf.push(format!("fade=t=out:st={:.2}:d={:.2}", st, fade_out));
+            af.push(format!("afade=t=out:st={:.2}:d={:.2}", st, fade_out));
+        }
+    }
+
+    let volume = req.volume.clamp(0.0, 2.0);
+    let volume_changed = !req.mute && (volume - 1.0).abs() >= 0.01;
+    if volume_changed {
+        af.push(format!("volume={:.2}", volume));
+    }
+
+    if req.normalize_audio && !req.mute {
+        af.push("loudnorm=I=-16:TP=-1.5:LRA=11".to_string());
+    }
+
+    let has_overlay = req
+        .overlay_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_some();
+    let has_bg_music = req
+        .bg_music_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_some();
+    let has_extra_clips = req.extra_clips.iter().any(|c| !c.trim().is_empty());
+    let has_burn_sub = req.subtitle_burn
+        && req
+            .subtitle_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_some();
+
+    let needs_reencode = !vf.is_empty()
+        || !af.is_empty()
+        || req.mute
+        || has_overlay
+        || has_bg_music
+        || has_extra_clips
+        || has_burn_sub
+        || req.output_format.eq_ignore_ascii_case("gif");
+
+    (vf, af, needs_reencode)
+}
+
+#[tauri::command]
+async fn capture_video_snapshot(
+    app: AppHandle,
+    input_path: String,
+    timestamp_sec: f64,
+) -> Result<String, String> {
+    let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let settings = read_settings(&app);
+
+    tokio::task::spawn_blocking(move || -> Result<String, String> {
+        let clean_input = input_path
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&input_path)
+            .to_string();
+        let in_path = PathBuf::from(&clean_input);
+        if !in_path.exists() {
+            return Err("Input file not found.".to_string());
+        }
+        let stem = in_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("snapshot");
+        let target_dir = if settings.convert_to_download_dir {
+            let dl = PathBuf::from(&settings.download_dir);
+            let _ = std::fs::create_dir_all(&dl);
+            dl
+        } else {
+            in_path
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| PathBuf::from("."))
+        };
+        let ts_label = format_filename_ts(timestamp_sec.max(0.0).round() as u64);
+        let out_path = unique_output_path(&target_dir, &format!("{} [{}]", stem, ts_label), "png");
+        let out_str = out_path.to_string_lossy().to_string();
+
+        let mut cmd = Command::new(&ffmpeg_bin);
+        cmd.args([
+            "-y",
+            "-ss",
+            &format!("{:.3}", timestamp_sec.max(0.0)),
+            "-i",
+            &clean_input,
+            "-frames:v",
+            "1",
+            "-q:v",
+            "2",
+            &out_str,
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        let status = cmd
+            .status()
+            .map_err(|e| format!("Failed to start FFmpeg: {}", e))?;
+        if !status.success() || !out_path.exists() {
+            return Err("Failed to capture frame snapshot.".to_string());
+        }
+        Ok(out_str)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn export_edited_video(
+    app: AppHandle,
+    state: State<'_, ProcessState>,
+    req: EditorExportRequest,
+) -> Result<(), String> {
+    let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let ffprobe_bin = resolve_binary(&app, "ffprobe");
+    let settings = read_settings(&app);
+    let pids_map = state.pids.clone();
+
+    tokio::task::spawn_blocking(move || -> Result<(), String> {
+        let clean_input = req
+            .input_path
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&req.input_path)
+            .to_string();
+        let in_path = PathBuf::from(&clean_input);
+        if !in_path.exists() {
+            return Err("Input file not found.".to_string());
+        }
+
+        let original_name = in_path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("video")
+            .to_string();
+        let stem = in_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("edited");
+        let ext = req.output_format.to_lowercase();
+
+        let target_dir = if settings.convert_to_download_dir {
+            let dl = PathBuf::from(&settings.download_dir);
+            let _ = std::fs::create_dir_all(&dl);
+            dl
+        } else {
+            in_path
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| PathBuf::from("."))
+        };
+
+        let out_path = unique_output_path(&target_dir, &format!("{} (edited)", stem), &ext);
+        let out_path_str = out_path.to_string_lossy().to_string();
+
+        let is_trimmed = match (req.start_sec, req.end_sec) {
+            (Some(s), Some(e)) if e > s => true,
+            _ => false,
+        };
+        let clip_dur = if is_trimmed {
+            Some((req.end_sec.unwrap() - req.start_sec.unwrap()).max(0.5))
+        } else {
+            probe_media_duration(&ffprobe_bin, &in_path)
+        };
+        let speed = req.speed.clamp(0.5, 2.0);
+        let extra_clips_clean: Vec<String> = req
+            .extra_clips
+            .iter()
+            .map(|s| s.strip_prefix(r"\\?\").unwrap_or(s).trim().to_string())
+            .filter(|s| !s.is_empty() && Path::new(s).is_file())
+            .collect();
+        let extra_clips_dur: f64 = extra_clips_clean
+            .iter()
+            .filter_map(|p| probe_media_duration(&ffprobe_bin, Path::new(p)))
+            .sum();
+        let expected_out_dur = clip_dur.map(|d| (d / speed + extra_clips_dur).max(0.5));
+
+        let (mut vf, af, needs_reencode) = build_editor_filters(&req, expected_out_dur);
+        let same_ext = in_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case(&ext))
+            .unwrap_or(false);
+        let overlay_clean = req
+            .overlay_path
+            .as_deref()
+            .map(|s| s.strip_prefix(r"\\?\").unwrap_or(s).trim().to_string())
+            .filter(|s| !s.is_empty() && Path::new(s).is_file());
+        let bg_music_clean = req
+            .bg_music_path
+            .as_deref()
+            .map(|s| s.strip_prefix(r"\\?\").unwrap_or(s).trim().to_string())
+            .filter(|s| !s.is_empty() && Path::new(s).is_file());
+        let subtitle_clean = req
+            .subtitle_path
+            .as_deref()
+            .map(|s| s.strip_prefix(r"\\?\").unwrap_or(s).trim().to_string())
+            .filter(|s| !s.is_empty() && Path::new(s).is_file());
+        let soft_sub_supported = subtitle_clean.is_some()
+            && !req.subtitle_burn
+            && (ext == "mp4" || ext == "mkv");
+        let use_fast_copy = req.fast_copy && !needs_reencode && same_ext;
+
+        let mut args: Vec<String> = vec!["-n".to_string()];
+        if is_trimmed {
+            let s = req.start_sec.unwrap().max(0.0);
+            let len = (req.end_sec.unwrap() - s).max(0.5);
+            if s > 0.0 {
+                args.extend(["-ss".into(), format!("{:.3}", s)]);
+            }
+            args.extend(["-i".into(), clean_input]);
+            args.extend(["-t".into(), format!("{:.3}", len)]);
+        } else {
+            args.extend(["-i".into(), clean_input]);
+        }
+
+        let mut next_input_idx: usize = 1;
+        let overlay_input_idx = if let Some(ref ov_path) = overlay_clean {
+            let is_gif_ov = Path::new(ov_path)
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("gif"))
+                .unwrap_or(false);
+            if is_gif_ov {
+                args.extend(["-ignore_loop".into(), "0".into()]);
+            }
+            args.extend(["-i".into(), ov_path.clone()]);
+            let idx = next_input_idx;
+            next_input_idx += 1;
+            Some(idx)
+        } else {
+            None
+        };
+
+        let bg_music_input_idx = if ext != "gif" {
+            if let Some(ref mus_path) = bg_music_clean {
+                args.extend(["-stream_loop".into(), "-1".into(), "-i".into(), mus_path.clone()]);
+                let idx = next_input_idx;
+                next_input_idx += 1;
+                Some(idx)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let mut extra_clip_indices = Vec::new();
+        for clip_path in &extra_clips_clean {
+            args.extend(["-i".into(), clip_path.clone()]);
+            extra_clip_indices.push(next_input_idx);
+            next_input_idx += 1;
+        }
+
+        let soft_sub_input_idx = if soft_sub_supported {
+            if let Some(ref sub_path) = subtitle_clean {
+                args.extend(["-i".into(), sub_path.clone()]);
+                let idx = next_input_idx;
+                next_input_idx += 1;
+                Some(idx)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let _ = next_input_idx;
+
+        if use_fast_copy {
+            args.extend(["-map".into(), "0:v?".into(), "-map".into(), "0:a?".into()]);
+            if let Some(sub_idx) = soft_sub_input_idx {
+                args.extend(["-map".into(), format!("{}:0", sub_idx)]);
+            }
+            args.extend([
+                "-c:v".into(),
+                "copy".into(),
+                "-c:a".into(),
+                "copy".into(),
+                "-avoid_negative_ts".into(),
+                "make_zero".into(),
+            ]);
+            if soft_sub_input_idx.is_some() {
+                args.extend([
+                    "-c:s".into(),
+                    if ext == "mp4" { "mov_text".into() } else { "srt".into() },
+                ]);
+            }
+            if ext == "mp4" {
+                args.extend(["-movflags".into(), "+faststart".into()]);
+            }
+        } else {
+            if req.subtitle_burn {
+                if let Some(ref sub_path) = subtitle_clean {
+                    vf.push(format!("subtitles='{}'", escape_ffmpeg_filter_path(sub_path)));
+                }
+            }
+
+            if ext != "gif" {
+                match req.quality.as_str() {
+                    "High (1080p)" => vf.push("scale=-2:'min(1080,ih)'".to_string()),
+                    "Medium (720p)" | "Compressed (Small)" => {
+                        vf.push("scale=-2:'min(720,ih)'".to_string())
+                    }
+                    "Discord / WhatsApp (< 25 MB)" => {
+                        let dur = expected_out_dur.unwrap_or(60.0).max(1.0);
+                        let total_kbps = (23.0 * 8192.0) / dur;
+                        let max_h = if total_kbps < 750.0 { 480 } else { 720 };
+                        vf.push(format!("scale=-2:'min({},ih)'", max_h));
+                    }
+                    _ => {}
+                }
+            }
+
+            let use_complex = overlay_input_idx.is_some()
+                || bg_music_input_idx.is_some()
+                || !extra_clip_indices.is_empty();
+
+            if use_complex {
+                let mut fc_parts: Vec<String> = Vec::new();
+                let mut cur_v = "[0:v]".to_string();
+
+                if !vf.is_empty() {
+                    fc_parts.push(format!("{}{}[v_base]", cur_v, vf.join(",")));
+                    cur_v = "[v_base]".to_string();
+                } else {
+                    fc_parts.push(format!("{}null[v_base]", cur_v));
+                    cur_v = "[v_base]".to_string();
+                }
+
+                if let Some(ov_idx) = overlay_input_idx {
+                    let scale_pct = req.overlay_scale_pct.clamp(5, 80);
+                    let opacity = req.overlay_opacity.clamp(0.1, 1.0);
+                    let xy = match (req.overlay_x, req.overlay_y) {
+                        (Some(nx), Some(ny)) => format!(
+                            "max(0\\,min(W-w\\,W*{:.4}-w/2)):max(0\\,min(H-h\\,H*{:.4}-h/2))",
+                            nx.clamp(0.0, 1.0),
+                            ny.clamp(0.0, 1.0)
+                        ),
+                        _ => overlay_xy_expr(&req.overlay_position).to_string(),
+                    };
+                    let enable_clause = match (req.overlay_start_sec, req.overlay_end_sec) {
+                        (Some(s), Some(e)) if e > s => {
+                            format!(":enable='between(t,{:.2},{:.2})'", s.max(0.0), e)
+                        }
+                        (Some(s), None) if s > 0.0 => format!(":enable='gte(t,{:.2})'", s),
+                        _ => String::new(),
+                    };
+                    fc_parts.push(format!(
+                        "[{}:v]{}scale2ref=w=main_w*{}/100:h=ow/mdar[ov_s][v_ovbase]",
+                        ov_idx, cur_v, scale_pct
+                    ));
+                    if opacity < 0.99 {
+                        fc_parts.push(format!(
+                            "[ov_s]format=rgba,colorchannelmixer=aa={:.2}[ov_f]",
+                            opacity
+                        ));
+                    } else {
+                        fc_parts.push("[ov_s]format=rgba[ov_f]".to_string());
+                    }
+                    fc_parts.push(format!(
+                        "[v_ovbase][ov_f]overlay={}:shortest=1{}[v_ov]",
+                        xy, enable_clause
+                    ));
+                    cur_v = "[v_ov]".to_string();
+                }
+
+                let mut cur_a: Option<String> = if ext == "gif" || (req.mute && bg_music_input_idx.is_none()) {
+                    None
+                } else if let Some(mus_idx) = bg_music_input_idx {
+                    let mus_vol = req.bg_music_volume.clamp(0.05, 1.5);
+                    if req.bg_music_replace || req.mute {
+                        fc_parts.push(format!(
+                            "[{}:a]volume={:.2}[a_mus]",
+                            mus_idx, mus_vol
+                        ));
+                        Some("[a_mus]".to_string())
+                    } else {
+                        let base_a = if af.is_empty() {
+                            "[0:a]anull[a_orig]".to_string()
+                        } else {
+                            format!("[0:a]{}[a_orig]", af.join(","))
+                        };
+                        fc_parts.push(base_a);
+                        fc_parts.push(format!("[{}:a]volume={:.2}[a_mus]", mus_idx, mus_vol));
+                        fc_parts.push(
+                            "[a_orig][a_mus]amix=inputs=2:duration=first:dropout_transition=2[a_mix]"
+                                .to_string(),
+                        );
+                        Some("[a_mix]".to_string())
+                    }
+                } else if !af.is_empty() {
+                    fc_parts.push(format!("[0:a]{}[a_proc]", af.join(",")));
+                    Some("[a_proc]".to_string())
+                } else {
+                    Some("[0:a]".to_string())
+                };
+
+                if !extra_clip_indices.is_empty() {
+                    let total_segs = 1 + extra_clip_indices.len();
+                    fc_parts.push(format!("{}setsar=1[c0v]", cur_v));
+                    let mut concat_inputs = if let Some(ref a_lbl) = cur_a {
+                        format!("[c0v]{}", a_lbl)
+                    } else {
+                        "[c0v]".to_string()
+                    };
+                    for (i, &cidx) in extra_clip_indices.iter().enumerate() {
+                        let vtag = format!("[c{}v]", i + 1);
+                        fc_parts.push(format!(
+                            "[{}:v][c0v]scale2ref[c{}vs][c0v_tmp{}];[c0v_tmp{}]nullsink;[c{}vs]setsar=1{}",
+                            cidx,
+                            i + 1,
+                            i,
+                            i,
+                            i + 1,
+                            vtag
+                        ));
+                        if cur_a.is_some() {
+                            concat_inputs.push_str(&format!("{}[{}:a]", vtag, cidx));
+                        } else {
+                            concat_inputs.push_str(&vtag);
+                        }
+                    }
+                    if cur_a.is_some() {
+                        fc_parts.push(format!(
+                            "{}concat=n={}:v=1:a=1[v_cat][a_cat]",
+                            concat_inputs, total_segs
+                        ));
+                        cur_v = "[v_cat]".to_string();
+                        cur_a = Some("[a_cat]".to_string());
+                    } else {
+                        fc_parts.push(format!(
+                            "{}concat=n={}:v=1:a=0[v_cat]",
+                            concat_inputs, total_segs
+                        ));
+                        cur_v = "[v_cat]".to_string();
+                    }
+                }
+
+                if ext == "gif" {
+                    fc_parts.push(format!(
+                        "{}fps=15,scale='min(640,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse[v_final]",
+                        cur_v
+                    ));
+                    cur_v = "[v_final]".to_string();
+                }
+
+                args.extend([
+                    "-filter_complex".into(),
+                    fc_parts.join(";"),
+                    "-map".into(),
+                    cur_v,
+                ]);
+                if ext != "gif" {
+                    if let Some(a_lbl) = cur_a {
+                        args.extend(["-map".into(), if a_lbl == "[0:a]" { "0:a?".into() } else { a_lbl }]);
+                    }
+                    if bg_music_input_idx.is_some() {
+                        args.push("-shortest".into());
+                    }
+                }
+                if let Some(sub_idx) = soft_sub_input_idx {
+                    args.extend(["-map".into(), format!("{}:0", sub_idx)]);
+                }
+            } else if ext == "gif" {
+                vf.push("fps=15,scale='min(640,iw)':-1:flags=lanczos".to_string());
+                let filter_str = format!(
+                    "{},split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse",
+                    vf.join(",")
+                );
+                args.extend(["-vf".into(), filter_str]);
+            } else {
+                if !vf.is_empty() {
+                    args.extend(["-vf".into(), vf.join(",")]);
+                }
+                if let Some(sub_idx) = soft_sub_input_idx {
+                    args.extend([
+                        "-map".into(),
+                        "0:v?".into(),
+                        "-map".into(),
+                        "0:a?".into(),
+                        "-map".into(),
+                        format!("{}:0", sub_idx),
+                    ]);
+                }
+            }
+
+            if ext == "gif" {
+                args.extend(["-loop".into(), "0".into()]);
+            } else {
+                let is_webm = ext == "webm";
+                if req.quality == "Discord / WhatsApp (< 25 MB)" {
+                    let dur = expected_out_dur.unwrap_or(60.0).max(1.0);
+                    let total_kbps = (23.0 * 8192.0) / dur;
+                    let a_kbps = if req.mute && bg_music_input_idx.is_none() {
+                        0.0
+                    } else if total_kbps < 320.0 {
+                        64.0
+                    } else {
+                        96.0
+                    };
+                    let v_kbps = (total_kbps - a_kbps).clamp(150.0, 4500.0).round() as u32;
+                    if is_webm {
+                        args.extend([
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-b:v".into(),
+                            format!("{}k", v_kbps),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "5".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                        ]);
+                    } else {
+                        args.extend([
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-b:v".into(),
+                            format!("{}k", v_kbps),
+                            "-maxrate".into(),
+                            format!("{}k", (v_kbps as f64 * 1.15).round() as u32),
+                            "-bufsize".into(),
+                            format!("{}k", v_kbps * 2),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                        ]);
+                    }
+                } else if is_webm {
+                    let crf = match req.quality.as_str() {
+                        "High (1080p)" => "30",
+                        "Medium (720p)" => "33",
+                        "Compressed (Small)" => "38",
+                        _ => "28",
+                    };
+                    args.extend([
+                        "-c:v".into(),
+                        "libvpx-vp9".into(),
+                        "-crf".into(),
+                        crf.into(),
+                        "-b:v".into(),
+                        "0".into(),
+                        "-deadline".into(),
+                        "realtime".into(),
+                        "-cpu-used".into(),
+                        "4".into(),
+                        "-pix_fmt".into(),
+                        "yuv420p".into(),
+                    ]);
+                } else {
+                    let crf = match req.quality.as_str() {
+                        "High (1080p)" => "20",
+                        "Medium (720p)" => "23",
+                        "Compressed (Small)" => "28",
+                        _ => "19",
+                    };
+                    args.extend([
+                        "-c:v".into(),
+                        "libx264".into(),
+                        "-preset".into(),
+                        "fast".into(),
+                        "-crf".into(),
+                        crf.into(),
+                        "-pix_fmt".into(),
+                        "yuv420p".into(),
+                    ]);
+                }
+
+                if req.mute && bg_music_input_idx.is_none() {
+                    args.push("-an".into());
+                } else {
+                    if !use_complex && !af.is_empty() {
+                        args.extend(["-af".into(), af.join(",")]);
+                    }
+                    if is_webm {
+                        args.extend(["-c:a".into(), "libopus".into(), "-b:a".into(), "128k".into()]);
+                    } else {
+                        args.extend(["-c:a".into(), "aac".into(), "-b:a".into(), "192k".into()]);
+                    }
+                }
+
+                if soft_sub_input_idx.is_some() {
+                    args.extend([
+                        "-c:s".into(),
+                        if ext == "mp4" { "mov_text".into() } else { "srt".into() },
+                    ]);
+                }
+
+                if ext == "mp4" {
+                    args.extend(["-movflags".into(), "+faststart".into()]);
+                }
+            }
+        }
+
+        args.push(out_path_str.clone());
+
+        let mut cmd = Command::new(&ffmpeg_bin);
+        cmd.args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("Failed to start FFmpeg: {}", e))?;
+
+        let pid = child.id();
+        pids_map.lock().unwrap().insert(req.id.clone(), pid);
+
+        let mut stderr = child.stderr.take().ok_or("Failed to capture FFmpeg output")?;
+        let mut last_error_line = String::new();
+        let mut line_buf = Vec::new();
+        let mut byte_buf = [0u8; 512];
+
+        loop {
+            let n = stderr.read(&mut byte_buf).unwrap_or(0);
+            if n == 0 {
+                break;
+            }
+            for &b in &byte_buf[..n] {
+                if b == b'\r' || b == b'\n' {
+                    if !line_buf.is_empty() {
+                        let line = String::from_utf8_lossy(&line_buf).trim().to_string();
+                        line_buf.clear();
+                        if !line.is_empty() {
+                            last_error_line = line.clone();
+                        }
+                        if line.contains("time=") {
+                            if let Some(cur_secs) = extract_timestamp_after(&line, "time=") {
+                                let pct = expected_out_dur
+                                    .map(|tot| ((cur_secs / tot) * 100.0).clamp(1.0, 99.0))
+                                    .unwrap_or(50.0);
+                                let _ = app.emit(
+                                    "editor-progress",
+                                    ConvertProgress {
+                                        id: req.id.clone(),
+                                        status: "exporting".to_string(),
+                                        percent: pct,
+                                        message: format!("{:.0}%", pct),
+                                        output_path: out_path_str.clone(),
+                                    },
+                                );
+                            }
+                        }
+                    }
+                } else {
+                    line_buf.push(b);
+                }
+            }
+        }
+
+        let status = child.wait().map_err(|e| e.to_string())?;
+        let was_active = pids_map.lock().unwrap().remove(&req.id).is_some();
+
+        if !was_active {
+            let _ = std::fs::remove_file(&out_path);
+            let _ = app.emit(
+                "editor-progress",
+                ConvertProgress {
+                    id: req.id,
+                    status: "cancelled".to_string(),
+                    percent: 0.0,
+                    message: "Cancelled".to_string(),
+                    output_path: String::new(),
+                },
+            );
+        } else if status.success() {
+            let out_size = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
+            let done_msg = if out_size > 0 {
+                format!("Done · {}", format_bytes(out_size))
+            } else {
+                "Done".to_string()
+            };
+            append_history_item(
+                &app,
+                HistoryItem {
+                    id: req.id.clone(),
+                    kind: "convert".to_string(),
+                    title: format!("{} (edited)", original_name),
+                    detail: format!("{} · {}", req.output_format, format_bytes(out_size)),
+                    output_path: out_path_str.clone(),
+                    timestamp_ms: now_millis(),
+                },
+            );
+            let _ = app.emit(
+                "editor-progress",
+                ConvertProgress {
+                    id: req.id,
+                    status: "done".to_string(),
+                    percent: 100.0,
+                    message: done_msg,
+                    output_path: out_path_str,
+                },
+            );
+        } else {
+            let _ = std::fs::remove_file(&out_path);
+            let _ = app.emit(
+                "editor-progress",
+                ConvertProgress {
+                    id: req.id,
+                    status: "error".to_string(),
+                    percent: 0.0,
+                    message: if last_error_line.is_empty() {
+                        "Export failed".to_string()
+                    } else {
+                        last_error_line
+                    },
+                    output_path: String::new(),
+                },
+            );
+        }
+
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -3601,6 +4598,9 @@ pub fn run() {
         .manage(ProcessState {
             pids: Arc::new(Mutex::new(HashMap::new())),
         })
+        .manage(AllowedMediaState {
+            paths: Arc::new(Mutex::new(HashSet::new())),
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -3622,6 +4622,8 @@ pub fn run() {
             fetch_video_info,
             start_download,
             start_conversion,
+            export_edited_video,
+            capture_video_snapshot,
             cancel_task,
             open_downloads_folder,
             reveal_file,
@@ -3910,5 +4912,70 @@ mod tests {
         assert_eq!(super::parse_byte_range("bytes=100-", 500), Some((100, 499)));
         assert_eq!(super::parse_byte_range("bytes=-100", 500), Some((400, 499)));
         assert_eq!(super::parse_byte_range("bytes=600-", 500), None);
+    }
+
+    #[test]
+    fn editor_filter_builder_handles_crop_rotate_speed_and_volume() {
+        let req = super::EditorExportRequest {
+            id: "ed-1".to_string(),
+            input_path: "test.mp4".to_string(),
+            output_format: "MP4".to_string(),
+            quality: "Same quality".to_string(),
+            start_sec: Some(2.0),
+            end_sec: Some(10.0),
+            aspect_ratio: "9:16".to_string(),
+            rotate_deg: 90,
+            flip_h: true,
+            flip_v: false,
+            speed: 1.5,
+            volume: 1.5,
+            mute: false,
+            fast_copy: false,
+            reverse: true,
+            fade_in_sec: 1.0,
+            fade_out_sec: 1.0,
+            brightness: 0.1,
+            contrast: 1.1,
+            saturation: 1.2,
+            color_preset: "vivid".to_string(),
+            blur: 2.0,
+            stabilize: true,
+            text_content: "Hello Vidra!".to_string(),
+            text_size: 40,
+            text_color: "yellow".to_string(),
+            text_position: "bottom".to_string(),
+            text_x: None,
+            text_y: None,
+            normalize_audio: true,
+            bg_music_path: None,
+            bg_music_volume: 0.35,
+            bg_music_replace: false,
+            extra_clips: Vec::new(),
+            subtitle_path: None,
+            subtitle_burn: false,
+            overlay_path: Some("logo.png".to_string()),
+            overlay_position: "top-right".to_string(),
+            overlay_x: None,
+            overlay_y: None,
+            overlay_scale_pct: 25,
+            overlay_opacity: 0.85,
+            overlay_start_sec: None,
+            overlay_end_sec: None,
+        };
+        let (vf, af, needs_reencode) = super::build_editor_filters(&req, Some(10.0));
+        assert!(needs_reencode);
+        assert!(vf.iter().any(|f| f.contains("crop=")));
+        assert!(vf.iter().any(|f| f == "transpose=1"));
+        assert!(vf.iter().any(|f| f == "hflip"));
+        assert!(vf.iter().any(|f| f == "deshake"));
+        assert!(vf.iter().any(|f| f.starts_with("drawtext=")));
+        assert!(vf.iter().any(|f| f == "reverse"));
+        assert!(af.iter().any(|f| f.starts_with("loudnorm=")));
+        assert!(af.iter().any(|f| f == "areverse"));
+        assert_eq!(
+            super::escape_ffmpeg_filter_path(r"C:\Users\Test\sub's [1].srt"),
+            r"C\:/Users/Test/sub\'s \[1\].srt"
+        );
+        assert_eq!(super::overlay_xy_expr("top-right"), "W-w-20:20");
     }
 }
