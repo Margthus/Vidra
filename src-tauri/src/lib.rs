@@ -90,6 +90,13 @@ pub struct PlaylistEntry {
 }
 
 #[derive(Serialize, Clone)]
+pub struct SubtitleTrack {
+    pub code: String,
+    pub label: String,
+    pub is_auto: bool,
+}
+
+#[derive(Serialize, Clone)]
 pub struct VideoInfo {
     pub url: String,
     pub title: String,
@@ -98,6 +105,7 @@ pub struct VideoInfo {
     pub duration_secs: u64,
     pub thumbnail: String,
     pub qualities: Vec<String>,
+    pub subtitles: Vec<SubtitleTrack>,
     pub is_playlist: bool,
     pub entries: Vec<PlaylistEntry>,
 }
@@ -144,6 +152,75 @@ fn default_rate_limit() -> String {
 
 fn default_filename_template() -> String {
     "title".to_string()
+}
+
+fn default_sponsorblock_mode() -> String {
+    "remove".to_string()
+}
+
+fn default_sponsorblock_categories() -> String {
+    "sponsor,selfpromo,intro,outro".to_string()
+}
+
+fn default_cookies_source() -> String {
+    "none".to_string()
+}
+
+fn normalize_sponsorblock_mode(val: &str) -> String {
+    match val.trim() {
+        "mark" => "mark".to_string(),
+        _ => default_sponsorblock_mode(),
+    }
+}
+
+fn normalize_sponsorblock_categories(val: &str) -> String {
+    const ALLOWED: [&str; 8] = [
+        "sponsor",
+        "selfpromo",
+        "intro",
+        "outro",
+        "interaction",
+        "filler",
+        "preview",
+        "music_offtopic",
+    ];
+    let mut out = Vec::new();
+    for raw in val.split(',') {
+        let cat = raw.trim().to_lowercase();
+        if ALLOWED.contains(&cat.as_str()) && !out.contains(&cat) {
+            out.push(cat);
+        }
+    }
+    if out.is_empty() {
+        "sponsor".to_string()
+    } else {
+        out.join(",")
+    }
+}
+
+fn normalize_cookies_source(val: &str) -> String {
+    match val.trim() {
+        "firefox" => "firefox".to_string(),
+        "file" => "file".to_string(),
+        _ => default_cookies_source(),
+    }
+}
+
+fn append_cookies_args(args: &mut Vec<String>, settings: &AppSettings) {
+    match settings.cookies_source.as_str() {
+        "firefox" => {
+            args.push("--cookies-from-browser".to_string());
+            args.push("firefox".to_string());
+        }
+        "file" => {
+            let trimmed = settings.cookies_file.trim();
+            if !trimmed.is_empty() && Path::new(trimmed).is_file() {
+                args.push("--cookies".to_string());
+                args.push(trimmed.to_string());
+            }
+        }
+        _ => {}
+    }
 }
 
 fn normalize_filename_template(val: &str) -> String {
@@ -231,6 +308,57 @@ fn append_js_runtime_args(args: &mut Vec<String>, bin_dir: &Path) {
     }
 }
 
+fn append_ffmpeg_location_args(args: &mut Vec<String>, bin_dir: &Path) {
+    let ffmpeg_bin = bin_dir.join(platform_bin_name("ffmpeg"));
+    if ffmpeg_bin.exists() {
+        args.push("--ffmpeg-location".to_string());
+        args.push(bin_dir.to_string_lossy().to_string());
+    }
+}
+
+fn extract_zip_binaries(zip_path: &Path, targets: &[(&str, PathBuf)]) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+    let mut extracted = vec![false; targets.len()];
+
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        if entry.is_dir() {
+            continue;
+        }
+        let name = entry.name().to_string();
+        for (idx, (target_suffix, dest_path)) in targets.iter().enumerate() {
+            if extracted[idx] {
+                continue;
+            }
+            if name.eq_ignore_ascii_case(target_suffix)
+                || name.ends_with(&format!("/{}", target_suffix))
+                || name.ends_with(&format!("\\{}", target_suffix))
+            {
+                let mut out = std::fs::File::create(dest_path).map_err(|e| e.to_string())?;
+                std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                make_executable(dest_path);
+                extracted[idx] = true;
+                break;
+            }
+        }
+        if extracted.iter().all(|&done| done) {
+            break;
+        }
+    }
+
+    if let Some((missing, _)) = targets
+        .iter()
+        .zip(extracted.iter())
+        .find(|(_, &done)| !done)
+        .map(|(t, _)| t)
+    {
+        return Err(format!("Failed to find {} in archive.", missing));
+    }
+
+    Ok(())
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct AppSettings {
     pub download_dir: String,
@@ -245,6 +373,14 @@ pub struct AppSettings {
     pub minimize_to_tray: bool,
     #[serde(default)]
     pub sponsorblock_enabled: bool,
+    #[serde(default = "default_sponsorblock_mode")]
+    pub sponsorblock_mode: String,
+    #[serde(default = "default_sponsorblock_categories")]
+    pub sponsorblock_categories: String,
+    #[serde(default = "default_cookies_source")]
+    pub cookies_source: String,
+    #[serde(default)]
+    pub cookies_file: String,
     #[serde(default = "default_max_concurrent")]
     pub max_concurrent_downloads: u8,
     #[serde(default)]
@@ -311,6 +447,10 @@ fn read_settings(app: &AppHandle) -> AppSettings {
                     normalize_max_concurrent(parsed.max_concurrent_downloads);
                 parsed.rate_limit = normalize_rate_limit(&parsed.rate_limit);
                 parsed.filename_template = normalize_filename_template(&parsed.filename_template);
+                parsed.sponsorblock_mode = normalize_sponsorblock_mode(&parsed.sponsorblock_mode);
+                parsed.sponsorblock_categories =
+                    normalize_sponsorblock_categories(&parsed.sponsorblock_categories);
+                parsed.cookies_source = normalize_cookies_source(&parsed.cookies_source);
                 return parsed;
             }
         }
@@ -324,6 +464,10 @@ fn read_settings(app: &AppHandle) -> AppSettings {
         clipboard_monitor_enabled: false,
         minimize_to_tray: true,
         sponsorblock_enabled: false,
+        sponsorblock_mode: default_sponsorblock_mode(),
+        sponsorblock_categories: default_sponsorblock_categories(),
+        cookies_source: default_cookies_source(),
+        cookies_file: String::new(),
         max_concurrent_downloads: default_max_concurrent(),
         rate_limit_enabled: false,
         rate_limit: default_rate_limit(),
@@ -388,6 +532,11 @@ fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<AppSetting
     settings.max_concurrent_downloads = normalize_max_concurrent(settings.max_concurrent_downloads);
     settings.rate_limit = normalize_rate_limit(&settings.rate_limit);
     settings.filename_template = normalize_filename_template(&settings.filename_template);
+    settings.sponsorblock_mode = normalize_sponsorblock_mode(&settings.sponsorblock_mode);
+    settings.sponsorblock_categories =
+        normalize_sponsorblock_categories(&settings.sponsorblock_categories);
+    settings.cookies_source = normalize_cookies_source(&settings.cookies_source);
+    settings.cookies_file = settings.cookies_file.trim().to_string();
 
     write_settings(&app, &settings)?;
 
@@ -556,18 +705,26 @@ fn is_newer_version(current: &str, latest: &str) -> bool {
 async fn check_engines(app: AppHandle) -> Result<EngineStatus, String> {
     let bin_dir = get_bin_dir(&app)?;
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
+    let local_ffmpeg = bin_dir.join(platform_bin_name("ffmpeg"));
+    let local_ffprobe = bin_dir.join(platform_bin_name("ffprobe"));
     let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let ffprobe_bin = if local_ffmpeg.exists() {
+        local_ffprobe
+    } else {
+        resolve_binary(&app, "ffprobe")
+    };
     let deno_bin = bin_dir.join(platform_bin_name("deno"));
 
     tokio::task::spawn_blocking(move || {
         let ytdlp_ver = check_command_version(&ytdlp_bin, "--version");
         let ffmpeg_ver = check_command_version(&ffmpeg_bin, "-version");
+        let ffprobe_ver = check_command_version(&ffprobe_bin, "-version");
         let deno_ready = deno_bin.exists() && check_command_version(&deno_bin, "--version").is_some();
 
         EngineStatus {
             ytdlp_ready: ytdlp_ver.is_some(),
             ytdlp_version: ytdlp_ver.unwrap_or_default(),
-            ffmpeg_ready: ffmpeg_ver.is_some(),
+            ffmpeg_ready: ffmpeg_ver.is_some() && ffprobe_ver.is_some(),
             deno_ready,
             bin_dir: bin_dir.to_string_lossy().to_string(),
         }
@@ -762,7 +919,9 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
         );
 
         let ffmpeg_bin_name = platform_bin_name("ffmpeg");
+        let ffprobe_bin_name = platform_bin_name("ffprobe");
         let ffmpeg_dest = bin_dir.join(&ffmpeg_bin_name);
+        let ffprobe_dest = bin_dir.join(&ffprobe_bin_name);
 
         if cfg!(target_os = "linux") {
             let tar_path = bin_dir.join("ffmpeg_temp.tar.xz");
@@ -781,7 +940,8 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
 
             let tar_clone = tar_path.clone();
             let bin_clone = bin_dir.clone();
-            let dest_clone = ffmpeg_dest.clone();
+            let ffmpeg_dest_clone = ffmpeg_dest.clone();
+            let ffprobe_dest_clone = ffprobe_dest.clone();
 
             tokio::task::spawn_blocking(move || -> Result<(), String> {
                 let status = Command::new("tar")
@@ -793,6 +953,7 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
                         "-C",
                         &bin_clone.to_string_lossy(),
                         "*/bin/ffmpeg",
+                        "*/bin/ffprobe",
                     ])
                     .stdin(Stdio::null())
                     .status()
@@ -801,18 +962,16 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
                 if !status.success() {
                     return Err("Failed to extract FFmpeg archive.".to_string());
                 }
-                make_executable(&dest_clone);
+                make_executable(&ffmpeg_dest_clone);
+                make_executable(&ffprobe_dest_clone);
                 Ok(())
             })
             .await
             .map_err(|e| e.to_string())??;
-        } else {
+        } else if cfg!(windows) {
             let zip_path = bin_dir.join("ffmpeg_temp.zip");
-            let ffmpeg_url = if cfg!(windows) {
-                "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
-            } else {
-                "https://evermeet.cx/ffmpeg/getrelease/zip"
-            };
+            let ffmpeg_url =
+                "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
 
             download_file_with_progress(&app, ffmpeg_url, &zip_path, "ffmpeg", "FFmpeg").await?;
 
@@ -826,32 +985,83 @@ async fn setup_engines(app: AppHandle, force_update: bool) -> Result<EngineStatu
             );
 
             let zip_clone = zip_path.clone();
-            let dest_clone = ffmpeg_dest.clone();
-            let target_suffix = ffmpeg_bin_name.clone();
+            let ffmpeg_dest_clone = ffmpeg_dest.clone();
+            let ffprobe_dest_clone = ffprobe_dest.clone();
+            let ffmpeg_suffix = ffmpeg_bin_name.clone();
+            let ffprobe_suffix = ffprobe_bin_name.clone();
 
             tokio::task::spawn_blocking(move || -> Result<(), String> {
-                let file = std::fs::File::open(&zip_clone).map_err(|e| e.to_string())?;
-                let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
-
-                for i in 0..archive.len() {
-                    let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-                    let name = entry.name();
-                    if name.eq_ignore_ascii_case(&target_suffix)
-                        || name.ends_with(&format!("/{}", target_suffix))
-                        || name.ends_with(&format!("\\{}", target_suffix))
-                    {
-                        let mut out =
-                            std::fs::File::create(&dest_clone).map_err(|e| e.to_string())?;
-                        std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
-                        break;
-                    }
-                }
+                let res = extract_zip_binaries(
+                    &zip_clone,
+                    &[
+                        (&ffmpeg_suffix, ffmpeg_dest_clone),
+                        (&ffprobe_suffix, ffprobe_dest_clone),
+                    ],
+                );
                 let _ = std::fs::remove_file(&zip_clone);
-                make_executable(&dest_clone);
-                Ok(())
+                res
             })
             .await
             .map_err(|e| e.to_string())??;
+        } else {
+            let need_ffmpeg = check_command_version(&ffmpeg_dest, "-version").is_none();
+            let need_ffprobe = check_command_version(&ffprobe_dest, "-version").is_none();
+
+            if need_ffmpeg {
+                let zip_path = bin_dir.join("ffmpeg_temp.zip");
+                let ffmpeg_url = "https://evermeet.cx/ffmpeg/getrelease/zip";
+                download_file_with_progress(&app, ffmpeg_url, &zip_path, "ffmpeg", "FFmpeg")
+                    .await?;
+
+                let _ = app.emit(
+                    "engine-progress",
+                    EngineProgress {
+                        target: "ffmpeg".to_string(),
+                        state: "downloading".to_string(),
+                        text: "Extracting FFmpeg...".to_string(),
+                    },
+                );
+
+                let zip_clone = zip_path.clone();
+                let dest_clone = ffmpeg_dest.clone();
+                let target_suffix = ffmpeg_bin_name.clone();
+
+                tokio::task::spawn_blocking(move || -> Result<(), String> {
+                    let res = extract_zip_binaries(&zip_clone, &[(&target_suffix, dest_clone)]);
+                    let _ = std::fs::remove_file(&zip_clone);
+                    res
+                })
+                .await
+                .map_err(|e| e.to_string())??;
+            }
+
+            if need_ffprobe {
+                let zip_path = bin_dir.join("ffprobe_temp.zip");
+                let ffprobe_url = "https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip";
+                download_file_with_progress(&app, ffprobe_url, &zip_path, "ffmpeg", "FFprobe")
+                    .await?;
+
+                let _ = app.emit(
+                    "engine-progress",
+                    EngineProgress {
+                        target: "ffmpeg".to_string(),
+                        state: "downloading".to_string(),
+                        text: "Extracting FFprobe...".to_string(),
+                    },
+                );
+
+                let zip_clone = zip_path.clone();
+                let dest_clone = ffprobe_dest.clone();
+                let target_suffix = ffprobe_bin_name.clone();
+
+                tokio::task::spawn_blocking(move || -> Result<(), String> {
+                    let res = extract_zip_binaries(&zip_clone, &[(&target_suffix, dest_clone)]);
+                    let _ = std::fs::remove_file(&zip_clone);
+                    res
+                })
+                .await
+                .map_err(|e| e.to_string())??;
+            }
         }
     }
 
@@ -1032,6 +1242,71 @@ impl StringExtEmpty for String {
     }
 }
 
+fn extract_subtitle_tracks(val: &Value) -> Vec<SubtitleTrack> {
+    let mut tracks = Vec::new();
+    let mut seen_manual = BTreeSet::new();
+
+    if let Some(subs) = val["subtitles"].as_object() {
+        for (code, entries) in subs {
+            if code == "live_chat" {
+                continue;
+            }
+            let name = entries
+                .as_array()
+                .and_then(|arr| arr.iter().find_map(|e| e["name"].as_str()))
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(code.as_str());
+            seen_manual.insert(code.clone());
+            tracks.push(SubtitleTrack {
+                code: code.clone(),
+                label: name.to_string(),
+                is_auto: false,
+            });
+        }
+    }
+
+    if let Some(autos) = val["automatic_captions"].as_object() {
+        for (code, entries) in autos {
+            if code == "live_chat" || seen_manual.contains(code) {
+                continue;
+            }
+            let is_translated = entries
+                .as_array()
+                .map(|arr| {
+                    arr.iter()
+                        .any(|e| e["url"].as_str().unwrap_or("").contains("tlang="))
+                })
+                .unwrap_or(false);
+            if is_translated {
+                continue;
+            }
+            let name = entries
+                .as_array()
+                .and_then(|arr| arr.iter().find_map(|e| e["name"].as_str()))
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(code.as_str());
+            tracks.push(SubtitleTrack {
+                code: code.clone(),
+                label: format!("{} (Auto)", name),
+                is_auto: true,
+            });
+        }
+    }
+
+    let priority = |t: &SubtitleTrack| -> (u8, u8, String) {
+        let auto_rank = if t.is_auto { 1 } else { 0 };
+        let lang_rank = match t.code.as_str() {
+            "tr" | "tr-orig" => 0,
+            "en" | "en-orig" | "en-US" | "en-GB" => 1,
+            "de" | "es" | "fr" => 2,
+            _ => 3,
+        };
+        (auto_rank, lang_rank, t.label.to_lowercase())
+    };
+    tracks.sort_by_key(priority);
+    tracks
+}
+
 #[tauri::command]
 async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, String> {
     let trimmed = url.trim().to_string();
@@ -1041,11 +1316,13 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
 
     let ytdlp_bin = resolve_binary(&app, "yt-dlp");
     let bin_dir = get_bin_dir(&app)?;
+    let settings = read_settings(&app);
 
     tokio::task::spawn_blocking(move || -> Result<VideoInfo, String> {
         let mut cmd = Command::new(&ytdlp_bin);
         cmd.args(["--flat-playlist", "--dump-single-json", "--no-warnings"]);
         let mut args = Vec::new();
+        append_cookies_args(&mut args, &settings);
         append_js_runtime_args(&mut args, &bin_dir);
         cmd.args(args)
             .arg(&trimmed)
@@ -1170,6 +1447,7 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
                     "360p".to_string(),
                     "Best".to_string(),
                 ],
+                subtitles: Vec::new(),
                 is_playlist: true,
                 entries,
             });
@@ -1217,6 +1495,8 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
             qualities.push("Best".to_string());
         }
 
+        let subtitles = extract_subtitle_tracks(&val);
+
         Ok(VideoInfo {
             url: trimmed,
             title,
@@ -1225,6 +1505,7 @@ async fn fetch_video_info(app: AppHandle, url: String) -> Result<VideoInfo, Stri
             duration_secs,
             thumbnail,
             qualities,
+            subtitles,
             is_playlist: false,
             entries: Vec::new(),
         })
@@ -1332,6 +1613,8 @@ async fn start_download(
     format: String,
     start_sec: Option<u64>,
     end_sec: Option<u64>,
+    subtitle_lang: Option<String>,
+    subtitle_auto: Option<bool>,
     playlist_folder: Option<String>,
     playlist_index: Option<usize>,
 ) -> Result<(), String> {
@@ -1348,10 +1631,12 @@ async fn start_download(
         None => base_downloads_dir,
     };
     let sponsorblock_enabled = settings.sponsorblock_enabled;
+    let sponsorblock_mode = settings.sponsorblock_mode.clone();
+    let sponsorblock_categories = settings.sponsorblock_categories.clone();
     let rate_limit_enabled = settings.rate_limit_enabled;
-    let rate_limit = settings.rate_limit;
+    let rate_limit = settings.rate_limit.clone();
     let embed_metadata = settings.embed_metadata;
-    let filename_template = settings.filename_template;
+    let filename_template = settings.filename_template.clone();
     std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
     let pids_map = state.pids.clone();
 
@@ -1407,8 +1692,6 @@ async fn start_download(
             "--trim-filenames".to_string(),
             "180".to_string(),
             "--no-mtime".to_string(),
-            "--ffmpeg-location".to_string(),
-            bin_dir.to_string_lossy().to_string(),
             "-P".to_string(),
             target_dir.to_string_lossy().to_string(),
             "-o".to_string(),
@@ -1417,6 +1700,8 @@ async fn start_download(
             "after_move:filepath".to_string(),
             filepath_log.to_string_lossy().to_string(),
         ];
+
+        append_ffmpeg_location_args(&mut args, &bin_dir);
 
         if is_trimmed {
             let s = start_sec.unwrap();
@@ -1427,9 +1712,37 @@ async fn start_download(
         }
 
         if sponsorblock_enabled {
-            args.push("--sponsorblock-remove".to_string());
-            args.push("sponsor,selfpromo,intro,outro".to_string());
+            if sponsorblock_mode == "mark" {
+                args.push("--sponsorblock-mark".to_string());
+                args.push(sponsorblock_categories);
+            } else if !is_trimmed {
+                args.push("--sponsorblock-remove".to_string());
+                args.push(sponsorblock_categories);
+            }
         }
+
+        if mode != "audio" {
+            if let Some(sub_code) = subtitle_lang
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if subtitle_auto.unwrap_or(false) {
+                    args.push("--write-auto-subs".to_string());
+                } else {
+                    args.push("--write-subs".to_string());
+                }
+                args.push("--sub-langs".to_string());
+                args.push(sub_code.to_string());
+                args.push("--sub-format".to_string());
+                args.push("vtt/srt/best".to_string());
+                args.push("--sleep-subtitles".to_string());
+                args.push("2".to_string());
+                args.push("--embed-subs".to_string());
+            }
+        }
+
+        append_cookies_args(&mut args, &settings);
 
         if rate_limit_enabled && !rate_limit.is_empty() && rate_limit != "unlimited" {
             args.push("--limit-rate".to_string());
@@ -1586,6 +1899,58 @@ async fn start_download(
                         output_path: String::new(),
                     },
                 );
+            } else if trimmed.starts_with("[SponsorBlock]") {
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "processing".to_string(),
+                        percent: 96.0,
+                        speed: String::new(),
+                        eta: String::new(),
+                        message: "Checking SponsorBlock segments...".to_string(),
+                        output_path: String::new(),
+                    },
+                );
+            } else if trimmed.starts_with("[ModifyChapters]") {
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "processing".to_string(),
+                        percent: 97.0,
+                        speed: String::new(),
+                        eta: String::new(),
+                        message: "Cutting sponsor segments...".to_string(),
+                        output_path: String::new(),
+                    },
+                );
+            } else if trimmed.starts_with("[EmbedSubtitle]") {
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "processing".to_string(),
+                        percent: 98.0,
+                        speed: String::new(),
+                        eta: String::new(),
+                        message: "Embedding subtitles...".to_string(),
+                        output_path: String::new(),
+                    },
+                );
+            } else if trimmed.starts_with("[Metadata]") || trimmed.starts_with("[EmbedThumbnail]") {
+                let _ = app.emit(
+                    "download-progress",
+                    DownloadProgress {
+                        id: id.clone(),
+                        status: "processing".to_string(),
+                        percent: 99.0,
+                        speed: String::new(),
+                        eta: String::new(),
+                        message: "Embedding metadata & cover art...".to_string(),
+                        output_path: String::new(),
+                    },
+                );
             } else if trimmed.starts_with("[Merger]") || trimmed.starts_with("[ExtractAudio]") {
                 let _ = app.emit(
                     "download-progress",
@@ -1719,6 +2084,58 @@ fn extract_timestamp_after(line: &str, marker: &str) -> Option<f64> {
     parse_ffmpeg_timestamp(token)
 }
 
+fn probe_media_duration(ffprobe_bin: &Path, input_path: &Path) -> Option<f64> {
+    let mut cmd = Command::new(ffprobe_bin);
+    cmd.args([
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+    ])
+    .arg(input_path)
+    .stdin(Stdio::null());
+
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    let output = cmd.output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let secs = text.trim().parse::<f64>().ok()?;
+    if secs.is_finite() && secs > 0.0 {
+        Some(secs)
+    } else {
+        None
+    }
+}
+
+#[tauri::command]
+async fn get_media_duration(app: AppHandle, path: String) -> Result<u64, String> {
+    let ffprobe_bin = resolve_binary(&app, "ffprobe");
+    let clean = path.strip_prefix(r"\\?\").unwrap_or(&path).to_string();
+    tokio::task::spawn_blocking(move || {
+        Ok(probe_media_duration(&ffprobe_bin, Path::new(&clean))
+            .map(|d| d.round().max(0.0) as u64)
+            .unwrap_or(0))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn read_text_file(path: String) -> Result<String, String> {
+    let clean = path.strip_prefix(r"\\?\").unwrap_or(&path).to_string();
+    tokio::task::spawn_blocking(move || {
+        std::fs::read_to_string(&clean).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn start_conversion(
     app: AppHandle,
@@ -1727,8 +2144,11 @@ async fn start_conversion(
     input_path: String,
     target_format: String,
     quality: String,
+    start_sec: Option<u64>,
+    end_sec: Option<u64>,
 ) -> Result<(), String> {
     let ffmpeg_bin = resolve_binary(&app, "ffmpeg");
+    let ffprobe_bin = resolve_binary(&app, "ffprobe");
     let settings = read_settings(&app);
     let pids_map = state.pids.clone();
 
@@ -1766,15 +2186,77 @@ async fn start_conversion(
             .unwrap_or("converted");
         let ext = target_format.to_lowercase();
 
-        let out_path = unique_output_path(&target_dir, stem, &ext);
+        let is_trimmed = match (start_sec, end_sec) {
+            (Some(s), Some(e)) if e > s => true,
+            _ => false,
+        };
+        let out_stem = if is_trimmed {
+            format!(
+                "{} [{}-{}]",
+                stem,
+                format_filename_ts(start_sec.unwrap()),
+                format_filename_ts(end_sec.unwrap())
+            )
+        } else {
+            stem.to_string()
+        };
+
+        let out_path = unique_output_path(&target_dir, &out_stem, &ext);
         let out_path_str = out_path.to_string_lossy().to_string();
 
-        let mut args: Vec<String> = vec!["-n".to_string(), "-i".to_string(), clean_input];
+        let mut args: Vec<String> = vec!["-n".to_string()];
+        if is_trimmed {
+            let s = start_sec.unwrap();
+            let clip_len = end_sec.unwrap() - s;
+            if s > 0 {
+                args.extend(["-ss".into(), s.to_string()]);
+            }
+            args.extend(["-i".into(), clean_input]);
+            args.extend(["-t".into(), clip_len.to_string()]);
+        } else {
+            args.extend(["-i".into(), clean_input]);
+        }
+
+        let target_25mb_bitrate = |audio_kbps: f64| -> (u32, u32) {
+            let dur = if is_trimmed {
+                (end_sec.unwrap() - start_sec.unwrap()).max(1) as f64
+            } else {
+                probe_media_duration(&ffprobe_bin, &in_path).unwrap_or(60.0).max(1.0)
+            };
+            let total_kbps = (23.0 * 8192.0) / dur;
+            let eff_audio = if total_kbps < 320.0 { 64.0 } else { audio_kbps };
+            let video_kbps = (total_kbps - eff_audio).clamp(150.0, 4500.0).round() as u32;
+            (video_kbps, eff_audio.round() as u32)
+        };
 
         match ext.as_str() {
             "mp4" | "mkv" => {
                 args.extend(["-map".into(), "0".into()]);
                 match quality.as_str() {
+                    "Discord / WhatsApp (< 25 MB)" => {
+                        let (v_kbps, a_kbps) = target_25mb_bitrate(96.0);
+                        let max_h = if v_kbps < 650 { 480 } else { 720 };
+                        args.extend([
+                            "-vf".into(),
+                            format!("scale=-2:'min({},ih)'", max_h),
+                            "-c:v".into(),
+                            "libx264".into(),
+                            "-preset".into(),
+                            "fast".into(),
+                            "-b:v".into(),
+                            format!("{}k", v_kbps),
+                            "-maxrate".into(),
+                            format!("{}k", (v_kbps as f64 * 1.15).round() as u32),
+                            "-bufsize".into(),
+                            format!("{}k", v_kbps * 2),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "aac".into(),
+                            "-b:a".into(),
+                            format!("{}k", a_kbps),
+                        ]);
+                    }
                     "High (1080p)" => {
                         args.extend([
                             "-vf".into(),
@@ -1853,6 +2335,32 @@ async fn start_conversion(
             "webm" => {
                 args.extend(["-map".into(), "0".into()]);
                 match quality.as_str() {
+                    "Discord / WhatsApp (< 25 MB)" => {
+                        let (v_kbps, a_kbps) = target_25mb_bitrate(96.0);
+                        let max_h = if v_kbps < 650 { 480 } else { 720 };
+                        args.extend([
+                            "-vf".into(),
+                            format!("scale=-2:'min({},ih)'", max_h),
+                            "-c:v".into(),
+                            "libvpx-vp9".into(),
+                            "-b:v".into(),
+                            format!("{}k", v_kbps),
+                            "-maxrate".into(),
+                            format!("{}k", (v_kbps as f64 * 1.15).round() as u32),
+                            "-bufsize".into(),
+                            format!("{}k", v_kbps * 2),
+                            "-deadline".into(),
+                            "realtime".into(),
+                            "-cpu-used".into(),
+                            "5".into(),
+                            "-pix_fmt".into(),
+                            "yuv420p".into(),
+                            "-c:a".into(),
+                            "libopus".into(),
+                            "-b:a".into(),
+                            format!("{}k", a_kbps),
+                        ]);
+                    }
                     "High (1080p)" => {
                         args.extend([
                             "-vf".into(),
@@ -1994,7 +2502,11 @@ async fn start_conversion(
         pids_map.lock().unwrap().insert(id.clone(), pid);
 
         let mut stderr = child.stderr.take().ok_or("Failed to capture FFmpeg output")?;
-        let mut total_duration: Option<f64> = None;
+        let mut total_duration: Option<f64> = if is_trimmed {
+            Some((end_sec.unwrap() - start_sec.unwrap()).max(1) as f64)
+        } else {
+            None
+        };
         let mut last_error_line = String::new();
         let mut line_buf = Vec::new();
         let mut byte_buf = [0u8; 512];
@@ -2494,6 +3006,49 @@ fn validate_new_stem(new_stem: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
+fn is_subtitle_ext(ext: &str) -> bool {
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "vtt" | "srt" | "ass" | "ssa" | "sub" | "sbv" | "ttml" | "lrc" | "srv1" | "srv2" | "srv3"
+    )
+}
+
+fn find_sidecar_subtitles(media_path: &Path) -> Vec<PathBuf> {
+    let mut matches = Vec::new();
+    let Some(parent) = media_path.parent() else {
+        return matches;
+    };
+    let Some(stem) = media_path.file_stem().and_then(|s| s.to_str()) else {
+        return matches;
+    };
+    let stem_lower = stem.to_lowercase();
+    let prefix_lower = format!("{}.", stem_lower);
+
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return matches;
+    };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if !p.is_file() || p == media_path {
+            continue;
+        }
+        let Some(ext) = p.extension().and_then(|e| e.to_str()) else {
+            continue;
+        };
+        if !is_subtitle_ext(ext) {
+            continue;
+        }
+        let Some(cand_stem) = p.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        let cand_lower = cand_stem.to_lowercase();
+        if cand_lower == stem_lower || cand_lower.starts_with(&prefix_lower) {
+            matches.push(p);
+        }
+    }
+    matches
+}
+
 #[tauri::command]
 fn rename_library_file(app: AppHandle, path: String, new_stem: String) -> Result<LibraryItem, String> {
     let clean_stem = validate_new_stem(&new_stem)?;
@@ -2504,12 +3059,17 @@ fn rename_library_file(app: AppHandle, path: String, new_stem: String) -> Result
     }
 
     let parent = old_path.parent().ok_or("Invalid file path.")?;
+    let old_stem = old_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_string();
     let ext = old_path
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("");
     let new_name = if ext.is_empty() {
-        clean_stem
+        clean_stem.clone()
     } else {
         format!("{}.{}", clean_stem, ext)
     };
@@ -2525,7 +3085,23 @@ fn rename_library_file(app: AppHandle, path: String, new_stem: String) -> Result
         return Err("A file with that name already exists.".to_string());
     }
 
+    let sidecars = find_sidecar_subtitles(&old_path);
     std::fs::rename(&old_path, &new_path).map_err(|e| e.to_string())?;
+
+    for sub_path in sidecars {
+        if let Some(sub_name) = sub_path.file_name().and_then(|s| s.to_str()) {
+            if sub_name.len() >= old_stem.len()
+                && sub_name[..old_stem.len()].eq_ignore_ascii_case(&old_stem)
+            {
+                let suffix = &sub_name[old_stem.len()..];
+                let new_sub = parent.join(format!("{}{}", clean_stem, suffix));
+                if !new_sub.exists() {
+                    let _ = std::fs::rename(&sub_path, &new_sub);
+                }
+            }
+        }
+    }
+
     let root_dir = PathBuf::from(read_settings(&app).download_dir);
     build_library_item(&new_path, &root_dir).ok_or_else(|| "Could not read renamed file.".to_string())
 }
@@ -2537,7 +3113,12 @@ fn delete_library_file(path: String) -> Result<(), String> {
     if !target.is_file() {
         return Err("File no longer exists.".to_string());
     }
-    std::fs::remove_file(target).map_err(|e| e.to_string())
+    let sidecars = find_sidecar_subtitles(target);
+    std::fs::remove_file(target).map_err(|e| e.to_string())?;
+    for sub_path in sidecars {
+        let _ = std::fs::remove_file(sub_path);
+    }
+    Ok(())
 }
 
 fn show_main_window(app: &tauri::AppHandle) {
@@ -2654,6 +3235,8 @@ pub fn run() {
             reveal_file,
             open_file,
             get_file_sizes,
+            get_media_duration,
+            read_text_file,
             list_library_files,
             get_library_thumbnail,
             rename_library_file,
@@ -2672,7 +3255,8 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_js_runtime_args, is_newer_version, unique_output_path, AppSettings,
+        append_ffmpeg_location_args, append_js_runtime_args, extract_zip_binaries,
+        is_newer_version, unique_output_path, AppSettings,
     };
 
     #[test]
@@ -2767,5 +3351,140 @@ mod tests {
         assert_eq!(super::normalize_rate_limit("12M"), "12M");
         assert_eq!(super::normalize_rate_limit("500K"), "500K");
         assert_eq!(super::normalize_rate_limit("invalid"), "5M");
+    }
+
+    #[test]
+    fn ffmpeg_location_args_are_added_only_when_local_ffmpeg_exists() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "vidra_ffmpeg_loc_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        let mut args_without = Vec::new();
+        append_ffmpeg_location_args(&mut args_without, &temp_dir);
+        assert!(args_without.is_empty());
+
+        let ffmpeg_path = temp_dir.join(super::platform_bin_name("ffmpeg"));
+        std::fs::write(&ffmpeg_path, b"").unwrap();
+        let mut args_with = Vec::new();
+        append_ffmpeg_location_args(&mut args_with, &temp_dir);
+        assert_eq!(
+            args_with,
+            [
+                "--ffmpeg-location".to_string(),
+                temp_dir.to_string_lossy().to_string()
+            ]
+        );
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn extract_zip_binaries_extracts_both_ffmpeg_and_ffprobe() {
+        use std::io::Write;
+
+        let temp_dir = std::env::temp_dir().join(format!(
+            "vidra_zip_extract_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        let zip_path = temp_dir.join("bundle.zip");
+        {
+            let file = std::fs::File::create(&zip_path).unwrap();
+            let mut zip = zip::ZipWriter::new(file);
+            let options = zip::write::SimpleFileOptions::default();
+            zip.start_file("ffmpeg-master/bin/ffmpeg.exe", options).unwrap();
+            zip.write_all(b"ffmpeg-bytes").unwrap();
+            zip.start_file("ffmpeg-master/bin/ffprobe.exe", options).unwrap();
+            zip.write_all(b"ffprobe-bytes").unwrap();
+            zip.finish().unwrap();
+        }
+
+        let ffmpeg_out = temp_dir.join("ffmpeg.exe");
+        let ffprobe_out = temp_dir.join("ffprobe.exe");
+        extract_zip_binaries(
+            &zip_path,
+            &[
+                ("ffmpeg.exe", ffmpeg_out.clone()),
+                ("ffprobe.exe", ffprobe_out.clone()),
+            ],
+        )
+        .unwrap();
+
+        assert_eq!(std::fs::read(&ffmpeg_out).unwrap(), b"ffmpeg-bytes");
+        assert_eq!(std::fs::read(&ffprobe_out).unwrap(), b"ffprobe-bytes");
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn subtitle_extraction_prefers_manual_and_filters_live_chat() {
+        let json: serde_json::Value = serde_json::json!({
+            "subtitles": {
+                "live_chat": [{"name": "Live Chat"}],
+                "tr": [{"name": "Turkish"}],
+                "en": [{"name": "English"}]
+            },
+            "automatic_captions": {
+                "tr": [{"name": "Turkish", "url": "https://www.youtube.com/api/timedtext?lang=tr"}],
+                "de": [{"name": "German", "url": "https://www.youtube.com/api/timedtext?lang=de"}],
+                "es": [{"name": "Spanish", "url": "https://www.youtube.com/api/timedtext?lang=tr&tlang=es"}]
+            }
+        });
+        let tracks = super::extract_subtitle_tracks(&json);
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].code, "tr");
+        assert!(!tracks[0].is_auto);
+        assert_eq!(tracks[1].code, "en");
+        assert!(!tracks[1].is_auto);
+        assert_eq!(tracks[2].code, "de");
+        assert!(tracks[2].is_auto);
+    }
+
+    #[test]
+    fn sponsorblock_and_cookies_normalization_defaults_safely() {
+        assert_eq!(
+            super::normalize_sponsorblock_categories("sponsor, invalid, outro, sponsor"),
+            "sponsor,outro"
+        );
+        assert_eq!(super::normalize_sponsorblock_categories("bad"), "sponsor");
+        assert_eq!(super::normalize_sponsorblock_mode("mark"), "mark");
+        assert_eq!(super::normalize_sponsorblock_mode("other"), "remove");
+        assert_eq!(super::normalize_cookies_source("firefox"), "firefox");
+        assert_eq!(super::normalize_cookies_source("file"), "file");
+        assert_eq!(super::normalize_cookies_source("chrome"), "none");
+    }
+
+    #[test]
+    fn delete_library_file_removes_matching_sidecar_subtitles() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "vidra_sidecar_del_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        let video = temp_dir.join("My Video.mp4");
+        let sub_tr = temp_dir.join("My Video.tr-orig.vtt");
+        let sub_en = temp_dir.join("My Video.en.srt");
+        let other_sub = temp_dir.join("My Video 2.tr.vtt");
+
+        std::fs::write(&video, b"vid").unwrap();
+        std::fs::write(&sub_tr, b"tr").unwrap();
+        std::fs::write(&sub_en, b"en").unwrap();
+        std::fs::write(&other_sub, b"other").unwrap();
+
+        super::delete_library_file(video.to_string_lossy().to_string()).unwrap();
+
+        assert!(!video.exists());
+        assert!(!sub_tr.exists());
+        assert!(!sub_en.exists());
+        assert!(other_sub.exists());
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
     }
 }

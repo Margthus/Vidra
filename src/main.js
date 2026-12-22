@@ -9,6 +9,7 @@ const ICON_DONE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" s
 const ICON_RETRY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
 const ICON_FOLDER = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
 const ICON_PLAY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+const ICON_PAUSE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
 const ICON_EDIT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 const ICON_TRASH = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
 const ICON_VIDEO_PLACEHOLDER = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>`;
@@ -63,7 +64,39 @@ const TRANSLATIONS = {
     btn_cancel_shutdown: "Cancel Shutdown",
     pause_all: "Pause all",
     resume_all: "Resume all",
+    pause_title: "Pause",
+    resume_title: "Resume",
     paused: "Paused",
+    download_heading: "Download",
+    download_sub: "Paste a video or playlist link to download in high quality.",
+    paste_url_title: "Paste from clipboard",
+    chip_sponsorblock_on: "SponsorBlock: On",
+    chip_sponsorblock_off: "SponsorBlock: Off",
+    btn_batch_import: "Batch URLs",
+    batch_import_title: "Import multiple links",
+    batch_modal_title: "Batch URL Import",
+    batch_modal_desc: "Paste one video link per line or load a .txt file to add them all to the queue.",
+    btn_load_txt: "Load .txt file",
+    btn_add_to_queue: "Add to Queue",
+    subtitle_none: "No subtitles",
+    quality_discord_25mb: "Discord / WhatsApp (< 25 MB)",
+    sb_mode_label: "Action",
+    sb_mode_remove: "Cut & remove segments",
+    sb_mode_mark: "Mark as chapters only",
+    sb_categories_label: "Categories",
+    sb_cat_sponsor: "Sponsor",
+    sb_cat_selfpromo: "Self-promo",
+    sb_cat_intro: "Intro",
+    sb_cat_outro: "Outro",
+    sb_cat_interaction: "Interaction",
+    sb_cat_filler: "Filler",
+    settings_cookies_label: "Browser Cookies",
+    settings_cookies_desc: "Use Firefox or a cookies.txt file for age-restricted or member-only videos.",
+    cookies_none: "Off",
+    cookies_file: "cookies.txt file",
+    cookies_no_file: "No file selected",
+    btn_choose_file: "Choose File",
+    clear_preview_title: "Clear preview",
     move_up_title: "Move up",
     move_down_title: "Move down",
     drag_reorder_title: "Hold and drag to reorder",
@@ -210,7 +243,39 @@ const TRANSLATIONS = {
     btn_cancel_shutdown: "Kapatmayı İptal Et",
     pause_all: "Hepsini duraklat",
     resume_all: "Devam ettir",
+    pause_title: "Duraklat",
+    resume_title: "Devam ettir",
     paused: "Duraklatıldı",
+    download_heading: "İndir",
+    download_sub: "Yüksek kalitede indirmek için bir video veya oynatma listesi bağlantısı yapıştırın.",
+    paste_url_title: "Panodan yapıştır",
+    chip_sponsorblock_on: "SponsorBlock: Açık",
+    chip_sponsorblock_off: "SponsorBlock: Kapalı",
+    btn_batch_import: "Toplu Link",
+    batch_import_title: "Birden fazla link ekle",
+    batch_modal_title: "Toplu Link Ekleme",
+    batch_modal_desc: "Her satıra bir video bağlantısı yapıştırın veya .txt dosyası yükleyip hepsini kuyruğa ekleyin.",
+    btn_load_txt: ".txt dosyası yükle",
+    btn_add_to_queue: "Kuyruğa Ekle",
+    subtitle_none: "Altyazı yok",
+    quality_discord_25mb: "Discord / WhatsApp (< 25 MB)",
+    sb_mode_label: "İşlem",
+    sb_mode_remove: "Bölümleri kes ve çıkar",
+    sb_mode_mark: "Sadece bölüm (chapter) işaretle",
+    sb_categories_label: "Kategoriler",
+    sb_cat_sponsor: "Sponsor",
+    sb_cat_selfpromo: "Kendi reklamı",
+    sb_cat_intro: "Giriş (Intro)",
+    sb_cat_outro: "Çıkış (Outro)",
+    sb_cat_interaction: "Abone / Beğeni",
+    sb_cat_filler: "Dolgu",
+    settings_cookies_label: "Tarayıcı Çerezleri",
+    settings_cookies_desc: "Yaş kısıtlı veya üyelere özel videolar için Firefox ya da cookies.txt dosyası kullanın.",
+    cookies_none: "Kapalı",
+    cookies_file: "cookies.txt dosyası",
+    cookies_no_file: "Dosya seçilmedi",
+    btn_choose_file: "Dosya Seç",
+    clear_preview_title: "Önizlemeyi kapat",
     move_up_title: "Yukarı taşı",
     move_down_title: "Aşağı taşı",
     drag_reorder_title: "Sıralamak için basılı tutup sürükleyin",
@@ -357,7 +422,39 @@ const TRANSLATIONS = {
     btn_cancel_shutdown: "Cancelar apagado",
     pause_all: "Pausar todo",
     resume_all: "Reanudar todo",
+    pause_title: "Pausar",
+    resume_title: "Reanudar",
     paused: "Pausado",
+    download_heading: "Descargar",
+    download_sub: "Pega un enlace de video o lista para descargar en alta calidad.",
+    paste_url_title: "Pegar del portapapeles",
+    chip_sponsorblock_on: "SponsorBlock: Activo",
+    chip_sponsorblock_off: "SponsorBlock: Inactivo",
+    btn_batch_import: "Lote de URLs",
+    batch_import_title: "Importar varios enlaces",
+    batch_modal_title: "Importación por lote",
+    batch_modal_desc: "Pega un enlace por línea o carga un archivo .txt para añadirlos a la cola.",
+    btn_load_txt: "Cargar .txt",
+    btn_add_to_queue: "Añadir a la cola",
+    subtitle_none: "Sin subtítulos",
+    quality_discord_25mb: "Discord / WhatsApp (< 25 MB)",
+    sb_mode_label: "Acción",
+    sb_mode_remove: "Recortar y eliminar",
+    sb_mode_mark: "Solo marcar capítulos",
+    sb_categories_label: "Categorías",
+    sb_cat_sponsor: "Patrocinio",
+    sb_cat_selfpromo: "Autopromo",
+    sb_cat_intro: "Intro",
+    sb_cat_outro: "Outro",
+    sb_cat_interaction: "Interacción",
+    sb_cat_filler: "Relleno",
+    settings_cookies_label: "Cookies del navegador",
+    settings_cookies_desc: "Usa Firefox o un archivo cookies.txt para videos con restricción de edad.",
+    cookies_none: "Desactivado",
+    cookies_file: "Archivo cookies.txt",
+    cookies_no_file: "Ningún archivo",
+    btn_choose_file: "Elegir archivo",
+    clear_preview_title: "Cerrar vista previa",
     move_up_title: "Subir",
     move_down_title: "Bajar",
     drag_reorder_title: "Mantén pulsado y arrastra para reordenar",
@@ -504,7 +601,39 @@ const TRANSLATIONS = {
     btn_cancel_shutdown: "Herunterfahren abbrechen",
     pause_all: "Alle pausieren",
     resume_all: "Fortsetzen",
+    pause_title: "Pausieren",
+    resume_title: "Fortsetzen",
     paused: "Pausiert",
+    download_heading: "Herunterladen",
+    download_sub: "Füge einen Video- oder Playlist-Link ein, um in hoher Qualität herunterzuladen.",
+    paste_url_title: "Aus Zwischenablage einfügen",
+    chip_sponsorblock_on: "SponsorBlock: Ein",
+    chip_sponsorblock_off: "SponsorBlock: Aus",
+    btn_batch_import: "Batch-URLs",
+    batch_import_title: "Mehrere Links importieren",
+    batch_modal_title: "Batch-URL-Import",
+    batch_modal_desc: "Füge pro Zeile einen Link ein oder lade eine .txt-Datei für die Warteschlange.",
+    btn_load_txt: ".txt laden",
+    btn_add_to_queue: "Zur Warteschlange",
+    subtitle_none: "Keine Untertitel",
+    quality_discord_25mb: "Discord / WhatsApp (< 25 MB)",
+    sb_mode_label: "Aktion",
+    sb_mode_remove: "Segmente entfernen",
+    sb_mode_mark: "Nur als Kapitel markieren",
+    sb_categories_label: "Kategorien",
+    sb_cat_sponsor: "Sponsor",
+    sb_cat_selfpromo: "Eigenwerbung",
+    sb_cat_intro: "Intro",
+    sb_cat_outro: "Outro",
+    sb_cat_interaction: "Interaktion",
+    sb_cat_filler: "Füller",
+    settings_cookies_label: "Browser-Cookies",
+    settings_cookies_desc: "Nutze Firefox oder eine cookies.txt-Datei für altersbeschränkte Videos.",
+    cookies_none: "Aus",
+    cookies_file: "cookies.txt-Datei",
+    cookies_no_file: "Keine Datei gewählt",
+    btn_choose_file: "Datei wählen",
+    clear_preview_title: "Vorschau schließen",
     move_up_title: "Nach oben",
     move_down_title: "Nach unten",
     drag_reorder_title: "Gedrückt halten und ziehen zum Sortieren",
@@ -651,7 +780,39 @@ const TRANSLATIONS = {
     btn_cancel_shutdown: "Annuler l'arrêt",
     pause_all: "Tout mettre en pause",
     resume_all: "Tout reprendre",
+    pause_title: "Mettre en pause",
+    resume_title: "Reprendre",
     paused: "En pause",
+    download_heading: "Télécharger",
+    download_sub: "Collez un lien vidéo ou playlist pour télécharger en haute qualité.",
+    paste_url_title: "Coller du presse-papiers",
+    chip_sponsorblock_on: "SponsorBlock : Activé",
+    chip_sponsorblock_off: "SponsorBlock : Désactivé",
+    btn_batch_import: "Import multiple",
+    batch_import_title: "Importer plusieurs liens",
+    batch_modal_title: "Importation d'URL en lot",
+    batch_modal_desc: "Collez un lien par ligne ou chargez un fichier .txt pour tout ajouter à la file.",
+    btn_load_txt: "Charger .txt",
+    btn_add_to_queue: "Ajouter à la file",
+    subtitle_none: "Sans sous-titres",
+    quality_discord_25mb: "Discord / WhatsApp (< 25 MB)",
+    sb_mode_label: "Action",
+    sb_mode_remove: "Couper et supprimer",
+    sb_mode_mark: "Marquer en chapitres",
+    sb_categories_label: "Catégories",
+    sb_cat_sponsor: "Sponsor",
+    sb_cat_selfpromo: "Autopromo",
+    sb_cat_intro: "Intro",
+    sb_cat_outro: "Outro",
+    sb_cat_interaction: "Interaction",
+    sb_cat_filler: "Remplissage",
+    settings_cookies_label: "Cookies du navigateur",
+    settings_cookies_desc: "Utilisez Firefox ou un fichier cookies.txt pour les vidéos avec limite d'âge.",
+    cookies_none: "Désactivé",
+    cookies_file: "Fichier cookies.txt",
+    cookies_no_file: "Aucun fichier sélectionné",
+    btn_choose_file: "Choisir un fichier",
+    clear_preview_title: "Fermer l'aperçu",
     move_up_title: "Monter",
     move_down_title: "Descendre",
     drag_reorder_title: "Maintenir et glisser pour réorganiser",
@@ -854,6 +1015,14 @@ function applyLanguage(lang) {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
 
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+
+  if (typeof syncDownloadQuickChips === "function") {
+    syncDownloadQuickChips();
+  }
+
   const btnTrimReset = document.getElementById("btn-trim-reset");
   if (btnTrimReset) {
     btnTrimReset.title = t("trim_reset_title");
@@ -982,7 +1151,18 @@ navItems.forEach((btn) => {
 const segBtns = document.querySelectorAll(".seg-btn");
 const formatSelect = document.getElementById("select-format");
 const qualitySelect = document.getElementById("select-quality");
+const subtitleSelect = document.getElementById("select-subtitle");
 let currentMode = "video";
+
+function updateSubtitleSelectVisibility() {
+  if (!subtitleSelect) return;
+  const hasSubs =
+      currentVideoInfo &&
+      !currentVideoInfo.is_playlist &&
+      Array.isArray(currentVideoInfo.subtitles) &&
+      currentVideoInfo.subtitles.length > 0;
+  subtitleSelect.style.display = currentMode === "video" && hasSubs ? "inline-flex" : "none";
+}
 
 segBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -999,13 +1179,14 @@ segBtns.forEach((btn) => {
         <option value="FLAC">FLAC</option>
       `;
     } else {
-      qualitySelect.style.display = "inline-block";
+      qualitySelect.style.display = "inline-flex";
       formatSelect.innerHTML = `
         <option value="MP4">MP4</option>
         <option value="MKV">MKV</option>
         <option value="WebM">WebM</option>
       `;
     }
+    updateSubtitleSelectVisibility();
   });
 });
 
@@ -1124,6 +1305,8 @@ document.addEventListener("keydown", (e) => {
       closeRenameModal();
     } else if (deleteModal && deleteModal.style.display !== "none") {
       closeDeleteModal();
+    } else if (batchModal && batchModal.style.display !== "none") {
+      closeBatchModal();
     } else if (appUpdateModal && appUpdateModal.style.display !== "none" && !isInstallingAppUpdate) {
       hideAppUpdateModal();
     }
@@ -1306,6 +1489,57 @@ const settingsRateLimitWrap = document.getElementById("settings-rate-limit-wrap"
 const downloadRateLimitPill = document.getElementById("download-rate-limit-pill");
 const toggleDownloadRateLimit = document.getElementById("toggle-download-rate-limit");
 const inputDownloadRateLimit = document.getElementById("input-download-rate-limit");
+const chipSponsorblock = document.getElementById("chip-sponsorblock");
+const chipSponsorblockText = document.getElementById("chip-sponsorblock-text");
+const chipOpenFolder = document.getElementById("chip-open-folder");
+const btnPasteUrl = document.getElementById("btn-paste-url");
+const queueCountPill = document.getElementById("queue-count-pill");
+const sponsorblockOptionsPanel = document.getElementById("sponsorblock-options-panel");
+const selectSponsorblockMode = document.getElementById("select-sponsorblock-mode");
+const sbCatPills = document.querySelectorAll("#sponsorblock-category-pills .sb-cat-pill");
+const selectCookiesSource = document.getElementById("select-cookies-source");
+const cookiesFileRow = document.getElementById("cookies-file-row");
+const cookiesFilePathEl = document.getElementById("cookies-file-path");
+const btnChooseCookiesFile = document.getElementById("btn-choose-cookies-file");
+
+function syncDownloadQuickChips() {
+  const sbOn = currentSettings.sponsorblock_enabled === true;
+  if (chipSponsorblock) {
+    chipSponsorblock.classList.toggle("active", sbOn);
+  }
+  if (chipSponsorblockText) {
+    chipSponsorblockText.textContent = sbOn ? t("chip_sponsorblock_on") : t("chip_sponsorblock_off");
+  }
+  if (sponsorblockOptionsPanel) {
+    sponsorblockOptionsPanel.style.display = sbOn ? "flex" : "none";
+  }
+  if (selectSponsorblockMode) {
+    selectSponsorblockMode.value = currentSettings.sponsorblock_mode === "mark" ? "mark" : "remove";
+  }
+  const activeCats = new Set(
+      String(currentSettings.sponsorblock_categories || "sponsor,selfpromo,intro,outro")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+  );
+  sbCatPills.forEach((pill) => {
+    pill.classList.toggle("active", activeCats.has(pill.dataset.cat));
+  });
+  if (selectCookiesSource) {
+    selectCookiesSource.value = ["firefox", "file"].includes(currentSettings.cookies_source)
+        ? currentSettings.cookies_source
+        : "none";
+  }
+  if (cookiesFileRow) {
+    cookiesFileRow.style.display = currentSettings.cookies_source === "file" ? "flex" : "none";
+  }
+  if (cookiesFilePathEl) {
+    cookiesFilePathEl.textContent = currentSettings.cookies_file
+        ? currentSettings.cookies_file
+        : t("cookies_no_file");
+    cookiesFilePathEl.title = currentSettings.cookies_file || "";
+  }
+}
 
 let currentSettings = {
   download_dir: "",
@@ -1315,6 +1549,10 @@ let currentSettings = {
   clipboard_monitor_enabled: false,
   minimize_to_tray: true,
   sponsorblock_enabled: false,
+  sponsorblock_mode: "remove",
+  sponsorblock_categories: "sponsor,selfpromo,intro,outro",
+  cookies_source: "none",
+  cookies_file: "",
   embed_metadata: true,
   filename_template: "title",
   max_concurrent_downloads: 2,
@@ -1429,6 +1667,13 @@ async function loadSettings() {
     currentSettings.clipboard_monitor_enabled = currentSettings.clipboard_monitor_enabled === true;
     currentSettings.minimize_to_tray = currentSettings.minimize_to_tray !== false;
     currentSettings.sponsorblock_enabled = currentSettings.sponsorblock_enabled === true;
+    currentSettings.sponsorblock_mode = currentSettings.sponsorblock_mode === "mark" ? "mark" : "remove";
+    currentSettings.sponsorblock_categories =
+        currentSettings.sponsorblock_categories || "sponsor,selfpromo,intro,outro";
+    currentSettings.cookies_source = ["firefox", "file"].includes(currentSettings.cookies_source)
+        ? currentSettings.cookies_source
+        : "none";
+    currentSettings.cookies_file = currentSettings.cookies_file || "";
     currentSettings.embed_metadata = currentSettings.embed_metadata !== false;
     currentSettings.filename_template = ["title", "channel_title", "date_title"].includes(
         currentSettings.filename_template
@@ -1447,6 +1692,7 @@ async function loadSettings() {
     clipboardMonitorToggle.checked = currentSettings.clipboard_monitor_enabled;
     minimizeTrayToggle.checked = currentSettings.minimize_to_tray;
     sponsorblockToggle.checked = currentSettings.sponsorblock_enabled;
+    syncDownloadQuickChips();
     if (embedMetadataToggle) embedMetadataToggle.checked = currentSettings.embed_metadata;
     if (selectFilenameTemplate) selectFilenameTemplate.value = currentSettings.filename_template;
     selectMaxConcurrent.value = String(currentSettings.max_concurrent_downloads);
@@ -1457,6 +1703,7 @@ async function loadSettings() {
     setClipboardMonitorEnabled(currentSettings.clipboard_monitor_enabled);
     settingsDownloadPath.textContent = currentSettings.download_dir;
     selectConvertOutputMode.value = currentSettings.convert_to_download_dir ? "downloads" : "same";
+    restorePersistedDownloadQueue();
     pumpDownloadQueue();
   } catch (err) {
     console.error("Settings load error:", err);
@@ -1488,8 +1735,90 @@ clipboardMonitorToggle.addEventListener("change", async () => {
 
 sponsorblockToggle.addEventListener("change", async () => {
   currentSettings.sponsorblock_enabled = sponsorblockToggle.checked;
+  syncDownloadQuickChips();
   currentSettings = await invoke("save_settings", { settings: currentSettings });
+  syncDownloadQuickChips();
 });
+
+if (chipSponsorblock) {
+  chipSponsorblock.addEventListener("click", async () => {
+    currentSettings.sponsorblock_enabled = !currentSettings.sponsorblock_enabled;
+    if (sponsorblockToggle) sponsorblockToggle.checked = currentSettings.sponsorblock_enabled;
+    syncDownloadQuickChips();
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+    syncDownloadQuickChips();
+  });
+}
+
+if (selectSponsorblockMode) {
+  selectSponsorblockMode.addEventListener("change", async () => {
+    currentSettings.sponsorblock_mode = selectSponsorblockMode.value === "mark" ? "mark" : "remove";
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+    syncDownloadQuickChips();
+  });
+}
+
+sbCatPills.forEach((pill) => {
+  pill.addEventListener("click", async () => {
+    const active = Array.from(sbCatPills)
+        .filter((p) => (p === pill ? !p.classList.contains("active") : p.classList.contains("active")))
+        .map((p) => p.dataset.cat);
+    if (active.length === 0) return;
+    currentSettings.sponsorblock_categories = active.join(",");
+    syncDownloadQuickChips();
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+    syncDownloadQuickChips();
+  });
+});
+
+if (selectCookiesSource) {
+  selectCookiesSource.addEventListener("change", async () => {
+    currentSettings.cookies_source = selectCookiesSource.value;
+    syncDownloadQuickChips();
+    currentSettings = await invoke("save_settings", { settings: currentSettings });
+    syncDownloadQuickChips();
+  });
+}
+
+if (btnChooseCookiesFile) {
+  btnChooseCookiesFile.addEventListener("click", async () => {
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: "Cookies File", extensions: ["txt"] }],
+      });
+      if (selected && typeof selected === "string") {
+        currentSettings.cookies_source = "file";
+        currentSettings.cookies_file = selected;
+        syncDownloadQuickChips();
+        currentSettings = await invoke("save_settings", { settings: currentSettings });
+        syncDownloadQuickChips();
+      }
+    } catch (err) {
+      console.error("Choose cookies file error:", err);
+    }
+  });
+}
+
+if (chipOpenFolder) {
+  chipOpenFolder.addEventListener("click", () => {
+    invoke("open_downloads_folder").catch((err) => console.error("Open folder error:", err));
+  });
+}
+
+if (btnPasteUrl) {
+  btnPasteUrl.addEventListener("click", async () => {
+    try {
+      const text = await invoke("read_clipboard_text");
+      if (text && text.trim()) {
+        urlInput.value = text.trim();
+        urlInput.focus();
+      }
+    } catch (err) {
+      console.error("Paste clipboard error:", err);
+    }
+  });
+}
 
 if (embedMetadataToggle) {
   embedMetadataToggle.addEventListener("change", async () => {
@@ -2114,8 +2443,48 @@ const previewBackdrop = document.getElementById("preview-backdrop");
 const previewDurationBadge = document.getElementById("preview-duration-badge");
 const previewTitle = document.getElementById("preview-title");
 const previewMeta = document.getElementById("preview-meta");
+const btnClearPreview = document.getElementById("btn-clear-preview");
 const btnStartDownload = document.getElementById("btn-start-download");
 const btnDownloadLabel = btnStartDownload.querySelector("span");
+
+function clearVideoPreview() {
+  currentVideoInfo = null;
+  urlInput.value = "";
+  fetchError.style.display = "none";
+
+  previewThumb.src = "";
+  previewThumb.style.display = "none";
+  if (previewBackdrop) {
+    previewBackdrop.classList.remove("visible");
+    previewBackdrop.style.backgroundImage = "";
+  }
+  if (previewDurationBadge) {
+    previewDurationBadge.style.display = "none";
+    previewDurationBadge.textContent = "";
+  }
+
+  previewTitle.textContent = t("preview_placeholder_title");
+  previewMeta.textContent = t("preview_placeholder_meta");
+
+  initTrimBar(0);
+  playlistPanel.style.display = "none";
+  playlistItemsList.innerHTML = "";
+
+  if (subtitleSelect) {
+    subtitleSelect.innerHTML = `<option value="">${escapeHtml(t("subtitle_none"))}</option>`;
+    subtitleSelect.value = "";
+    subtitleSelect.style.display = "none";
+  }
+
+  btnStartDownload.disabled = true;
+  if (btnDownloadLabel) btnDownloadLabel.textContent = t("btn_download");
+  if (btnClearPreview) btnClearPreview.style.display = "none";
+  urlInput.focus();
+}
+
+if (btnClearPreview) {
+  btnClearPreview.addEventListener("click", clearVideoPreview);
+}
 
 const playlistPanel = document.getElementById("playlist-panel");
 const playlistItemsList = document.getElementById("playlist-items-list");
@@ -2229,6 +2598,20 @@ async function handleFetch() {
         .map((q) => `<option value="${q}">${q}</option>`)
         .join("");
 
+    if (subtitleSelect) {
+      const subTracks = Array.isArray(info.subtitles) ? info.subtitles : [];
+      subtitleSelect.innerHTML =
+          `<option value="">${escapeHtml(t("subtitle_none"))}</option>` +
+          subTracks
+              .map(
+                  (tr) =>
+                      `<option value="${escapeHtml(tr.code)}" data-auto="${tr.is_auto ? "1" : "0"}">${escapeHtml(tr.label)}</option>`
+              )
+              .join("");
+      subtitleSelect.value = "";
+      updateSubtitleSelectVisibility();
+    }
+
     if (info.is_playlist && Array.isArray(info.entries) && info.entries.length > 0) {
       initTrimBar(0);
       renderPlaylistEntries(info.entries);
@@ -2237,6 +2620,7 @@ async function handleFetch() {
       initTrimBar(info.duration_secs);
       btnStartDownload.disabled = false;
     }
+    if (btnClearPreview) btnClearPreview.style.display = "inline-flex";
   } catch (err) {
     fetchError.textContent = String(err);
     fetchError.style.display = "block";
@@ -2321,6 +2705,59 @@ let batchFailedOrCancelledCount = 0;
 let isDownloadQueuePaused = false;
 const pendingDownloadRunners = [];
 const downloadStartRunners = new WeakMap();
+const downloadCardPayloads = new WeakMap();
+const DOWNLOAD_QUEUE_STORAGE_KEY = "vidra_saved_queue_v1";
+let hasRestoredDownloadQueue = false;
+
+function savePersistedDownloadQueue() {
+  try {
+    const items = [];
+    queueList.querySelectorAll(".queue-card").forEach((card) => {
+      const state = card.dataset.state;
+      if (state === "running" || state === "queued" || state === "paused") {
+        const payload = downloadCardPayloads.get(card);
+        if (payload) {
+          items.push(payload);
+        }
+      }
+    });
+    if (items.length === 0) {
+      localStorage.removeItem(DOWNLOAD_QUEUE_STORAGE_KEY);
+    } else {
+      localStorage.setItem(DOWNLOAD_QUEUE_STORAGE_KEY, JSON.stringify(items.slice(0, 100)));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function restorePersistedDownloadQueue() {
+  if (hasRestoredDownloadQueue) return;
+  hasRestoredDownloadQueue = true;
+  try {
+    const raw = localStorage.getItem(DOWNLOAD_QUEUE_STORAGE_KEY);
+    if (!raw) return;
+    const items = JSON.parse(raw);
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    const emptyBox = queueList.querySelector(".empty-queue-box");
+    if (emptyBox) emptyBox.remove();
+    const insertAnchor = queueList.firstChild;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (!item || !item.jobParams || !item.jobParams.url) continue;
+      createDownloadCard(
+          item.info || { title: item.jobParams.url, thumbnail: "" },
+          item.jobParams,
+          insertAnchor,
+          true
+      );
+    }
+  } catch {
+    // ignore corrupt storage
+  }
+}
 
 function renderShutdownModalText() {
   if (!shutdownModalDesc) return;
@@ -2396,6 +2833,7 @@ function syncPendingQueueOrderFromDom() {
     }
   });
   updateReorderButtonStates();
+  savePersistedDownloadQueue();
 }
 
 function animateQueueReorder(mutateDom, skipCard = null) {
@@ -2598,10 +3036,36 @@ function attachQueueCardDrag(card) {
   });
 }
 
+function syncCardPauseButton(card) {
+  const pauseBtn = card.querySelector(".pause-resume-btn");
+  if (!pauseBtn) return;
+  const state = card.dataset.state;
+  const isPausing = card.dataset.pausing === "1";
+
+  if (state === "done" || state === "retry") {
+    pauseBtn.style.display = "none";
+    pauseBtn.classList.remove("is-pause", "is-resume");
+    return;
+  }
+
+  pauseBtn.style.display = "flex";
+  if (state === "paused" || isPausing) {
+    pauseBtn.classList.remove("is-pause");
+    pauseBtn.classList.add("is-resume");
+    pauseBtn.title = t("resume_title");
+    pauseBtn.innerHTML = ICON_PLAY;
+  } else {
+    pauseBtn.classList.remove("is-resume");
+    pauseBtn.classList.add("is-pause");
+    pauseBtn.title = t("pause_title");
+    pauseBtn.innerHTML = ICON_PAUSE;
+  }
+}
+
 function updateCancelAllVisibility() {
   const cards = Array.from(queueList.querySelectorAll(".queue-card"));
   const hasRunningOrQueued = cards.some(
-      (c) => c.dataset.state === "running" || c.dataset.state === "queued"
+      (c) => (c.dataset.state === "running" && c.dataset.pausing !== "1") || c.dataset.state === "queued"
   );
   const hasPausedOrPausing = cards.some(
       (c) => c.dataset.state === "paused" || c.dataset.pausing === "1"
@@ -2609,16 +3073,20 @@ function updateCancelAllVisibility() {
   const hasAnyActive = hasRunningOrQueued || hasPausedOrPausing;
 
   if (btnCancelAll) {
-    btnCancelAll.style.display = hasAnyActive ? "inline-block" : "none";
+    btnCancelAll.style.display = hasAnyActive ? "inline-flex" : "none";
   }
   if (btnPauseAll) {
-    btnPauseAll.style.display = !isDownloadQueuePaused && hasRunningOrQueued ? "inline-block" : "none";
+    btnPauseAll.style.display = hasRunningOrQueued ? "inline-flex" : "none";
   }
   if (btnResumeAll) {
-    btnResumeAll.style.display = isDownloadQueuePaused && hasPausedOrPausing ? "inline-block" : "none";
+    btnResumeAll.style.display = hasPausedOrPausing ? "inline-flex" : "none";
   }
   if (!hasAnyActive) {
     isDownloadQueuePaused = false;
+  }
+  if (queueCountPill) {
+    queueCountPill.textContent = String(cards.length);
+    queueCountPill.style.display = cards.length > 0 ? "inline-flex" : "none";
   }
   if (navBadgeDownload) {
     const activeTotal = cards.filter(
@@ -2628,6 +3096,7 @@ function updateCancelAllVisibility() {
     navBadgeDownload.style.display = activeTotal > 0 ? "inline-flex" : "none";
   }
   updateReorderButtonStates();
+  savePersistedDownloadQueue();
 }
 
 function checkQueueCompletion() {
@@ -2716,28 +3185,37 @@ function setCardRetryState(card, message) {
   actionBtn.classList.add("retry-btn");
   actionBtn.title = t("retry_title");
   actionBtn.innerHTML = ICON_RETRY;
+  syncCardPauseButton(card);
   updateCancelAllVisibility();
   if (card.parentNode === queueList) {
     checkQueueCompletion();
   }
 }
 
-function createDownloadCard(info, jobParams, insertAnchor = null) {
+function createDownloadCard(info, jobParams, insertAnchor = null, startPaused = false) {
   const emptyBox = queueList.querySelector(".empty-queue-box");
   if (emptyBox) emptyBox.remove();
 
   const card = document.createElement("div");
   card.className = "queue-card";
+  downloadCardPayloads.set(card, {
+    info: { title: info.title || jobParams.url, thumbnail: info.thumbnail || "" },
+    jobParams: { ...jobParams },
+  });
 
   const isTrimmed = jobParams.startSec !== null && jobParams.endSec !== null;
   const rangeTag = isTrimmed
       ? ` · ${formatSecs(jobParams.startSec)}-${formatSecs(jobParams.endSec)}`
       : "";
+  const subTag =
+      jobParams.mode !== "audio" && jobParams.subtitleLang
+          ? ` · CC: ${jobParams.subtitleLang}`
+          : "";
 
   const badgeText =
       jobParams.mode === "audio"
           ? `${jobParams.format}${rangeTag}`
-          : `${jobParams.quality} ${jobParams.format}${rangeTag}`;
+          : `${jobParams.quality} ${jobParams.format}${rangeTag}${subTag}`;
 
   const thumbHtml = info.thumbnail
       ? `<img src="${escapeHtml(info.thumbnail)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;" />`
@@ -2753,22 +3231,60 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
     </div>
     <div class="mini-thumb">${thumbHtml}</div>
     <div class="queue-details">
-      <div class="queue-title">${escapeHtml(info.title)} <span class="arrow-muted">· ${escapeHtml(badgeText)}</span></div>
+      <div class="queue-title-row">
+        <div class="queue-title">${escapeHtml(info.title)}</div>
+        <span class="queue-format-badge">${escapeHtml(badgeText)}</span>
+      </div>
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
       <div class="queue-sub">${escapeHtml(t("queued_waiting"))}</div>
     </div>
     <div class="queue-card-actions">
       <button type="button" class="action-square-btn play-file-btn" style="display: none;" title="${escapeHtml(t("play_file_title"))}">${ICON_PLAY}</button>
+      <button type="button" class="action-square-btn pause-resume-btn is-pause" title="${escapeHtml(t("pause_title"))}">${ICON_PAUSE}</button>
       <button type="button" class="action-square-btn queue-main-action" title="${escapeHtml(t("cancel_title"))}">${ICON_CANCEL}</button>
     </div>
   `;
 
   const actionBtn = card.querySelector(".queue-main-action");
   const playBtn = card.querySelector(".play-file-btn");
+  const pauseBtn = card.querySelector(".pause-resume-btn");
   const btnMoveUp = card.querySelector(".btn-move-up");
   const btnMoveDown = card.querySelector(".btn-move-down");
   const fill = card.querySelector(".progress-fill");
   const sub = card.querySelector(".queue-sub");
+
+  pauseBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const state = card.dataset.state;
+    const isPausing = card.dataset.pausing === "1";
+
+    if (state === "paused") {
+      isDownloadQueuePaused = false;
+      card.dataset.pausing = "0";
+      card.dataset.state = "queued";
+      sub.classList.remove("done-text");
+      sub.style.color = "";
+      sub.textContent = t("queued_waiting");
+      syncCardPauseButton(card);
+      syncPendingQueueOrderFromDom();
+      pumpDownloadQueue();
+    } else if (state === "queued") {
+      removeFromPendingQueue(card);
+      card.dataset.pausing = "0";
+      card.dataset.state = "paused";
+      sub.textContent = t("paused");
+      syncCardPauseButton(card);
+      updateCancelAllVisibility();
+    } else if (state === "running" && !isPausing) {
+      card.dataset.pausing = "1";
+      sub.textContent = t("paused");
+      syncCardPauseButton(card);
+      updateCancelAllVisibility();
+      if (card.dataset.taskId) {
+        invoke("cancel_task", { id: card.dataset.taskId });
+      }
+    }
+  });
 
   playBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2808,6 +3324,7 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
     actionBtn.classList.remove("done-btn", "retry-btn");
     actionBtn.title = t("cancel_title");
     actionBtn.innerHTML = ICON_CANCEL;
+    syncCardPauseButton(card);
     updateCancelAllVisibility();
 
     invoke("start_download", {
@@ -2819,6 +3336,8 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
       format: jobParams.format,
       startSec: jobParams.startSec,
       endSec: jobParams.endSec,
+      subtitleLang: jobParams.subtitleLang || null,
+      subtitleAuto: jobParams.subtitleAuto === true,
       playlistFolder: jobParams.playlistFolder || null,
       playlistIndex: jobParams.playlistIndex || null,
     }).catch((err) => {
@@ -2829,21 +3348,23 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
 
   downloadStartRunners.set(card, startNow);
 
-  const enqueueJob = () => {
+  const enqueueJob = (forcePaused = false) => {
+    const shouldPause = forcePaused || isDownloadQueuePaused;
     card.dataset.pausing = "0";
-    card.dataset.state = isDownloadQueuePaused ? "paused" : "queued";
+    card.dataset.state = shouldPause ? "paused" : "queued";
     card.classList.remove("finished");
     fill.classList.remove("done");
     fill.style.background = "";
     fill.style.width = "0%";
     sub.classList.remove("done-text");
     sub.style.color = "";
-    sub.textContent = isDownloadQueuePaused ? t("paused") : t("queued_waiting");
+    sub.textContent = shouldPause ? t("paused") : t("queued_waiting");
     actionBtn.classList.remove("done-btn", "retry-btn");
     actionBtn.title = t("cancel_title");
     actionBtn.innerHTML = ICON_CANCEL;
+    syncCardPauseButton(card);
 
-    if (!isDownloadQueuePaused) {
+    if (!shouldPause) {
       pendingDownloadRunners.push({ card, startNow });
     }
     pumpDownloadQueue();
@@ -2874,7 +3395,7 @@ function createDownloadCard(info, jobParams, insertAnchor = null) {
   } else {
     queueList.prepend(card);
   }
-  enqueueJob();
+  enqueueJob(startPaused);
 }
 
 listen("download-progress", (event) => {
@@ -2904,6 +3425,7 @@ listen("download-progress", (event) => {
     if (playBtn && output_path) {
       playBtn.style.display = "flex";
     }
+    syncCardPauseButton(card);
     updateCancelAllVisibility();
     checkQueueCompletion();
   } else if (status === "cancelled") {
@@ -2914,6 +3436,7 @@ listen("download-progress", (event) => {
       sub.classList.remove("done-text");
       sub.style.color = "";
       sub.textContent = t("paused");
+      syncCardPauseButton(card);
       updateCancelAllVisibility();
     } else {
       batchFailedOrCancelledCount++;
@@ -2967,6 +3490,10 @@ btnStartDownload.addEventListener("click", () => {
   }
 
   const isTrimmed = trimMaxSec > 0 && (trimStartSec > 0 || trimEndSec < trimMaxSec);
+  const selectedSubOpt =
+      currentMode === "video" && subtitleSelect && subtitleSelect.value
+          ? subtitleSelect.options[subtitleSelect.selectedIndex]
+          : null;
 
   createDownloadCard(currentVideoInfo, {
     url: currentVideoInfo.url,
@@ -2975,10 +3502,103 @@ btnStartDownload.addEventListener("click", () => {
     format: formatSelect.value,
     startSec: isTrimmed ? trimStartSec : null,
     endSec: isTrimmed ? trimEndSec : null,
+    subtitleLang: selectedSubOpt ? selectedSubOpt.value : null,
+    subtitleAuto: selectedSubOpt ? selectedSubOpt.dataset.auto === "1" : false,
     playlistFolder: null,
     playlistIndex: null,
   });
 });
+
+// ==========================================
+// TOPLU LİNK EKLEME (BATCH URL IMPORT)
+// ==========================================
+const btnBatchImport = document.getElementById("btn-batch-import");
+const batchModal = document.getElementById("batch-modal");
+const batchUrlsTextarea = document.getElementById("batch-urls-textarea");
+const btnBatchLoadTxt = document.getElementById("btn-batch-load-txt");
+const btnBatchCancel = document.getElementById("btn-batch-cancel");
+const btnBatchEnqueue = document.getElementById("btn-batch-enqueue");
+
+function openBatchModal() {
+  if (!batchModal) return;
+  batchModal.style.display = "flex";
+  if (batchUrlsTextarea) {
+    batchUrlsTextarea.focus();
+  }
+}
+
+function closeBatchModal() {
+  if (!batchModal) return;
+  batchModal.style.display = "none";
+}
+
+if (btnBatchImport) {
+  btnBatchImport.addEventListener("click", openBatchModal);
+}
+if (btnBatchCancel) {
+  btnBatchCancel.addEventListener("click", closeBatchModal);
+}
+if (batchModal) {
+  batchModal.addEventListener("click", (e) => {
+    if (e.target === batchModal) closeBatchModal();
+  });
+}
+if (btnBatchLoadTxt) {
+  btnBatchLoadTxt.addEventListener("click", async () => {
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: "Text Files", extensions: ["txt"] }],
+      });
+      if (selected && typeof selected === "string") {
+        const content = await invoke("read_text_file", { path: selected });
+        if (batchUrlsTextarea) {
+          const existing = batchUrlsTextarea.value.trim();
+          batchUrlsTextarea.value = existing ? `${existing}\n${content.trim()}` : content.trim();
+        }
+      }
+    } catch (err) {
+      console.error("Load txt error:", err);
+    }
+  });
+}
+if (btnBatchEnqueue) {
+  btnBatchEnqueue.addEventListener("click", () => {
+    if (!batchUrlsTextarea) return;
+    const rawLines = batchUrlsTextarea.value
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => isHttpUrl(l));
+    const uniqueUrls = Array.from(new Set(rawLines));
+    if (uniqueUrls.length === 0) return;
+
+    const emptyBox = queueList.querySelector(".empty-queue-box");
+    if (emptyBox) emptyBox.remove();
+    const insertAnchor = queueList.firstChild;
+
+    uniqueUrls.forEach((u) => {
+      createDownloadCard(
+          { title: u, thumbnail: "" },
+          {
+            url: u,
+            mode: currentMode,
+            quality: qualitySelect.value,
+            format: formatSelect.value,
+            startSec: null,
+            endSec: null,
+            subtitleLang: null,
+            subtitleAuto: false,
+            playlistFolder: null,
+            playlistIndex: null,
+          },
+          insertAnchor
+      );
+    });
+
+    batchUrlsTextarea.value = "";
+    closeBatchModal();
+  });
+}
 
 if (btnPauseAll) {
   btnPauseAll.addEventListener("click", () => {
@@ -2989,12 +3609,14 @@ if (btnPauseAll) {
       card.dataset.state = "paused";
       const sub = card.querySelector(".queue-sub");
       if (sub) sub.textContent = t("paused");
+      syncCardPauseButton(card);
     });
 
     queueList.querySelectorAll('.queue-card[data-state="running"]').forEach((card) => {
       card.dataset.pausing = "1";
       const sub = card.querySelector(".queue-sub");
       if (sub) sub.textContent = t("paused");
+      syncCardPauseButton(card);
       if (card.dataset.taskId) {
         invoke("cancel_task", { id: card.dataset.taskId });
       }
@@ -3013,6 +3635,7 @@ if (btnResumeAll) {
       card.dataset.state = "queued";
       const sub = card.querySelector(".queue-sub");
       if (sub) sub.textContent = t("queued_waiting");
+      syncCardPauseButton(card);
     });
 
     syncPendingQueueOrderFromDom();
@@ -3058,6 +3681,148 @@ const convertQueueList = document.getElementById("convert-queue-list");
 const btnClearConvertFinished = document.getElementById("btn-clear-convert-finished");
 
 const stagedFileSizes = new Map();
+const convertTrimSection = document.getElementById("convert-trim-section");
+const convertTrimTrackFill = document.getElementById("convert-trim-track-fill");
+const convertRangeStart = document.getElementById("convert-range-start");
+const convertRangeEnd = document.getElementById("convert-range-end");
+const inputConvertTrimStart = document.getElementById("input-convert-trim-start");
+const inputConvertTrimEnd = document.getElementById("input-convert-trim-end");
+const convertTrimDurationLabel = document.getElementById("convert-trim-duration-label");
+const btnConvertTrimReset = document.getElementById("btn-convert-trim-reset");
+
+let convTrimMaxSec = 0;
+let convTrimStartSec = 0;
+let convTrimEndSec = 0;
+let convTrimFilePath = null;
+
+function updateConvertTrimDisplay() {
+  if (!convertTrimSection || convTrimMaxSec <= 0) return;
+  convertRangeStart.value = String(convTrimStartSec);
+  convertRangeEnd.value = String(convTrimEndSec);
+  inputConvertTrimStart.value = formatSecs(convTrimStartSec);
+  inputConvertTrimEnd.value = formatSecs(convTrimEndSec);
+
+  const leftPct = (convTrimStartSec / convTrimMaxSec) * 100;
+  const widthPct = ((convTrimEndSec - convTrimStartSec) / convTrimMaxSec) * 100;
+  convertTrimTrackFill.style.left = `${leftPct}%`;
+  convertTrimTrackFill.style.width = `${Math.max(0, widthPct)}%`;
+
+  if (convTrimStartSec > convTrimMaxSec * 0.5) {
+    convertRangeStart.style.zIndex = "3";
+    convertRangeEnd.style.zIndex = "2";
+  } else {
+    convertRangeStart.style.zIndex = "2";
+    convertRangeEnd.style.zIndex = "3";
+  }
+
+  const isTrimmed = convTrimStartSec > 0 || convTrimEndSec < convTrimMaxSec;
+  if (isTrimmed) {
+    const clipLen = Math.max(1, convTrimEndSec - convTrimStartSec);
+    convertTrimDurationLabel.textContent = formatSecs(clipLen);
+    convertTrimDurationLabel.classList.add("active-trim");
+    btnConvertTrimReset.style.display = "flex";
+  } else {
+    convertTrimDurationLabel.textContent = t("trim_full_video");
+    convertTrimDurationLabel.classList.remove("active-trim");
+    btnConvertTrimReset.style.display = "none";
+  }
+}
+
+function resetConvertTrimBar() {
+  convTrimMaxSec = 0;
+  convTrimStartSec = 0;
+  convTrimEndSec = 0;
+  convTrimFilePath = null;
+  if (convertTrimSection) convertTrimSection.style.display = "none";
+}
+
+function syncConvertTrimForStagedFiles() {
+  if (stagedConvertFiles.length !== 1) {
+    resetConvertTrimBar();
+    return;
+  }
+  const singlePath = stagedConvertFiles[0];
+  if (singlePath === convTrimFilePath && convTrimMaxSec > 1) return;
+
+  convTrimFilePath = singlePath;
+  invoke("get_media_duration", { path: singlePath })
+      .then((durSecs) => {
+        if (stagedConvertFiles.length !== 1 || stagedConvertFiles[0] !== singlePath) return;
+        if (!durSecs || durSecs <= 1) {
+          resetConvertTrimBar();
+          return;
+        }
+        convTrimMaxSec = durSecs;
+        convTrimStartSec = 0;
+        convTrimEndSec = durSecs;
+        convertRangeStart.min = "0";
+        convertRangeStart.max = String(durSecs);
+        convertRangeEnd.min = "0";
+        convertRangeEnd.max = String(durSecs);
+        convertTrimSection.style.display = "block";
+        updateConvertTrimDisplay();
+      })
+      .catch(() => resetConvertTrimBar());
+}
+
+if (convertRangeStart) {
+  convertRangeStart.addEventListener("input", () => {
+    let val = parseInt(convertRangeStart.value, 10) || 0;
+    if (val >= convTrimEndSec) val = Math.max(0, convTrimEndSec - 1);
+    convTrimStartSec = val;
+    updateConvertTrimDisplay();
+  });
+}
+if (convertRangeEnd) {
+  convertRangeEnd.addEventListener("input", () => {
+    let val = parseInt(convertRangeEnd.value, 10) || convTrimMaxSec;
+    if (val <= convTrimStartSec) val = Math.min(convTrimMaxSec, convTrimStartSec + 1);
+    convTrimEndSec = val;
+    updateConvertTrimDisplay();
+  });
+}
+if (inputConvertTrimStart) {
+  const commitConvStart = () => {
+    const parsed = parseTimeString(inputConvertTrimStart.value);
+    if (parsed !== null && convTrimMaxSec > 0) {
+      convTrimStartSec = Math.min(Math.max(0, parsed), Math.max(0, convTrimEndSec - 1));
+    }
+    updateConvertTrimDisplay();
+  };
+  inputConvertTrimStart.addEventListener("blur", commitConvStart);
+  inputConvertTrimStart.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      commitConvStart();
+      inputConvertTrimStart.blur();
+    }
+  });
+}
+if (inputConvertTrimEnd) {
+  const commitConvEnd = () => {
+    const parsed = parseTimeString(inputConvertTrimEnd.value);
+    if (parsed !== null && convTrimMaxSec > 0) {
+      convTrimEndSec = Math.max(
+          Math.min(convTrimMaxSec, parsed),
+          Math.min(convTrimMaxSec, convTrimStartSec + 1)
+      );
+    }
+    updateConvertTrimDisplay();
+  };
+  inputConvertTrimEnd.addEventListener("blur", commitConvEnd);
+  inputConvertTrimEnd.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      commitConvEnd();
+      inputConvertTrimEnd.blur();
+    }
+  });
+}
+if (btnConvertTrimReset) {
+  btnConvertTrimReset.addEventListener("click", () => {
+    convTrimStartSec = 0;
+    convTrimEndSec = convTrimMaxSec;
+    updateConvertTrimDisplay();
+  });
+}
 
 function renderStagedFiles() {
   if (stagedConvertFiles.length === 0) {
@@ -3066,6 +3831,7 @@ function renderStagedFiles() {
     convertDropzone.classList.remove("has-files");
     btnStartConvert.disabled = true;
     btnConvertLabel.textContent = t("btn_convert");
+    resetConvertTrimBar();
     return;
   }
 
@@ -3102,6 +3868,8 @@ function renderStagedFiles() {
       renderStagedFiles();
     });
   });
+
+  syncConvertTrimForStagedFiles();
 }
 
 function addFilesToStage(paths) {
@@ -3176,11 +3944,15 @@ function ensureConvertEmptyState() {
   updateConvertNavBadge();
 }
 
-function createConvertCard(filePath, targetFormat, quality, insertAnchor = null) {
+function createConvertCard(filePath, targetFormat, quality, insertAnchor = null, trimRange = null) {
   const emptyBox = convertQueueList.querySelector(".empty-queue-box");
   if (emptyBox) emptyBox.remove();
 
   const fileName = filePath.split(/[\\/]/).pop();
+  const trimTag =
+      trimRange && trimRange.startSec !== null && trimRange.endSec !== null
+          ? ` · ${formatSecs(trimRange.startSec)}-${formatSecs(trimRange.endSec)}`
+          : "";
   const card = document.createElement("div");
   card.className = "queue-card";
 
@@ -3189,7 +3961,7 @@ function createConvertCard(filePath, targetFormat, quality, insertAnchor = null)
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
     </div>
     <div class="queue-details">
-      <div class="queue-title">${escapeHtml(fileName)} <span class="arrow-muted">→ ${escapeHtml(targetFormat)}</span></div>
+      <div class="queue-title">${escapeHtml(fileName)} <span class="arrow-muted">→ ${escapeHtml(targetFormat)}${escapeHtml(trimTag)}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
       <div class="queue-sub">${escapeHtml(t("queued_waiting"))}</div>
     </div>
@@ -3237,6 +4009,8 @@ function createConvertCard(filePath, targetFormat, quality, insertAnchor = null)
       inputPath: filePath,
       targetFormat,
       quality,
+      startSec: trimRange ? trimRange.startSec : null,
+      endSec: trimRange ? trimRange.endSec : null,
     }).catch((err) => {
       releaseConvertSlot(card);
       setCardRetryState(card, String(err));
@@ -3286,6 +4060,14 @@ function createConvertCard(filePath, targetFormat, quality, insertAnchor = null)
 btnStartConvert.addEventListener("click", () => {
   if (stagedConvertFiles.length === 0) return;
 
+  const isConvTrimmed =
+      stagedConvertFiles.length === 1 &&
+      convTrimMaxSec > 1 &&
+      (convTrimStartSec > 0 || convTrimEndSec < convTrimMaxSec);
+  const trimRange = isConvTrimmed
+      ? { startSec: convTrimStartSec, endSec: convTrimEndSec }
+      : null;
+
   const filesToConvert = [...stagedConvertFiles];
   stagedConvertFiles = [];
   renderStagedFiles();
@@ -3300,7 +4082,7 @@ btnStartConvert.addEventListener("click", () => {
   const insertAnchor = convertQueueList.firstChild;
 
   filesToConvert.forEach((filePath) => {
-    createConvertCard(filePath, targetFormat, quality, insertAnchor);
+    createConvertCard(filePath, targetFormat, quality, insertAnchor, trimRange);
   });
 });
 
