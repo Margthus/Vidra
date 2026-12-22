@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1694,6 +1694,23 @@ fn unique_output_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
     }
 }
 
+fn sanitize_custom_filename(name: &str) -> Option<String> {
+    let cleaned: String = name
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+            c if c.is_control() => '_',
+            c => c,
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_end_matches('.').trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.chars().take(160).collect::<String>().replace('%', "%%"))
+    }
+}
+
 #[tauri::command]
 async fn start_download(
     app: AppHandle,
@@ -1701,6 +1718,7 @@ async fn start_download(
     id: String,
     url: String,
     title: String,
+    custom_filename: Option<String>,
     mode: String,
     quality: String,
     format: String,
@@ -1745,12 +1763,27 @@ async fn start_download(
                 }
             })
             .collect();
+        let ts = now_millis();
         let filepath_log = std::env::temp_dir().join(format!(
             "vidra_dl_{}_{}_{}.txt",
             std::process::id(),
             safe_id,
-            now_millis()
+            ts
         ));
+        let job_temp_dir = std::env::temp_dir().join(format!(
+            "vidra_job_{}_{}_{}",
+            std::process::id(),
+            safe_id,
+            ts
+        ));
+        let _ = std::fs::create_dir_all(&job_temp_dir);
+        struct TempDirGuard(PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _temp_dir_guard = TempDirGuard(job_temp_dir.clone());
 
         let is_trimmed = match (start_sec, end_sec) {
             (Some(s), Some(e)) if e > s => true,
@@ -1762,7 +1795,10 @@ async fn start_download(
             _ => String::new(),
         };
 
-        let title_tpl = ytdlp_title_template(&filename_template);
+        let title_tpl = custom_filename
+            .as_deref()
+            .and_then(sanitize_custom_filename)
+            .unwrap_or_else(|| ytdlp_title_template(&filename_template).to_string());
         let output_template = if is_trimmed {
             format!(
                 "{}{} [{}-{}].%(ext)s",
@@ -1788,6 +1824,8 @@ async fn start_download(
             "--no-mtime".to_string(),
             "-P".to_string(),
             target_dir.to_string_lossy().to_string(),
+            "-P".to_string(),
+            format!("temp:{}", job_temp_dir.to_string_lossy()),
             "-o".to_string(),
             output_template,
             "--print-to-file".to_string(),
@@ -1851,7 +1889,7 @@ async fn start_download(
 
         if embed_metadata {
             args.push("--embed-metadata".to_string());
-            if !format.eq_ignore_ascii_case("wav") {
+            if !format.eq_ignore_ascii_case("wav") && !format.eq_ignore_ascii_case("webm") {
                 args.push("--embed-thumbnail".to_string());
             }
         }
@@ -3197,6 +3235,266 @@ fn rename_library_file(app: AppHandle, path: String, new_stem: String) -> Result
     build_library_item(&new_path, &root_dir).ok_or_else(|| "Could not read renamed file.".to_string())
 }
 
+#[derive(Serialize, Clone)]
+pub struct MediaStreamInfo {
+    pub url: String,
+    pub kind: String,
+    pub subtitle_urls: Vec<(String, String)>,
+}
+
+fn percent_encode_path(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() * 2);
+    for b in input.as_bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(*b as char);
+            }
+            _ => {
+                out.push_str(&format!("%{:02X}", b));
+            }
+        }
+    }
+    out
+}
+
+fn percent_decode_str(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return None;
+            }
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok()?;
+            let val = u8::from_str_radix(hex, 16).ok()?;
+            out.push(val);
+            i += 3;
+        } else if bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+fn media_mime_type(path: &Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("mp4") | Some("m4v") => "video/mp4",
+        Some("webm") => "video/webm",
+        Some("mkv") => "video/x-matroska",
+        Some("mov") => "video/quicktime",
+        Some("avi") => "video/x-msvideo",
+        Some("mp3") => "audio/mpeg",
+        Some("m4a") | Some("aac") => "audio/mp4",
+        Some("wav") => "audio/wav",
+        Some("flac") => "audio/flac",
+        Some("ogg") | Some("opus") => "audio/ogg",
+        Some("vtt") => "text/vtt; charset=utf-8",
+        Some("srt") => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+fn parse_byte_range(header_val: &str, total_len: u64) -> Option<(u64, u64)> {
+    if total_len == 0 {
+        return None;
+    }
+    let spec = header_val.trim().strip_prefix("bytes=")?;
+    let first = spec.split(',').next()?.trim();
+    let (start_str, end_str) = first.split_once('-')?;
+
+    let (start, mut end) = if start_str.is_empty() {
+        let suffix_len = end_str.trim().parse::<u64>().ok()?;
+        if suffix_len == 0 {
+            return None;
+        }
+        let s = total_len.saturating_sub(suffix_len);
+        (s, total_len - 1)
+    } else {
+        let s = start_str.trim().parse::<u64>().ok()?;
+        if s >= total_len {
+            return None;
+        }
+        let e = if end_str.trim().is_empty() {
+            const MAX_CHUNK: u64 = 2 * 1024 * 1024;
+            (s + MAX_CHUNK - 1).min(total_len - 1)
+        } else {
+            end_str.trim().parse::<u64>().ok()?.min(total_len - 1)
+        };
+        (s, e)
+    };
+
+    if end < start {
+        end = start;
+    }
+    Some((start, end))
+}
+
+fn make_vidramedia_url(path: &Path) -> String {
+    let encoded = percent_encode_path(&path.to_string_lossy());
+    #[cfg(windows)]
+    {
+        format!("http://vidramedia.localhost/?path={}", encoded)
+    }
+    #[cfg(not(windows))]
+    {
+        format!("vidramedia://localhost/?path={}", encoded)
+    }
+}
+
+fn handle_vidramedia_request(
+    app: &AppHandle,
+    request: tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    let empty_resp = |status: u16| {
+        tauri::http::Response::builder()
+            .status(status)
+            .body(Vec::new())
+            .unwrap()
+    };
+
+    let Some(query) = request.uri().query() else {
+        return empty_resp(400);
+    };
+    let Some(raw_path) = query
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("path="))
+    else {
+        return empty_resp(400);
+    };
+    let Some(decoded_path) = percent_decode_str(raw_path) else {
+        return empty_resp(400);
+    };
+
+    let settings = read_settings(app);
+    let Ok(root_canon) = std::fs::canonicalize(Path::new(&settings.download_dir)) else {
+        return empty_resp(403);
+    };
+    let Ok(file_canon) = std::fs::canonicalize(Path::new(&decoded_path)) else {
+        return empty_resp(404);
+    };
+    if !file_canon.starts_with(&root_canon) || !file_canon.is_file() {
+        return empty_resp(403);
+    }
+
+    let Ok(mut file) = std::fs::File::open(&file_canon) else {
+        return empty_resp(404);
+    };
+    let Ok(meta) = file.metadata() else {
+        return empty_resp(500);
+    };
+    let total_len = meta.len();
+    let mime = media_mime_type(&file_canon);
+
+    if let Some(range_header) = request
+        .headers()
+        .get("range")
+        .and_then(|v| v.to_str().ok())
+    {
+        let Some((start, end)) = parse_byte_range(range_header, total_len) else {
+            return tauri::http::Response::builder()
+                .status(416)
+                .header("Content-Range", format!("bytes */{}", total_len))
+                .body(Vec::new())
+                .unwrap();
+        };
+        let chunk_len = (end - start + 1) as usize;
+        if file.seek(SeekFrom::Start(start)).is_err() {
+            return empty_resp(500);
+        }
+        let mut buf = vec![0u8; chunk_len];
+        if file.read_exact(&mut buf).is_err() {
+            return empty_resp(500);
+        }
+        return tauri::http::Response::builder()
+            .status(206)
+            .header("Content-Type", mime)
+            .header("Accept-Ranges", "bytes")
+            .header("Content-Range", format!("bytes {}-{}/{}", start, end, total_len))
+            .header("Content-Length", chunk_len.to_string())
+            .header("Access-Control-Allow-Origin", "*")
+            .body(buf)
+            .unwrap();
+    }
+
+    let mut buf = Vec::with_capacity(total_len.min(16 * 1024 * 1024) as usize);
+    if file.read_to_end(&mut buf).is_err() {
+        return empty_resp(500);
+    }
+    tauri::http::Response::builder()
+        .status(200)
+        .header("Content-Type", mime)
+        .header("Accept-Ranges", "bytes")
+        .header("Content-Length", buf.len().to_string())
+        .header("Access-Control-Allow-Origin", "*")
+        .body(buf)
+        .unwrap()
+}
+
+#[tauri::command]
+fn get_media_stream_info(app: AppHandle, path: String) -> Result<Option<MediaStreamInfo>, String> {
+    let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let target = Path::new(clean_path);
+    if !target.is_file() {
+        return Err("File no longer exists.".to_string());
+    }
+
+    let settings = read_settings(&app);
+    let Ok(root_canon) = std::fs::canonicalize(Path::new(&settings.download_dir)) else {
+        return Ok(None);
+    };
+    let Ok(file_canon) = std::fs::canonicalize(target) else {
+        return Ok(None);
+    };
+    if !file_canon.starts_with(&root_canon) {
+        return Ok(None);
+    }
+
+    let ext = file_canon
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let kind = if matches!(ext.as_str(), "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus" | "aac") {
+        "audio".to_string()
+    } else {
+        "video".to_string()
+    };
+
+    let mut subtitle_urls = Vec::new();
+    for sub in find_sidecar_subtitles(&file_canon) {
+        if sub
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("vtt"))
+            .unwrap_or(false)
+        {
+            let label = sub
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .and_then(|s| s.rsplit('.').next())
+                .unwrap_or("Subtitle")
+                .to_string();
+            subtitle_urls.push((label, make_vidramedia_url(&sub)));
+        }
+    }
+
+    Ok(Some(MediaStreamInfo {
+        url: make_vidramedia_url(&file_canon),
+        kind,
+        subtitle_urls,
+    }))
+}
+
 #[tauri::command]
 fn delete_library_file(path: String) -> Result<(), String> {
     let clean_path = path.strip_prefix(r"\\?\").unwrap_or(&path);
@@ -3226,6 +3524,9 @@ pub fn run() {
     let minimize_flag_for_event = minimize_to_tray_flag.clone();
 
     let app = tauri::Builder::default()
+        .register_uri_scheme_protocol("vidramedia", |ctx, request| {
+            handle_vidramedia_request(ctx.app_handle(), request)
+        })
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))
@@ -3330,6 +3631,7 @@ pub fn run() {
             read_text_file,
             list_library_files,
             get_library_thumbnail,
+            get_media_stream_info,
             rename_library_file,
             delete_library_file
         ])
@@ -3595,5 +3897,18 @@ mod tests {
         assert_eq!(super::normalize_audio_bitrate(None), "0");
         assert_eq!(super::normalize_concurrent_fragments(0), 1);
         assert_eq!(super::normalize_concurrent_fragments(99), 16);
+    }
+
+    #[test]
+    fn vidramedia_range_and_percent_encoding_work_correctly() {
+        let original = r"C:\Users\Test\Downloads\Video (1) #Türkçe.mp4";
+        let encoded = super::percent_encode_path(original);
+        let decoded = super::percent_decode_str(&encoded).unwrap();
+        assert_eq!(decoded, original);
+
+        assert_eq!(super::parse_byte_range("bytes=0-1023", 5000), Some((0, 1023)));
+        assert_eq!(super::parse_byte_range("bytes=100-", 500), Some((100, 499)));
+        assert_eq!(super::parse_byte_range("bytes=-100", 500), Some((400, 499)));
+        assert_eq!(super::parse_byte_range("bytes=600-", 500), None);
     }
 }
