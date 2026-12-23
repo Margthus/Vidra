@@ -32,32 +32,32 @@ Pre-built installers for **Windows**, **macOS**, and **Linux** are published aut
 ### Download & Queue
 *Video/playlist fetching, editable titles, timeline trim, subtitles, and speed limits.*
 
-![Vidra Download View](docs/download-page.jpg?v=0.6.1)
+![Vidra Download View](docs/download.jpg)
 
 ### Local Media Converter
 *Batch drag-and-drop conversion with format pills and Discord/WhatsApp presets.*
 
-![Vidra Convert View](docs/convert-page.jpg?v=0.6.1)
+![Vidra Convert View](docs/convert.jpg)
 
 ### Video Editor Studio
 *Live preview, In/Out timeline, Cut, Look, Layers, Audio, and Clips inspector.*
 
-![Vidra Video Editor Studio](docs/editor-page.jpg?v=0.6.1)
+![Vidra Video Editor Studio](docs/editor-page.jpg)
 
 ### Built-in Vidra Player
 *Custom HTML5 player with byte-range seeking, subtitles (CC), and speed controls.*
 
-![Vidra Built-in Media Player](docs/video-player.jpg?v=0.6.1)
+![Vidra Built-in Media Player](docs/video-player.jpg)
 
 ### Media Library
 *Auto-refreshing media browser with thumbnails, search, filters, and quick actions.*
 
-![Vidra Media Library](docs/library-page.jpg?v=0.6.1)
+![Vidra Media Library](docs/library-page.jpg)
 
 ### Settings & Engines
 *Themes, languages, SponsorBlock, codecs, proxy, and engine update management.*
 
-![Vidra Settings View](docs/settings-page.jpg?v=0.6.1)
+![Vidra Settings View](docs/settings.jpg)
 
 ---
 
