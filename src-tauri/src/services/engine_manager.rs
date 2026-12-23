@@ -45,7 +45,7 @@ pub(crate) fn make_executable(path: &Path) {
 }
 
 
-pub(crate) const ENGINE_USER_AGENT: &str = "Vidra-App/0.6.0";
+pub(crate) const ENGINE_USER_AGENT: &str = "Vidra-App/0.6.1";
 pub(crate) const API_TIMEOUT_SECS: u64 = 15;
 pub(crate) const DOWNLOAD_CONNECT_TIMEOUT_SECS: u64 = 15;
 pub(crate) const DOWNLOAD_TOTAL_TIMEOUT_SECS: u64 = 300;
