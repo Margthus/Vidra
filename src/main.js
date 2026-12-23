@@ -252,7 +252,7 @@ const TRANSLATIONS = {
     settings_conv_loc_desc: "Choose where converted video and audio files are saved.",
     conv_loc_same: "Same folder as original",
     conv_loc_downloads: "Save to Download folder",
-    settings_engines_label: "Media Engines (yt-dlp & FFmpeg)",
+    settings_engines_label: "Media Engines (yt-dlp, FFmpeg & Deno)",
     btn_update_engines: "Update Engines",
     ytdlp_missing: "yt-dlp missing",
     ytdlp_checking: "Checking...",
@@ -520,7 +520,7 @@ const TRANSLATIONS = {
     settings_conv_loc_desc: "Dönüştürülen video ve ses dosyalarının kaydedileceği yeri seçin.",
     conv_loc_same: "Orijinal dosyayla aynı klasör",
     conv_loc_downloads: "İndirme klasörüne kaydet",
-    settings_engines_label: "Medya Motorları (yt-dlp & FFmpeg)",
+    settings_engines_label: "Medya Motorları (yt-dlp, FFmpeg & Deno)",
     btn_update_engines: "Motorları Güncelle",
     ytdlp_missing: "yt-dlp eksik",
     ytdlp_checking: "Kontrol ediliyor...",
@@ -788,7 +788,7 @@ const TRANSLATIONS = {
     settings_conv_loc_desc: "Elige dónde se guardan los archivos convertidos.",
     conv_loc_same: "Misma carpeta que el original",
     conv_loc_downloads: "Guardar en carpeta de descargas",
-    settings_engines_label: "Motores multimedia (yt-dlp y FFmpeg)",
+    settings_engines_label: "Motores multimedia (yt-dlp, FFmpeg y Deno)",
     btn_update_engines: "Actualizar motores",
     ytdlp_missing: "Falta yt-dlp",
     ytdlp_checking: "Comprobando...",
@@ -1056,7 +1056,7 @@ const TRANSLATIONS = {
     settings_conv_loc_desc: "Festlegen, wo konvertierte Dateien gespeichert werden.",
     conv_loc_same: "Gleicher Ordner wie Original",
     conv_loc_downloads: "Im Download-Ordner speichern",
-    settings_engines_label: "Medien-Engines (yt-dlp & FFmpeg)",
+    settings_engines_label: "Medien-Engines (yt-dlp, FFmpeg & Deno)",
     btn_update_engines: "Engines aktualisieren",
     ytdlp_missing: "yt-dlp fehlt",
     ytdlp_checking: "Wird geprüft...",
@@ -1324,7 +1324,7 @@ const TRANSLATIONS = {
     settings_conv_loc_desc: "Choisissez où enregistrer les fichiers convertis.",
     conv_loc_same: "Même dossier que l'original",
     conv_loc_downloads: "Enregistrer dans le dossier de téléchargement",
-    settings_engines_label: "Moteurs multimédias (yt-dlp & FFmpeg)",
+    settings_engines_label: "Moteurs multimédias (yt-dlp, FFmpeg & Deno)",
     btn_update_engines: "Mettre à jour",
     ytdlp_missing: "yt-dlp manquant",
     ytdlp_checking: "Vérification...",
@@ -1364,9 +1364,13 @@ const TRANSLATIONS = {
 
 let currentLang = "en";
 let lastEngineStatus = null;
-let ytdlpUpdateState = "checking";
+let engineUpdateStates = {
+  ytdlp: "checking",
+  ffmpeg: "checking",
+  deno: "checking",
+};
 let pendingUpdateInfo = null;
-let isUpdatingYtdlp = false;
+let isUpdatingEngines = false;
 let pendingAppUpdate = null;
 let isInstallingAppUpdate = false;
 let currentVideoInfo = null;
@@ -1444,8 +1448,8 @@ function applyLanguage(lang) {
     if (key === "preview_placeholder_title" && currentVideoInfo) return;
     if (key === "preview_placeholder_meta" && currentVideoInfo) return;
     if ((key === "ytdlp_checking" || key === "ffmpeg_checking" || key === "deno_checking") && lastEngineStatus) return;
-    if (key === "btn_update_now" && (isUpdatingYtdlp || isInstallingAppUpdate)) {
-      if ((el.id === "btn-update-now" && isUpdatingYtdlp) || (el.id === "btn-app-update-now" && isInstallingAppUpdate)) {
+    if (key === "btn_update_now" && (isUpdatingEngines || isInstallingAppUpdate)) {
+      if ((el.id === "btn-update-now" && isUpdatingEngines) || (el.id === "btn-app-update-now" && isInstallingAppUpdate)) {
         el.textContent = t("btn_updating");
         return;
       }
@@ -1689,34 +1693,59 @@ function setIndicator(target, state, text) {
   label.textContent = text;
 }
 
+function formatEngineTileStatus(target, ready, version, readyKey, missingKey, checkingKey) {
+  if (!ready) {
+    return { state: "error", text: t(missingKey) };
+  }
+  const updateState = engineUpdateStates[target] || "unknown";
+  const labelBase = version || t(readyKey);
+  if (updateState === "up_to_date") {
+    return { state: "ready", text: `${labelBase} · ${t("ytdlp_up_to_date")}` };
+  }
+  if (updateState === "checking") {
+    return { state: "checking", text: version ? `${version} · ${t(checkingKey)}` : t(checkingKey) };
+  }
+  return { state: "ready", text: labelBase };
+}
+
 function applyEngineStatus(status) {
   lastEngineStatus = status;
-  if (status.ytdlp_ready) {
-    if (ytdlpUpdateState === "up_to_date") {
-      setIndicator("ytdlp", "ready", `${status.ytdlp_version} · ${t("ytdlp_up_to_date")}`);
-    } else if (ytdlpUpdateState === "checking") {
-      setIndicator("ytdlp", "checking", `${status.ytdlp_version} · ${t("ytdlp_checking")}`);
-    } else {
-      setIndicator("ytdlp", "ready", status.ytdlp_version);
-    }
-  } else {
-    setIndicator("ytdlp", "error", t("ytdlp_missing"));
-  }
 
-  if (status.ffmpeg_ready) {
-    setIndicator("ffmpeg", "ready", t("ffmpeg_ready"));
-  } else {
-    setIndicator("ffmpeg", "error", t("ffmpeg_missing"));
-  }
+  const ytdlpDisplay = formatEngineTileStatus(
+    "ytdlp",
+    status.ytdlp_ready,
+    status.ytdlp_version,
+    "ytdlp_up_to_date",
+    "ytdlp_missing",
+    "ytdlp_checking"
+  );
+  setIndicator("ytdlp", ytdlpDisplay.state, ytdlpDisplay.text);
 
-  if (status.deno_ready) {
-    setIndicator("deno", "ready", t("deno_ready"));
-  } else {
-    setIndicator("deno", "error", t("deno_missing"));
-  }
+  const ffmpegDisplay = formatEngineTileStatus(
+    "ffmpeg",
+    status.ffmpeg_ready,
+    status.ffmpeg_version,
+    "ffmpeg_ready",
+    "ffmpeg_missing",
+    "ffmpeg_checking"
+  );
+  setIndicator("ffmpeg", ffmpegDisplay.state, ffmpegDisplay.text);
+
+  const denoDisplay = formatEngineTileStatus(
+    "deno",
+    status.deno_ready,
+    status.deno_version,
+    "deno_ready",
+    "deno_missing",
+    "deno_checking"
+  );
+  setIndicator("deno", denoDisplay.state, denoDisplay.text);
 
   if (settingsEngineInfo) {
-    settingsEngineInfo.textContent = `yt-dlp: ${status.ytdlp_ready ? status.ytdlp_version : t("not_installed")} · ${t("folder_label")}: ${status.bin_dir}`;
+    const ytdlpInfo = status.ytdlp_ready ? status.ytdlp_version : t("not_installed");
+    const ffmpegInfo = status.ffmpeg_ready ? (status.ffmpeg_version || t("ffmpeg_ready")) : t("not_installed");
+    const denoInfo = status.deno_ready ? (status.deno_version || t("deno_ready")) : t("not_installed");
+    settingsEngineInfo.textContent = `yt-dlp: ${ytdlpInfo} · FFmpeg: ${ffmpegInfo} · Deno: ${denoInfo} · ${t("folder_label")}: ${status.bin_dir}`;
   }
 }
 
@@ -1726,33 +1755,51 @@ listen("engine-progress", (event) => {
   setIndicator(target, state, displayText);
 });
 
-async function checkAndAutoUpdateYtdlp() {
-  if (isUpdatingYtdlp) return;
+async function checkAndAutoUpdateEngines(targetsToCheck = ["ytdlp", "ffmpeg", "deno"]) {
+  if (isUpdatingEngines) return;
+  isUpdatingEngines = true;
   try {
-    const info = await invoke("check_ytdlp_update");
-    if (!lastEngineStatus || !lastEngineStatus.ytdlp_ready) return;
+    const allInfo = await invoke("check_all_engines_update");
+    if (!lastEngineStatus) return;
 
-    if (info.update_available) {
-      isUpdatingYtdlp = true;
-      try {
-        const updatedStatus = await invoke("update_ytdlp");
-        ytdlpUpdateState = updatedStatus.ytdlp_ready ? "up_to_date" : "unknown";
-        applyEngineStatus(updatedStatus);
-      } finally {
-        isUpdatingYtdlp = false;
+    const readyMap = {
+      ytdlp: () => Boolean(lastEngineStatus && lastEngineStatus.ytdlp_ready),
+      ffmpeg: () => Boolean(lastEngineStatus && lastEngineStatus.ffmpeg_ready),
+      deno: () => Boolean(lastEngineStatus && lastEngineStatus.deno_ready),
+    };
+
+    for (const target of targetsToCheck) {
+      if (!readyMap[target] || !readyMap[target]()) continue;
+      const info = allInfo ? allInfo[target] : null;
+      if (info && info.update_available) {
+        try {
+          const updatedStatus = await invoke("update_engine", { target });
+          lastEngineStatus = updatedStatus;
+          engineUpdateStates[target] = readyMap[target]() ? "up_to_date" : "unknown";
+          applyEngineStatus(updatedStatus);
+        } catch (err) {
+          console.error(`Failed to update ${target}:`, err);
+          engineUpdateStates[target] = "unknown";
+          if (lastEngineStatus) applyEngineStatus(lastEngineStatus);
+        }
+      } else if (info && info.latest_version) {
+        engineUpdateStates[target] = "up_to_date";
+        applyEngineStatus(lastEngineStatus);
+      } else {
+        engineUpdateStates[target] = "unknown";
+        applyEngineStatus(lastEngineStatus);
       }
-    } else if (info.latest_version) {
-      ytdlpUpdateState = "up_to_date";
-      applyEngineStatus(lastEngineStatus);
-    } else {
-      ytdlpUpdateState = "unknown";
-      applyEngineStatus(lastEngineStatus);
     }
-  } catch {
-    ytdlpUpdateState = "unknown";
+  } catch (err) {
+    console.error("Engine update check error:", err);
+    for (const target of targetsToCheck) {
+      engineUpdateStates[target] = "unknown";
+    }
     if (lastEngineStatus) {
       applyEngineStatus(lastEngineStatus);
     }
+  } finally {
+    isUpdatingEngines = false;
   }
 }
 
@@ -1778,25 +1825,38 @@ async function initEngines(manualCheck = false) {
   btnUpdateEngines.disabled = true;
   try {
     let status = await invoke("check_engines");
-    const ytdlpWasReady = status.ytdlp_ready;
+    const wasReady = {
+      ytdlp: status.ytdlp_ready,
+      ffmpeg: status.ffmpeg_ready,
+      deno: status.deno_ready,
+    };
     const missingAny = !status.ytdlp_ready || !status.ffmpeg_ready || !status.deno_ready;
 
     if (missingAny) {
       applyEngineStatus(status);
       status = await invoke("setup_engines", { forceUpdate: false });
-      if (!ytdlpWasReady) {
-        ytdlpUpdateState = status.ytdlp_ready ? "up_to_date" : "unknown";
-        applyEngineStatus(status);
-        return;
+    }
+
+    const targetsToCheck = [];
+    for (const target of ["ytdlp", "ffmpeg", "deno"]) {
+      const isNowReady = status[`${target}_ready`];
+      if (!isNowReady) {
+        engineUpdateStates[target] = "unknown";
+      } else if (!wasReady[target] && !manualCheck) {
+        engineUpdateStates[target] = "up_to_date";
+      } else {
+        engineUpdateStates[target] = "checking";
+        targetsToCheck.push(target);
       }
     }
 
-    ytdlpUpdateState = "checking";
     applyEngineStatus(status);
-    if (manualCheck) {
-      await checkAndAutoUpdateYtdlp();
-    } else {
-      checkAndAutoUpdateYtdlp();
+    if (targetsToCheck.length > 0) {
+      if (manualCheck) {
+        await checkAndAutoUpdateEngines(targetsToCheck);
+      } else {
+        checkAndAutoUpdateEngines(targetsToCheck);
+      }
     }
   } catch (err) {
     console.error("Engine setup error:", err);
