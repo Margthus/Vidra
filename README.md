@@ -29,50 +29,35 @@ Pre-built installers for **Windows**, **macOS**, and **Linux** are published aut
 
 ## 📸 Screenshots
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/download-page.jpg" alt="Vidra Download View" />
-      <br />
-      <strong>Download &amp; Queue</strong><br />
-      <sub>Video/playlist fetching, editable titles, timeline trim, subtitles, and speed limits</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/convert-page.jpg" alt="Vidra Convert View" />
-      <br />
-      <strong>Local Media Converter</strong><br />
-      <sub>Batch drag-and-drop conversion with format pills and Discord/WhatsApp presets</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/editor-page.jpg" alt="Vidra Video Editor Studio" />
-      <br />
-      <strong>Video Editor Studio</strong><br />
-      <sub>Live preview, In/Out timeline, Cut, Look, Layers, Audio, and Clips inspector</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/video-player.jpg" alt="Vidra Built-in Media Player" />
-      <br />
-      <strong>Built-in Vidra Player</strong><br />
-      <sub>Custom HTML5 player with byte-range seeking, subtitles (CC), and speed controls</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/library-page.jpg" alt="Vidra Media Library" />
-      <br />
-      <strong>Media Library</strong><br />
-      <sub>Auto-refreshing media browser with thumbnails, search, filters, and quick actions</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/settings-page.jpg" alt="Vidra Settings View" />
-      <br />
-      <strong>Settings &amp; Engines</strong><br />
-      <sub>Themes, languages, SponsorBlock, codecs, proxy, and engine update management</sub>
-    </td>
-  </tr>
-</table>
+### Download & Queue
+*Video/playlist fetching, editable titles, timeline trim, subtitles, and speed limits.*
+
+![Vidra Download View](docs/download-page.jpg?v=0.6.1)
+
+### Local Media Converter
+*Batch drag-and-drop conversion with format pills and Discord/WhatsApp presets.*
+
+![Vidra Convert View](docs/convert-page.jpg?v=0.6.1)
+
+### Video Editor Studio
+*Live preview, In/Out timeline, Cut, Look, Layers, Audio, and Clips inspector.*
+
+![Vidra Video Editor Studio](docs/editor-page.jpg?v=0.6.1)
+
+### Built-in Vidra Player
+*Custom HTML5 player with byte-range seeking, subtitles (CC), and speed controls.*
+
+![Vidra Built-in Media Player](docs/video-player.jpg?v=0.6.1)
+
+### Media Library
+*Auto-refreshing media browser with thumbnails, search, filters, and quick actions.*
+
+![Vidra Media Library](docs/library-page.jpg?v=0.6.1)
+
+### Settings & Engines
+*Themes, languages, SponsorBlock, codecs, proxy, and engine update management.*
+
+![Vidra Settings View](docs/settings-page.jpg?v=0.6.1)
 
 ---
 
