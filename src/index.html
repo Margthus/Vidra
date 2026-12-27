@@ -9,70 +9,113 @@
 </head>
 <body>
 <div class="app-shell">
-  <!-- Üst Özel Pencere Çubuğu -->
+  <!-- Custom Frameless Studio Titlebar -->
   <header class="titlebar" data-tauri-drag-region>
     <div class="titlebar-brand">
-      <img class="brand-logo" src="assets/vidra-icon.png" alt="" />
+      <div class="brand-logo-wrap">
+        <img class="brand-logo" src="assets/vidra-icon.png" alt="Vidra" />
+      </div>
       <span class="brand-name">Vidra</span>
+      <span class="brand-edition-pill">STUDIO</span>
     </div>
+
     <div class="window-controls">
-      <button id="btn-minimize" class="win-btn" title="Minimize">
-        <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5.5" width="12" height="1" fill="currentColor"/></svg>
+      <button id="btn-minimize" class="win-btn" type="button" title="Minimize">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1.2" rx="0.6" fill="currentColor"/></svg>
       </button>
-      <button id="btn-maximize" class="win-btn" title="Maximize">
-        <svg width="11" height="11" viewBox="0 0 11 11"><rect x="0.5" y="0.5" width="10" height="10" fill="none" stroke="currentColor"/></svg>
+      <button id="btn-maximize" class="win-btn" type="button" title="Maximize">
+        <svg width="10" height="10" viewBox="0 0 11 11"><rect x="1" y="1" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
       </button>
-      <button id="btn-close" class="win-btn win-close" title="Close">
-        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1L11 11M11 1L1 11" stroke="currentColor" stroke-width="1.2"/></svg>
+      <button id="btn-close" class="win-btn win-close" type="button" title="Close">
+        <svg width="11" height="11" viewBox="0 0 12 12"><path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- Ana Gövde -->
+  <!-- Main Desktop Workspace -->
   <div class="workspace">
-    <!-- Sol Menü -->
+    <!-- Floating Navigation Rail -->
     <aside id="sidebar" class="sidebar">
-      <nav class="nav-list">
-        <button class="nav-item active" data-tab="download">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span class="nav-label" data-i18n="nav_download">Download</span>
-          <span id="nav-badge-download" class="nav-badge" style="display: none;">0</span>
-        </button>
-        <button class="nav-item" data-tab="convert">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span class="nav-label" data-i18n="nav_convert">Convert</span>
-          <span id="nav-badge-convert" class="nav-badge" style="display: none;">0</span>
-        </button>
-        <button class="nav-item" data-tab="editor">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-          <span class="nav-label" data-i18n="nav_editor">Editor</span>
-        </button>
-        <button class="nav-item" data-tab="library">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span class="nav-label" data-i18n="nav_library">Library</span>
-        </button>
-        <button class="nav-item" data-tab="history">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span class="nav-label" data-i18n="nav_history">History</span>
-        </button>
-      </nav>
+      <div class="nav-section-group">
+        <div class="nav-group-title" data-i18n="nav_group_studio">Studio</div>
+        <nav class="nav-list">
+          <button class="nav-item active" type="button" data-tab="download">
+            <span class="nav-icon-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </span>
+            <span class="nav-label" data-i18n="nav_download">Download</span>
+            <span id="nav-badge-download" class="nav-badge" style="display: none;">0</span>
+          </button>
 
-      <button class="nav-item sidebar-settings-item" data-tab="settings">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-        <span class="nav-label" data-i18n="nav_settings">Settings</span>
-      </button>
+          <button class="nav-item" type="button" data-tab="convert">
+            <span class="nav-icon-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </span>
+            <span class="nav-label" data-i18n="nav_convert">Convert</span>
+            <span id="nav-badge-convert" class="nav-badge" style="display: none;">0</span>
+          </button>
 
-      <div class="sidebar-footer">
-        <button id="btn-toggle-sidebar" type="button" class="sidebar-collapse-btn" title="Collapse sidebar">
-          <svg class="collapse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg>
-          <span class="nav-label" data-i18n="sidebar_collapse">Collapse</span>
+          <button class="nav-item" type="button" data-tab="editor">
+            <span class="nav-icon-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+            </span>
+            <span class="nav-label" data-i18n="nav_editor">Editor</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav-section-group">
+        <div class="nav-group-title" data-i18n="nav_group_media">Media</div>
+        <nav class="nav-list">
+          <button class="nav-item" type="button" data-tab="library">
+            <span class="nav-icon-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
+            </span>
+            <span class="nav-label" data-i18n="nav_library">Library</span>
+          </button>
+
+          <button class="nav-item" type="button" data-tab="history">
+            <span class="nav-icon-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polyline points="12 6.5 12 12 15.8 14"/></svg>
+            </span>
+            <span class="nav-label" data-i18n="nav_history">History</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom-stack">
+        <button id="btn-sidebar-engines" type="button" class="sidebar-engine-pod" title="yt-dlp · FFmpeg · Deno">
+          <span class="sidebar-engine-dots">
+            <span id="sb-dot-ytdlp" class="status-dot yellow"></span>
+            <span id="sb-dot-ffmpeg" class="status-dot yellow"></span>
+            <span id="sb-dot-deno" class="status-dot yellow"></span>
+          </span>
+          <span id="sidebar-engine-summary" class="sidebar-engine-label" data-i18n="ytdlp_checking">Checking...</span>
         </button>
+
+        <button class="nav-item sidebar-settings-item" type="button" data-tab="settings">
+          <span class="nav-icon-box">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </span>
+          <span class="nav-label" data-i18n="nav_settings">Settings</span>
+        </button>
+
+        <div class="sidebar-footer">
+          <button id="btn-toggle-sidebar" type="button" class="sidebar-collapse-btn" title="Collapse sidebar">
+            <span class="nav-icon-box">
+              <svg class="collapse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg>
+            </span>
+            <span class="nav-label" data-i18n="sidebar_collapse">Collapse</span>
+          </button>
+        </div>
       </div>
     </aside>
 
-    <!-- Sağ İçerik Alanı -->
+    <!-- Main Studio Content Canvas -->
     <main class="content-area">
-      <!-- 1. DOWNLOAD SEKMESİ -->
+      <!-- ================================================================
+           1. DOWNLOAD WORKSPACE
+           ================================================================ -->
       <section id="tab-download" class="tab-panel active">
         <div class="download-top-bar">
           <div class="section-heading" style="margin-bottom: 0;">
@@ -81,7 +124,7 @@
           </div>
           <div class="download-quick-chips">
             <button id="btn-batch-import" type="button" class="quick-chip" data-i18n-title="batch_import_title" title="Import multiple links">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
               <span data-i18n="btn_batch_import">Batch URLs</span>
             </button>
             <button id="chip-sponsorblock" type="button" class="quick-chip" title="SponsorBlock">
@@ -95,41 +138,51 @@
           </div>
         </div>
 
+        <!-- Command URL Dock -->
         <div class="url-bar-row">
           <div class="url-input-wrap">
-            <svg class="link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <div class="url-lead-badge" aria-hidden="true">
+              <svg class="link-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </div>
             <input
-                    id="url-input"
-                    type="text"
-                    autofocus
-                    autocomplete="off"
-                    autocorrect="off"
-                    autocapitalize="off"
-                    spellcheck="false"
-                    placeholder="https://www.youtube.com/watch?v=example"
+              id="url-input"
+              type="text"
+              autofocus
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="https://www.youtube.com/watch?v=example"
             />
-            <button id="btn-paste-url" type="button" class="url-inline-btn" data-i18n-title="paste_url_title" title="Paste from clipboard">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
+            <div class="url-inline-actions">
+              <button id="btn-clear-url" type="button" class="url-inline-btn" style="display: none;" data-i18n-title="clear_preview_title" title="Clear">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button id="btn-paste-url" type="button" class="url-inline-btn" data-i18n-title="paste_url_title" title="Paste from clipboard">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
           </div>
           <button id="btn-fetch" type="button" class="btn-primary" data-i18n="fetch">Fetch</button>
         </div>
 
         <div id="fetch-error" class="error-banner" style="display: none;"></div>
 
-        <!-- Video Önizleme Kartı -->
-        <div class="preview-card">
+        <!-- Cinema Media Preview & Output Inspector -->
+        <div id="preview-card" class="preview-card is-idle">
           <div id="preview-backdrop" class="preview-backdrop" aria-hidden="true"></div>
           <button id="btn-clear-preview" type="button" class="preview-close-btn" style="display: none;" data-i18n-title="clear_preview_title" title="Clear preview">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
+
           <div class="thumb-box">
             <img id="preview-thumb" src="" alt="" style="display: none;" />
             <div class="play-circle">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             </div>
             <span id="preview-duration-badge" class="thumb-duration-badge" style="display: none;"></span>
           </div>
+
           <div class="preview-info">
             <h2 id="preview-title" data-i18n="preview_placeholder_title">Video title appears here</h2>
             <div id="preview-title-edit-wrap" class="preview-title-edit-wrap" style="display: none;">
@@ -138,7 +191,7 @@
             </div>
             <p id="preview-meta" class="meta-text" data-i18n="preview_placeholder_meta">Channel name · 12:34</p>
 
-            <!-- Saniye Çizgisi (Zaman Aralığı Seçici) -->
+            <!-- Precision NLE Trim Range -->
             <div id="trim-section" class="trim-section" style="display: none;">
               <div class="trim-slider-wrap">
                 <div class="trim-track-bg"></div>
@@ -183,14 +236,14 @@
                 <option value="" data-i18n="subtitle_none">No subtitles</option>
               </select>
               <button id="btn-start-download" type="button" class="btn-primary btn-icon-text" disabled>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span data-i18n="btn_download">Download</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Playlist Seçim Kartı -->
+        <!-- Playlist Entry Selector -->
         <div id="playlist-panel" class="playlist-card" style="display: none;">
           <div class="playlist-header">
             <div class="playlist-header-left">
@@ -202,7 +255,7 @@
           <div id="playlist-items-list" class="playlist-items-list"></div>
         </div>
 
-        <!-- Kuyruk (Queue) -->
+        <!-- Smart Download Queue -->
         <div class="queue-section">
           <div class="queue-header">
             <div class="queue-title-group">
@@ -221,11 +274,13 @@
                   <span class="rate-unit">MB/s</span>
                 </div>
               </div>
+
               <select id="select-post-queue-action" class="dark-select queue-post-select">
                 <option value="none" data-i18n="post_action_none">After queue: Do nothing</option>
                 <option value="sleep" data-i18n="post_action_sleep">After queue: Sleep</option>
                 <option value="shutdown" data-i18n="post_action_shutdown">After queue: Shut down</option>
               </select>
+
               <div class="queue-action-group">
                 <button id="btn-pause-all" type="button" class="queue-action-btn pause-btn" style="display: none;">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
@@ -246,10 +301,11 @@
               </div>
             </div>
           </div>
+
           <div id="download-queue-list" class="queue-list">
             <div class="empty-queue-box">
               <div class="empty-state-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </div>
               <span data-i18n="empty_download_queue">No active downloads. Paste a link above and click Fetch.</span>
             </div>
@@ -257,7 +313,9 @@
         </div>
       </section>
 
-      <!-- 2. CONVERT SEKMESİ -->
+      <!-- ================================================================
+           2. CONVERT WORKSPACE
+           ================================================================ -->
       <section id="tab-convert" class="tab-panel">
         <div class="section-heading">
           <h1 data-i18n="convert_heading">Convert files</h1>
@@ -266,7 +324,7 @@
 
         <div class="dropzone" id="convert-dropzone">
           <div class="drop-icon-box">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </div>
           <div class="drop-title" data-i18n="drop_title">Drop files here</div>
           <div class="drop-sub" data-i18n-html="drop_sub">or <span class="accent-link">browse your computer</span> · MP4, MKV, MOV, MP3, WAV, FLAC and more</div>
@@ -274,7 +332,7 @@
 
         <div id="staged-files-list" class="staged-files-list" style="display: none;"></div>
 
-        <!-- Convert Saniye Çizgisi (Tek Dosya Kırpma) -->
+        <!-- Single-File Quick Trim -->
         <div id="convert-trim-section" class="trim-section convert-trim-card" style="display: none;">
           <div class="trim-slider-wrap">
             <div class="trim-track-bg"></div>
@@ -316,7 +374,7 @@
                 <option value="Discord / WhatsApp (< 25 MB)" data-i18n="quality_discord_25mb">Discord / WhatsApp (&lt; 25 MB)</option>
               </select>
               <button id="btn-start-convert" type="button" class="btn-primary btn-icon-text" disabled>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                 <span id="btn-convert-label">Convert</span>
               </button>
             </div>
@@ -331,7 +389,7 @@
           <div id="convert-queue-list" class="queue-list">
             <div class="empty-queue-box">
               <div class="empty-state-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
               </div>
               <span data-i18n="empty_convert_queue">No active conversions. Select files above, choose a format, and click Convert.</span>
             </div>
@@ -339,7 +397,9 @@
         </div>
       </section>
 
-      <!-- 3. EDITOR SEKMESİ -->
+      <!-- ================================================================
+           3. VIDEO EDITOR STUDIO WORKSPACE
+           ================================================================ -->
       <section id="tab-editor" class="tab-panel editor-tab-panel">
         <div class="history-top-bar">
           <div class="section-heading" style="margin-bottom: 0;">
@@ -347,7 +407,7 @@
             <p data-i18n="editor_sub">Trim, crop, rotate, adjust speed or audio, and export quickly.</p>
           </div>
           <div id="editor-top-actions" class="library-top-actions" style="display: none;">
-            <button id="btn-editor-snapshot" type="button" class="queue-action-btn clear-btn" style="height: 36px;" data-i18n-title="editor_snapshot_title" title="Save current frame as PNG">
+            <button id="btn-editor-snapshot" type="button" class="btn-secondary" data-i18n-title="editor_snapshot_title" title="Save current frame as PNG">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
               <span data-i18n="editor_snapshot">Snapshot</span>
             </button>
@@ -359,7 +419,7 @@
 
         <div id="editor-dropzone" class="dropzone">
           <div class="drop-icon-box">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
           </div>
           <div class="drop-title" data-i18n="editor_drop_title">Open a video to edit</div>
           <div class="drop-sub" data-i18n-html="editor_drop_sub">Drop a video here, <span class="accent-link">browse your computer</span>, or click Edit on any Library video</div>
@@ -367,7 +427,10 @@
 
         <div id="editor-workspace" class="editor-workspace" style="display: none;">
           <div class="editor-file-bar">
-            <span id="editor-file-name" class="editor-file-name"></span>
+            <div class="editor-file-bar-left">
+              <span class="editor-live-dot" aria-hidden="true"></span>
+              <span id="editor-file-name" class="editor-file-name"></span>
+            </div>
             <div class="editor-file-bar-right">
               <span id="editor-snapshot-toast" class="editor-snapshot-toast" style="display: none;"></span>
               <span id="editor-clip-badge" class="queue-format-badge">00:00</span>
@@ -375,7 +438,7 @@
           </div>
 
           <div class="editor-studio-grid">
-            <!-- SOL: Canlı Önizleme + Timeline -->
+            <!-- Left Deck: Monitor + NLE Timeline -->
             <div class="editor-preview-card">
               <div class="editor-video-stage">
                 <video id="editor-video" class="editor-video" playsinline preload="metadata"></video>
@@ -406,7 +469,7 @@
                   </div>
                 </div>
 
-                <div class="trim-slider-wrap" style="margin-top: 4px;">
+                <div class="trim-slider-wrap" style="margin-top: 2px;">
                   <div class="trim-track-bg"></div>
                   <div id="editor-trim-fill" class="trim-track-fill" style="left: 0%; width: 100%;"></div>
                   <input id="editor-range-start" class="trim-range-input" type="range" min="0" max="100" value="0" step="0.1" />
@@ -421,7 +484,7 @@
               </div>
             </div>
 
-            <!-- SAĞ: CapCut Tarzı Sekmeli Inspector Paneli -->
+            <!-- Right Deck: Tabbed Studio Inspector -->
             <div class="editor-inspector-card">
               <div class="editor-inspector-tabs">
                 <button type="button" class="editor-itab active" data-etab="cut" data-i18n="etab_cut">Cut</button>
@@ -444,15 +507,17 @@
                       <button type="button" class="sb-cat-pill" data-aspect="4:3">4:3</button>
                     </div>
                   </div>
+
                   <div class="editor-field-group">
                     <span class="editor-field-label" data-i18n="editor_rotate_label">Rotate &amp; Flip</span>
-                    <div class="sb-cat-pills">
+                    <div class="sb-cat-pills editor-rotate-grid">
                       <button id="btn-editor-rot-left" type="button" class="sb-cat-pill">-90°</button>
                       <button id="btn-editor-rot-right" type="button" class="sb-cat-pill">+90°</button>
                       <button id="btn-editor-flip-h" type="button" class="sb-cat-pill" data-i18n="editor_flip_h">Flip H</button>
                       <button id="btn-editor-flip-v" type="button" class="sb-cat-pill" data-i18n="editor_flip_v">Flip V</button>
                     </div>
                   </div>
+
                   <div class="editor-field-group">
                     <span class="editor-field-label" data-i18n="player_speed">Speed</span>
                     <div id="editor-speed-pills" class="sb-cat-pills">
@@ -464,16 +529,17 @@
                       <button type="button" class="sb-cat-pill" data-speed="2">2x</button>
                     </div>
                   </div>
+
                   <div class="editor-field-group">
                     <span class="editor-field-label" data-i18n="editor_fade_label">Fade In / Out</span>
                     <div class="editor-inline-pair">
-                      <select id="editor-fade-in" class="dark-select queue-post-select" style="flex: 1;">
+                      <select id="editor-fade-in" class="dark-select queue-post-select">
                         <option value="0" data-i18n="editor_fade_in_0">Fade In: Off</option>
                         <option value="1">Fade In: 1s</option>
                         <option value="2">Fade In: 2s</option>
                         <option value="3">Fade In: 3s</option>
                       </select>
-                      <select id="editor-fade-out" class="dark-select queue-post-select" style="flex: 1;">
+                      <select id="editor-fade-out" class="dark-select queue-post-select">
                         <option value="0" data-i18n="editor_fade_out_0">Fade Out: Off</option>
                         <option value="1">Fade Out: 1s</option>
                         <option value="2">Fade Out: 2s</option>
@@ -481,6 +547,7 @@
                       </select>
                     </div>
                   </div>
+
                   <div class="editor-field-group">
                     <div class="editor-toggle-row">
                       <span class="editor-field-label" style="margin: 0;" data-i18n="editor_reverse_label">Reverse video &amp; audio</span>
@@ -489,7 +556,7 @@
                   </div>
                 </div>
 
-                <!-- 2. LOOK TAB (Color, Blur, Stabilize) -->
+                <!-- 2. LOOK TAB -->
                 <div class="editor-ipanel" data-epanel="look">
                   <div class="editor-field-group">
                     <span class="editor-field-label" data-i18n="editor_preset_label">Color Filter</span>
@@ -501,6 +568,7 @@
                       <button type="button" class="sb-cat-pill" data-preset="warm" data-i18n="editor_preset_warm">Warm</button>
                     </div>
                   </div>
+
                   <div class="editor-slider-field">
                     <div class="editor-slider-head">
                       <span class="editor-field-label" data-i18n="editor_brightness">Brightness</span>
@@ -508,6 +576,7 @@
                     </div>
                     <input id="editor-brightness" class="vp-volume-slider" style="width: 100%;" type="range" min="-50" max="50" step="2" value="0" />
                   </div>
+
                   <div class="editor-slider-field">
                     <div class="editor-slider-head">
                       <span class="editor-field-label" data-i18n="editor_contrast">Contrast</span>
@@ -515,6 +584,7 @@
                     </div>
                     <input id="editor-contrast" class="vp-volume-slider" style="width: 100%;" type="range" min="50" max="180" step="5" value="100" />
                   </div>
+
                   <div class="editor-slider-field">
                     <div class="editor-slider-head">
                       <span class="editor-field-label" data-i18n="editor_saturation">Saturation</span>
@@ -522,6 +592,7 @@
                     </div>
                     <input id="editor-saturation" class="vp-volume-slider" style="width: 100%;" type="range" min="0" max="200" step="5" value="100" />
                   </div>
+
                   <div class="editor-slider-field">
                     <div class="editor-slider-head">
                       <span class="editor-field-label" data-i18n="editor_blur">Blur</span>
@@ -529,6 +600,7 @@
                     </div>
                     <input id="editor-blur" class="vp-volume-slider" style="width: 100%;" type="range" min="0" max="10" step="0.5" value="0" />
                   </div>
+
                   <div class="editor-field-group">
                     <div class="editor-toggle-row">
                       <span class="editor-field-label" style="margin: 0;" data-i18n="editor_stabilize">Stabilize shaky video</span>
@@ -537,11 +609,11 @@
                   </div>
                 </div>
 
-                <!-- 3. LAYERS TAB (Text, Image/GIF, Subtitles) -->
+                <!-- 3. LAYERS TAB -->
                 <div class="editor-ipanel" data-epanel="layers">
                   <div class="editor-sub-box">
                     <span class="editor-field-label" data-i18n="editor_text_label">Text Overlay</span>
-                    <input id="input-editor-text" class="settings-text-input" style="width: 100%; height: 32px;" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="editor_text_placeholder" placeholder="Type title or watermark..." />
+                    <input id="input-editor-text" class="settings-text-input" style="width: 100%; height: 34px;" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="editor_text_placeholder" placeholder="Type title or watermark..." />
                     <div class="editor-tool-row">
                       <div id="editor-text-pos-pills" class="sb-cat-pills">
                         <button type="button" class="sb-cat-pill" data-tpos="top" data-i18n="editor_pos_top">Top</button>
@@ -589,17 +661,17 @@
                         <span class="settings-sub-label" data-i18n="editor_size_label">Size &amp; Opacity</span>
                         <div class="editor-volume-controls">
                           <input id="editor-overlay-scale" class="vp-volume-slider" style="width: 64px;" type="range" min="8" max="65" step="1" value="25" />
-                          <span id="editor-overlay-scale-val" class="editor-vol-val" style="min-width: 28px;">25%</span>
+                          <span id="editor-overlay-scale-val" class="editor-vol-val" style="min-width: 30px;">25%</span>
                           <input id="editor-overlay-opacity" class="vp-volume-slider" style="width: 60px;" type="range" min="20" max="100" step="5" value="100" />
-                          <span id="editor-overlay-opacity-val" class="editor-vol-val" style="min-width: 32px;">100%</span>
+                          <span id="editor-overlay-opacity-val" class="editor-vol-val" style="min-width: 34px;">100%</span>
                         </div>
                       </div>
                       <div class="editor-tool-row">
                         <span class="settings-sub-label" data-i18n="editor_time_window_label">Show between</span>
                         <div class="editor-volume-controls">
-                          <input id="input-editor-ov-start" class="trim-time-input" style="width: 56px;" type="text" autocomplete="off" spellcheck="false" placeholder="00:00" />
+                          <input id="input-editor-ov-start" class="trim-time-input" style="width: 58px;" type="text" autocomplete="off" spellcheck="false" placeholder="00:00" />
                           <span class="arrow-muted">–</span>
-                          <input id="input-editor-ov-end" class="trim-time-input" style="width: 56px;" type="text" autocomplete="off" spellcheck="false" placeholder="End" />
+                          <input id="input-editor-ov-end" class="trim-time-input" style="width: 58px;" type="text" autocomplete="off" spellcheck="false" placeholder="End" />
                         </div>
                       </div>
                     </div>
@@ -624,7 +696,7 @@
                   </div>
                 </div>
 
-                <!-- 4. AUDIO TAB (Volume, Normalize, Background Music) -->
+                <!-- 4. AUDIO TAB -->
                 <div class="editor-ipanel" data-epanel="audio">
                   <div class="editor-slider-field">
                     <div class="editor-slider-head">
@@ -636,12 +708,14 @@
                     </div>
                     <input id="editor-volume-slider" class="vp-volume-slider" style="width: 100%;" type="range" min="0" max="200" step="5" value="100" />
                   </div>
+
                   <div class="editor-field-group">
                     <div class="editor-toggle-row">
                       <span class="editor-field-label" style="margin: 0;" data-i18n="editor_normalize">Normalize loudness (loudnorm)</span>
                       <button id="btn-editor-normalize" type="button" class="sb-cat-pill" data-i18n="editor_off">Off</button>
                     </div>
                   </div>
+
                   <div class="editor-sub-box">
                     <div class="editor-tool-row">
                       <span class="editor-field-label" style="margin: 0;" data-i18n="editor_music_label">Background Music / Audio</span>
@@ -670,19 +744,20 @@
                   </div>
                 </div>
 
-                <!-- 5. CLIPS TAB (Merge / Concat) -->
+                <!-- 5. CLIPS TAB -->
                 <div class="editor-ipanel" data-epanel="clips">
                   <div class="editor-tool-row">
                     <span class="editor-field-label" style="margin: 0;" data-i18n="editor_merge_label">Append Extra Clips</span>
                     <button id="btn-editor-add-clip" type="button" class="sb-cat-pill active" data-i18n="editor_add_clip">+ Add Clip</button>
                   </div>
-                  <p class="settings-desc" style="font-size: 11.5px;" data-i18n="editor_merge_desc">Extra videos will be appended right after the current video on export.</p>
+                  <p class="settings-desc" style="font-size: 12px;" data-i18n="editor_merge_desc">Extra videos will be appended right after the current video on export.</p>
                   <div id="editor-clips-list" class="editor-clips-list"></div>
                 </div>
               </div>
             </div>
           </div>
 
+          <!-- Studio Render & Export Bar -->
           <div class="convert-options-card editor-export-card">
             <div class="editor-export-row">
               <div class="editor-export-left">
@@ -705,7 +780,7 @@
                 </label>
               </div>
               <button id="btn-editor-export" type="button" class="btn-primary btn-icon-text">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span data-i18n="editor_btn_export">Export Video</span>
               </button>
             </div>
@@ -727,7 +802,9 @@
         </div>
       </section>
 
-      <!-- 4. LIBRARY SEKMESİ -->
+      <!-- ================================================================
+           4. MEDIA LIBRARY WORKSPACE
+           ================================================================ -->
       <section id="tab-library" class="tab-panel">
         <div class="history-top-bar">
           <div class="section-heading" style="margin-bottom: 0;">
@@ -735,7 +812,14 @@
             <p data-i18n="library_sub">Browse, play, rename, or delete files in your download folder.</p>
           </div>
           <div class="library-top-actions">
-            <button id="btn-library-open-folder" type="button" class="btn-secondary" data-i18n="btn_open_folder">Open Folder</button>
+            <button id="btn-library-refresh" type="button" class="btn-secondary">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span data-i18n="btn_refresh">Refresh</span>
+            </button>
+            <button id="btn-library-open-folder" type="button" class="btn-secondary">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span data-i18n="btn_open_folder">Open Folder</span>
+            </button>
           </div>
         </div>
 
@@ -746,7 +830,7 @@
             <button type="button" class="lib-filter-pill" data-filter="audio" data-i18n="mode_audio">Audio</button>
           </div>
           <div class="library-search-wrap">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input id="library-search-input" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="library_search_placeholder" placeholder="Search files..." />
           </div>
         </div>
@@ -754,14 +838,16 @@
         <div id="library-grid" class="library-grid">
           <div class="empty-queue-box library-empty">
             <div class="empty-state-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
             </div>
             <span data-i18n="empty_library">No media files found in your download folder.</span>
           </div>
         </div>
       </section>
 
-      <!-- 4. HISTORY SEKMESİ -->
+      <!-- ================================================================
+           5. HISTORY WORKSPACE
+           ================================================================ -->
       <section id="tab-history" class="tab-panel">
         <div class="history-top-bar">
           <div class="section-heading" style="margin-bottom: 0;">
@@ -780,14 +866,16 @@
         <div id="history-list" class="queue-list">
           <div class="empty-queue-box">
             <div class="empty-state-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polyline points="12 6.5 12 12 15.8 14"/></svg>
             </div>
             <span data-i18n="empty_history">No history records found for this view.</span>
           </div>
         </div>
       </section>
 
-      <!-- 4. SETTINGS SEKMESİ -->
+      <!-- ================================================================
+           6. SETTINGS WORKSPACE
+           ================================================================ -->
       <section id="tab-settings" class="tab-panel">
         <div class="section-heading">
           <h1 data-i18n="settings_heading">Settings</h1>
@@ -795,8 +883,9 @@
         </div>
 
         <div class="settings-groups">
+          <!-- Group 1: General & Appearance -->
           <div class="settings-group">
-            <div class="settings-group-title" data-i18n="settings_group_general">General & Appearance</div>
+            <div class="settings-group-title" data-i18n="settings_group_general">General &amp; Appearance</div>
             <div class="settings-card">
               <div class="settings-row">
                 <div class="settings-text-wrap">
@@ -835,12 +924,12 @@
                 </div>
                 <label class="settings-toggle">
                   <input
-                          id="toggle-minimize-tray"
-                          type="checkbox"
-                          role="switch"
-                          checked
-                          aria-labelledby="settings-minimize-tray-label"
-                          aria-describedby="settings-minimize-tray-desc"
+                    id="toggle-minimize-tray"
+                    type="checkbox"
+                    role="switch"
+                    checked
+                    aria-labelledby="settings-minimize-tray-label"
+                    aria-describedby="settings-minimize-tray-desc"
                   />
                   <span class="settings-toggle-track" aria-hidden="true"></span>
                 </label>
@@ -848,8 +937,9 @@
             </div>
           </div>
 
+          <!-- Group 2: Downloads & Network -->
           <div class="settings-group">
-            <div class="settings-group-title" data-i18n="settings_group_downloads">Downloads & Network</div>
+            <div class="settings-group-title" data-i18n="settings_group_downloads">Downloads &amp; Network</div>
             <div class="settings-card">
               <div class="settings-row">
                 <div class="settings-text-wrap">
@@ -858,11 +948,11 @@
                 </div>
                 <label class="settings-toggle">
                   <input
-                          id="toggle-clipboard-monitor"
-                          type="checkbox"
-                          role="switch"
-                          aria-labelledby="settings-clipboard-monitor-label"
-                          aria-describedby="settings-clipboard-monitor-desc"
+                    id="toggle-clipboard-monitor"
+                    type="checkbox"
+                    role="switch"
+                    aria-labelledby="settings-clipboard-monitor-label"
+                    aria-describedby="settings-clipboard-monitor-desc"
                   />
                   <span class="settings-toggle-track" aria-hidden="true"></span>
                 </label>
@@ -877,11 +967,11 @@
                 </div>
                 <label class="settings-toggle">
                   <input
-                          id="toggle-sponsorblock"
-                          type="checkbox"
-                          role="switch"
-                          aria-labelledby="settings-sponsorblock-label"
-                          aria-describedby="settings-sponsorblock-desc"
+                    id="toggle-sponsorblock"
+                    type="checkbox"
+                    role="switch"
+                    aria-labelledby="settings-sponsorblock-label"
+                    aria-describedby="settings-sponsorblock-desc"
                   />
                   <span class="settings-toggle-track" aria-hidden="true"></span>
                 </label>
@@ -933,17 +1023,17 @@
 
               <div class="settings-row">
                 <div class="settings-text-wrap">
-                  <div id="settings-embed-metadata-label" class="settings-label" data-i18n="settings_embed_metadata_label">Embed cover art & metadata</div>
+                  <div id="settings-embed-metadata-label" class="settings-label" data-i18n="settings_embed_metadata_label">Embed cover art &amp; metadata</div>
                   <div id="settings-embed-metadata-desc" class="settings-desc" data-i18n="settings_embed_metadata_desc">Save thumbnail cover art, artist, and title tags inside downloaded audio and video files.</div>
                 </div>
                 <label class="settings-toggle">
                   <input
-                          id="toggle-embed-metadata"
-                          type="checkbox"
-                          role="switch"
-                          checked
-                          aria-labelledby="settings-embed-metadata-label"
-                          aria-describedby="settings-embed-metadata-desc"
+                    id="toggle-embed-metadata"
+                    type="checkbox"
+                    role="switch"
+                    checked
+                    aria-labelledby="settings-embed-metadata-label"
+                    aria-describedby="settings-embed-metadata-desc"
                   />
                   <span class="settings-toggle-track" aria-hidden="true"></span>
                 </label>
@@ -1002,12 +1092,12 @@
                   <div class="settings-desc" data-i18n="settings_proxy_desc">Optional HTTP or SOCKS5 proxy for region-locked or restricted videos.</div>
                 </div>
                 <input
-                        id="input-proxy-url"
-                        class="settings-text-input"
-                        type="text"
-                        autocomplete="off"
-                        spellcheck="false"
-                        placeholder="http://127.0.0.1:8080"
+                  id="input-proxy-url"
+                  class="settings-text-input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="http://127.0.0.1:8080"
                 />
               </div>
 
@@ -1041,11 +1131,11 @@
                   </div>
                   <label class="settings-toggle">
                     <input
-                            id="toggle-rate-limit"
-                            type="checkbox"
-                            role="switch"
-                            aria-labelledby="settings-rate-limit-label"
-                            aria-describedby="settings-rate-limit-desc"
+                      id="toggle-rate-limit"
+                      type="checkbox"
+                      role="switch"
+                      aria-labelledby="settings-rate-limit-label"
+                      aria-describedby="settings-rate-limit-desc"
                     />
                     <span class="settings-toggle-track" aria-hidden="true"></span>
                   </label>
@@ -1054,8 +1144,9 @@
             </div>
           </div>
 
-          <div class="settings-group">
-            <div class="settings-group-title" data-i18n="settings_group_storage">Folders & Media Engines</div>
+          <!-- Group 3: Folders & Media Engines -->
+          <div id="settings-engines-card" class="settings-group">
+            <div class="settings-group-title" data-i18n="settings_group_storage">Folders &amp; Media Engines</div>
             <div class="settings-card">
               <div class="settings-row">
                 <div class="settings-text-wrap">
@@ -1121,7 +1212,11 @@
     </main>
   </div>
 
-  <!-- Kapatma Geri Sayım Popup -->
+  <!-- ======================================================================
+       MODALS & THEATER PLAYER
+       ====================================================================== -->
+
+  <!-- Shutdown Countdown Modal -->
   <div id="shutdown-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shutdown-modal-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -1139,7 +1234,7 @@
     </div>
   </div>
 
-  <!-- Uygulama Güncelleme Popup -->
+  <!-- App Auto-Update Modal -->
   <div id="app-update-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="app-update-modal-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -1164,7 +1259,7 @@
     </div>
   </div>
 
-  <!-- Dosya Yeniden Adlandırma Popup -->
+  <!-- Rename File Modal -->
   <div id="rename-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -1188,7 +1283,7 @@
     </div>
   </div>
 
-  <!-- Uygulama İçi Mini Medya Oynatıcı Modalı -->
+  <!-- Built-in Vidra Theater Media Player Modal -->
   <div id="player-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="player-modal-title">
     <div class="modal-card player-modal-card">
       <div class="player-modal-head">
@@ -1197,7 +1292,7 @@
           <span id="player-modal-meta" class="player-modal-meta"></span>
         </div>
         <div class="player-head-actions">
-          <button id="btn-player-folder" type="button" class="action-square-btn" style="width: 30px; height: 30px;" data-i18n-title="show_in_folder_title" title="Show in folder">
+          <button id="btn-player-folder" type="button" class="action-square-btn" style="width: 32px; height: 32px;" data-i18n-title="show_in_folder_title" title="Show in folder">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           </button>
           <button id="btn-player-external" type="button" class="queue-action-btn clear-btn" data-i18n-title="player_open_external_title" title="Open in external player">
@@ -1275,7 +1370,7 @@
     </div>
   </div>
 
-  <!-- Toplu Link Ekleme Popup -->
+  <!-- Batch URL Import Modal -->
   <div id="batch-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="batch-modal-title">
     <div class="modal-card batch-modal-card">
       <div class="modal-header">
@@ -1289,7 +1384,7 @@
       </div>
       <textarea id="batch-urls-textarea" class="batch-textarea" rows="6" spellcheck="false" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/watch?v=..."></textarea>
       <div class="batch-modal-footer">
-        <button id="btn-batch-load-txt" type="button" class="btn-secondary" style="height: 34px; font-size: 12.5px;" data-i18n="btn_load_txt">Load .txt file</button>
+        <button id="btn-batch-load-txt" type="button" class="btn-secondary" style="height: 36px; font-size: 12.5px;" data-i18n="btn_load_txt">Load .txt file</button>
         <div class="modal-actions" style="margin-top: 0;">
           <button id="btn-batch-cancel" type="button" class="btn-secondary" data-i18n="cancel_title">Cancel</button>
           <button id="btn-batch-enqueue" type="button" class="btn-primary btn-icon-text" data-i18n="btn_add_to_queue">Add to Queue</button>
@@ -1298,7 +1393,7 @@
     </div>
   </div>
 
-  <!-- Dosya Silme Onay Popup -->
+  <!-- Delete File Confirmation Modal -->
   <div id="delete-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
     <div class="modal-card">
       <div class="modal-header">

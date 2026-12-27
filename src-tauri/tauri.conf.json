@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Vidra",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "identifier": "com.vidra.app",
   "build": {
     "frontendDist": "../src"
@@ -11,8 +11,8 @@
     "windows": [
       {
         "title": "Vidra",
-        "width": 1040,
-        "height": 690,
+        "width": 1160,
+        "height": 750,
         "minWidth": 920,
         "minHeight": 620,
         "decorations": false

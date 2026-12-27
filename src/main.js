@@ -21,6 +21,10 @@ const ICON_GRIP = `<svg width="12" height="16" viewBox="0 0 12 16" fill="current
 
 const TRANSLATIONS = {
   en: {
+    nav_group_studio: "Studio",
+    nav_group_media: "Media",
+    engines_ready_short: "Engines Ready",
+    engines_attention_short: "Check Engines",
     nav_download: "Download",
     nav_convert: "Convert",
     nav_library: "Library",
@@ -44,8 +48,8 @@ const TRANSLATIONS = {
     sidebar_expand: "Expand",
     fetch: "Fetch",
     fetching: "Fetching...",
-    preview_placeholder_title: "Video title appears here",
-    preview_placeholder_meta: "Channel name · 12:34",
+    preview_placeholder_title: "Ready for media link",
+    preview_placeholder_meta: "Paste a URL above or pre-configure your output format below",
     trim_full_video: "Full video",
     trim_reset_title: "Reset to full video",
     mode_video: "Video",
@@ -289,6 +293,10 @@ const TRANSLATIONS = {
     remove_history_title: "Remove from history",
   },
   tr: {
+    nav_group_studio: "Stüdyo",
+    nav_group_media: "Medya",
+    engines_ready_short: "Motorlar Hazır",
+    engines_attention_short: "Motor Kurulumu",
     nav_download: "İndir",
     nav_convert: "Dönüştür",
     nav_library: "Kütüphane",
@@ -312,8 +320,8 @@ const TRANSLATIONS = {
     sidebar_expand: "Genişlet",
     fetch: "Getir",
     fetching: "Getiriliyor...",
-    preview_placeholder_title: "Video başlığı burada görünür",
-    preview_placeholder_meta: "Kanal adı · 12:34",
+    preview_placeholder_title: "Medya bağlantısı bekleniyor",
+    preview_placeholder_meta: "Yukarıya bir bağlantı yapıştırın veya çıktı formatını aşağıdan seçin",
     trim_full_video: "Tam video",
     trim_reset_title: "Tam videoya sıfırla",
     mode_video: "Video",
@@ -557,6 +565,10 @@ const TRANSLATIONS = {
     remove_history_title: "Geçmişten sil",
   },
   es: {
+    nav_group_studio: "Estudio",
+    nav_group_media: "Medios",
+    engines_ready_short: "Motores listos",
+    engines_attention_short: "Revisar motores",
     nav_download: "Descargar",
     nav_convert: "Convertir",
     nav_library: "Biblioteca",
@@ -580,8 +592,8 @@ const TRANSLATIONS = {
     sidebar_expand: "Expandir",
     fetch: "Obtener",
     fetching: "Obteniendo...",
-    preview_placeholder_title: "El título del video aparecerá aquí",
-    preview_placeholder_meta: "Nombre del canal · 12:34",
+    preview_placeholder_title: "Listo para enlace multimedia",
+    preview_placeholder_meta: "Pega un enlace arriba o preconfigura el formato de salida",
     trim_full_video: "Video completo",
     trim_reset_title: "Restablecer al video completo",
     mode_video: "Video",
@@ -825,6 +837,10 @@ const TRANSLATIONS = {
     remove_history_title: "Eliminar del historial",
   },
   de: {
+    nav_group_studio: "Studio",
+    nav_group_media: "Medien",
+    engines_ready_short: "Engines bereit",
+    engines_attention_short: "Engines prüfen",
     nav_download: "Herunterladen",
     nav_convert: "Konvertieren",
     nav_library: "Bibliothek",
@@ -848,8 +864,8 @@ const TRANSLATIONS = {
     sidebar_expand: "Ausklappen",
     fetch: "Abrufen",
     fetching: "Wird abgerufen...",
-    preview_placeholder_title: "Videotitel erscheint hier",
-    preview_placeholder_meta: "Kanalname · 12:34",
+    preview_placeholder_title: "Bereit für Medienlink",
+    preview_placeholder_meta: "Link oben einfügen oder Ausgabeformat unten vorwählen",
     trim_full_video: "Gesamtes Video",
     trim_reset_title: "Auf gesamtes Video zurücksetzen",
     mode_video: "Video",
@@ -1093,6 +1109,10 @@ const TRANSLATIONS = {
     remove_history_title: "Aus Verlauf entfernen",
   },
   fr: {
+    nav_group_studio: "Studio",
+    nav_group_media: "Médias",
+    engines_ready_short: "Moteurs prêts",
+    engines_attention_short: "Vérifier moteurs",
     nav_download: "Télécharger",
     nav_convert: "Convertir",
     nav_library: "Bibliothèque",
@@ -1116,8 +1136,8 @@ const TRANSLATIONS = {
     sidebar_expand: "Agrandir",
     fetch: "Analyser",
     fetching: "Analyse...",
-    preview_placeholder_title: "Le titre de la vidéo apparaît ici",
-    preview_placeholder_meta: "Nom de la chaîne · 12:34",
+    preview_placeholder_title: "Prêt pour un lien média",
+    preview_placeholder_meta: "Collez un lien ci-dessus ou préconfigurez le format de sortie",
     trim_full_video: "Vidéo complète",
     trim_reset_title: "Réinitialiser à la vidéo complète",
     mode_video: "Vidéo",
@@ -1513,7 +1533,7 @@ function applyLanguage(lang) {
 // Üst Pencere Kontrolleri ve Sürükleme
 const titlebar = document.querySelector(".titlebar");
 titlebar.addEventListener("mousedown", (e) => {
-  if (e.button === 0 && e.detail === 1 && !e.target.closest(".window-controls")) {
+  if (e.button === 0 && e.detail === 1 && !e.target.closest(".window-controls, button, input, select, a")) {
     appWindow.startDragging().catch(() => {});
   }
 });
@@ -1533,6 +1553,11 @@ document.getElementById("btn-close").addEventListener("click", () => {
 // Sol Menü Sekme Geçişleri & Daraltma
 const sidebarEl = document.getElementById("sidebar");
 const btnToggleSidebar = document.getElementById("btn-toggle-sidebar");
+const btnSidebarEngines = document.getElementById("btn-sidebar-engines");
+const sbDotYtdlp = document.getElementById("sb-dot-ytdlp");
+const sbDotFfmpeg = document.getElementById("sb-dot-ffmpeg");
+const sbDotDeno = document.getElementById("sb-dot-deno");
+const sidebarEngineSummary = document.getElementById("sidebar-engine-summary");
 const navItems = document.querySelectorAll(".nav-item");
 const tabPanels = document.querySelectorAll(".tab-panel");
 const navBadgeDownload = document.getElementById("nav-badge-download");
@@ -1546,6 +1571,11 @@ function updateSidebarTooltips() {
   });
   if (btnToggleSidebar) {
     btnToggleSidebar.title = isCollapsed ? t("sidebar_expand") : t("sidebar_collapse");
+  }
+  if (btnSidebarEngines && sidebarEngineSummary) {
+    btnSidebarEngines.title = isCollapsed
+      ? `yt-dlp · FFmpeg · Deno (${sidebarEngineSummary.textContent})`
+      : "yt-dlp · FFmpeg · Deno";
   }
 }
 
@@ -1591,6 +1621,18 @@ function switchTab(tabName) {
   } else if (tabName === "download" && typeof urlInput !== "undefined" && urlInput) {
     urlInput.focus();
   }
+}
+
+if (btnSidebarEngines) {
+  btnSidebarEngines.addEventListener("click", () => {
+    switchTab("settings");
+    const enginesGroup = document.getElementById("settings-engines-card");
+    if (enginesGroup) {
+      requestAnimationFrame(() => {
+        enginesGroup.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  });
 }
 
 navItems.forEach((btn) => {
@@ -1687,9 +1729,12 @@ const btnUpdateEngines = document.getElementById("btn-update-engines");
 
 function setIndicator(target, state, text) {
   const dot = target === "ytdlp" ? ytdlpDot : target === "deno" ? denoDot : ffmpegDot;
+  const sbDot = target === "ytdlp" ? sbDotYtdlp : target === "deno" ? sbDotDeno : sbDotFfmpeg;
   const label = target === "ytdlp" ? ytdlpText : target === "deno" ? denoText : ffmpegText;
+  const dotClass = "status-dot " + (state === "ready" ? "green" : state === "error" ? "red" : "yellow");
+  if (sbDot) sbDot.className = dotClass;
   if (!dot || !label) return;
-  dot.className = "status-dot " + (state === "ready" ? "green" : state === "error" ? "red" : "yellow");
+  dot.className = dotClass;
   label.textContent = text;
 }
 
@@ -1746,6 +1791,22 @@ function applyEngineStatus(status) {
     const ffmpegInfo = status.ffmpeg_ready ? (status.ffmpeg_version || t("ffmpeg_ready")) : t("not_installed");
     const denoInfo = status.deno_ready ? (status.deno_version || t("deno_ready")) : t("not_installed");
     settingsEngineInfo.textContent = `yt-dlp: ${ytdlpInfo} · FFmpeg: ${ffmpegInfo} · Deno: ${denoInfo} · ${t("folder_label")}: ${status.bin_dir}`;
+  }
+
+  if (sidebarEngineSummary) {
+    const allReady = Boolean(status.ytdlp_ready && status.ffmpeg_ready && status.deno_ready);
+    const anyChecking =
+      engineUpdateStates.ytdlp === "checking" ||
+      engineUpdateStates.ffmpeg === "checking" ||
+      engineUpdateStates.deno === "checking";
+    if (!allReady) {
+      sidebarEngineSummary.textContent = t("engines_attention_short");
+    } else if (anyChecking && isUpdatingEngines) {
+      sidebarEngineSummary.textContent = t("ytdlp_checking");
+    } else {
+      sidebarEngineSummary.textContent = t("engines_ready_short");
+    }
+    updateSidebarTooltips();
   }
 }
 
@@ -2155,6 +2216,7 @@ async function checkClipboardForVideoLink() {
 
     urlInput.value = copiedText;
     lastClipboardUrl = copiedText;
+    if (typeof syncUrlClearButton === "function") syncUrlClearButton();
   } catch (err) {
     if (clipboardMonitorEnabled && generation === clipboardMonitorGeneration && !clipboardReadErrorLogged) {
       console.error("Clipboard read error:", err);
@@ -2383,6 +2445,7 @@ if (btnPasteUrl) {
       const text = await invoke("read_clipboard_text");
       if (text && text.trim()) {
         urlInput.value = text.trim();
+        if (typeof syncUrlClearButton === "function") syncUrlClearButton();
         urlInput.focus();
       }
     } catch (err) {
@@ -2592,6 +2655,7 @@ loadHistory();
 const libraryGridEl = document.getElementById("library-grid");
 const librarySearchInput = document.getElementById("library-search-input");
 const btnLibraryOpenFolder = document.getElementById("btn-library-open-folder");
+const btnLibraryRefresh = document.getElementById("btn-library-refresh");
 const libFilterPills = document.querySelectorAll(".lib-filter-pill");
 
 const renameModal = document.getElementById("rename-modal");
@@ -2898,6 +2962,12 @@ if (librarySearchInput) {
 if (btnLibraryOpenFolder) {
   btnLibraryOpenFolder.addEventListener("click", () => {
     invoke("open_downloads_folder");
+  });
+}
+
+if (btnLibraryRefresh) {
+  btnLibraryRefresh.addEventListener("click", () => {
+    loadLibrary(false);
   });
 }
 
@@ -3462,8 +3532,10 @@ btnTrimReset.addEventListener("click", () => {
 // FETCH VIDEO / PLAYLIST INFO
 // ==========================================
 const urlInput = document.getElementById("url-input");
+const btnClearUrl = document.getElementById("btn-clear-url");
 const btnFetch = document.getElementById("btn-fetch");
 const fetchError = document.getElementById("fetch-error");
+const previewCard = document.getElementById("preview-card");
 const previewThumb = document.getElementById("preview-thumb");
 const previewBackdrop = document.getElementById("preview-backdrop");
 const previewDurationBadge = document.getElementById("preview-duration-badge");
@@ -3475,10 +3547,33 @@ const btnClearPreview = document.getElementById("btn-clear-preview");
 const btnStartDownload = document.getElementById("btn-start-download");
 const btnDownloadLabel = btnStartDownload.querySelector("span");
 
+function syncUrlClearButton() {
+  if (!btnClearUrl || !urlInput) return;
+  btnClearUrl.style.display = urlInput.value.trim().length > 0 ? "inline-flex" : "none";
+}
+
+if (urlInput) {
+  urlInput.addEventListener("input", syncUrlClearButton);
+}
+
+if (btnClearUrl) {
+  btnClearUrl.addEventListener("click", () => {
+    urlInput.value = "";
+    syncUrlClearButton();
+    urlInput.focus();
+  });
+}
+
 function clearVideoPreview() {
   currentVideoInfo = null;
   urlInput.value = "";
+  syncUrlClearButton();
   fetchError.style.display = "none";
+
+  if (previewCard) {
+    previewCard.classList.remove("is-loaded", "is-fetching");
+    previewCard.classList.add("is-idle");
+  }
 
   previewThumb.src = "";
   previewThumb.style.display = "none";
@@ -3593,10 +3688,19 @@ async function handleFetch() {
   btnFetch.textContent = t("fetching");
   btnStartDownload.disabled = true;
   btnDownloadLabel.textContent = t("btn_download");
+  syncUrlClearButton();
+  if (previewCard) {
+    previewCard.classList.remove("is-idle");
+    previewCard.classList.add("is-fetching");
+  }
 
   try {
     const info = await invoke("fetch_video_info", { url });
     currentVideoInfo = info;
+    if (previewCard) {
+      previewCard.classList.remove("is-idle", "is-fetching");
+      previewCard.classList.add("is-loaded");
+    }
 
     previewTitle.textContent = info.title;
     previewMeta.textContent = `${info.channel} · ${info.duration}`;
@@ -3659,6 +3763,10 @@ async function handleFetch() {
     }
     if (btnClearPreview) btnClearPreview.style.display = "inline-flex";
   } catch (err) {
+    if (previewCard) {
+      previewCard.classList.remove("is-fetching");
+      if (!currentVideoInfo) previewCard.classList.add("is-idle");
+    }
     fetchError.textContent = String(err);
     fetchError.style.display = "block";
   } finally {
@@ -3704,6 +3812,7 @@ document.addEventListener("paste", (e) => {
   if (isHttpUrl(pasted)) {
     e.preventDefault();
     urlInput.value = pasted;
+    syncUrlClearButton();
     if (!btnFetch.disabled) {
       handleFetch();
     }
@@ -4213,8 +4322,8 @@ function setCardRetryState(card, message) {
   if (playBtn) playBtn.style.display = "none";
 
   fill.style.width = "0%";
-  fill.style.background = "#ef4444";
-  sub.style.color = "#fca5a5";
+  fill.style.background = "var(--danger)";
+  sub.style.color = "var(--danger-text)";
   sub.textContent = message;
 
   actionBtn.classList.remove("done-btn");
@@ -4254,8 +4363,8 @@ function createDownloadCard(info, jobParams, insertAnchor = null, startPaused = 
           : `${jobParams.quality} ${jobParams.format}${rangeTag}${subTag}`;
 
   const thumbHtml = info.thumbnail
-      ? `<img src="${escapeHtml(info.thumbnail)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;" />`
-      : "";
+      ? `<img src="${escapeHtml(info.thumbnail)}" style="width:100%;height:100%;object-fit:cover;" alt="" />`
+      : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 
   card.innerHTML = `
     <div class="queue-reorder-controls">
@@ -6374,9 +6483,9 @@ if (btnEditorExport) {
       activeEditorTaskId = null;
       btnEditorExport.disabled = false;
       if (btnEditorCancelExport) btnEditorCancelExport.style.display = "none";
-      if (editorProgressFill) editorProgressFill.style.background = "#ef4444";
+      if (editorProgressFill) editorProgressFill.style.background = "var(--danger)";
       if (editorProgressText) {
-        editorProgressText.style.color = "#fca5a5";
+        editorProgressText.style.color = "var(--danger-text)";
         editorProgressText.textContent = String(err);
       }
     });
@@ -6426,10 +6535,10 @@ listen("editor-progress", (event) => {
     if (btnEditorCancelExport) btnEditorCancelExport.style.display = "none";
     if (editorProgressFill) {
       editorProgressFill.style.width = "0%";
-      editorProgressFill.style.background = "#ef4444";
+      editorProgressFill.style.background = "var(--danger)";
     }
     if (editorProgressText) {
-      editorProgressText.style.color = "#fca5a5";
+      editorProgressText.style.color = "var(--danger-text)";
       editorProgressText.textContent = status === "cancelled" ? t("cancelled") : message;
     }
   } else {
